@@ -304,6 +304,9 @@ public class Options {
   /** The parameters. Not null. */
   public final Object[] params;
 
+  /** True when the corresponding parameter is a literal. */
+  private final boolean[] literalParams;
+
   /** The hash options. Not null. */
   public final Map<String, Object> hash;
 
@@ -345,6 +348,44 @@ public class Options {
       final Object[] params,
       final Map<String, Object> hash,
       final List<String> blockParams) {
+    this(
+        handlebars,
+        helperName,
+        tagType,
+        context,
+        fn,
+        inverse,
+        params,
+        hash,
+        blockParams,
+        new boolean[0]);
+  }
+
+  /**
+   * Creates a new Handlebars {@link Options} with literal parameter metadata.
+   *
+   * @param handlebars The Handlebars instance. Required.
+   * @param helperName The name of the helper.
+   * @param tagType The type of tag.
+   * @param context The current context. Required.
+   * @param fn The template function. Required.
+   * @param inverse The inverse template function. Required.
+   * @param params The parameters. Required.
+   * @param hash The optional hash. Required.
+   * @param blockParams The block parameter names. Required.
+   * @param literalParams True for parameters that are literals.
+   */
+  public Options(
+      final Handlebars handlebars,
+      final String helperName,
+      final TagType tagType,
+      final Context context,
+      final Template fn,
+      final Template inverse,
+      final Object[] params,
+      final Map<String, Object> hash,
+      final List<String> blockParams,
+      final boolean[] literalParams) {
     this.handlebars = handlebars;
     this.helperName = helperName;
     this.tagType = tagType;
@@ -354,6 +395,7 @@ public class Options {
     this.params = params;
     this.hash = hash;
     this.blockParams = blockParams;
+    this.literalParams = literalParams;
     hasBlockParams = this.blockParams.size() > 0;
   }
 
@@ -382,6 +424,47 @@ public class Options {
       final Map<String, Object> hash,
       final List<String> blockParams,
       final Writer writer) {
+    this(
+        handlebars,
+        helperName,
+        tagType,
+        context,
+        fn,
+        inverse,
+        params,
+        hash,
+        blockParams,
+        writer,
+        new boolean[0]);
+  }
+
+  /**
+   * Creates a new Handlebars {@link Options} with literal parameter metadata.
+   *
+   * @param handlebars The Handlebars instance. Required.
+   * @param helperName The name of the helper.
+   * @param tagType The type of tag.
+   * @param context The current context. Required.
+   * @param fn The template function. Required.
+   * @param inverse The inverse template function. Required.
+   * @param params The parameters. Required.
+   * @param hash The optional hash. Required.
+   * @param blockParams The block parameter names. Required.
+   * @param writer A writer. Optional.
+   * @param literalParams True for parameters that are literals.
+   */
+  public Options(
+      final Handlebars handlebars,
+      final String helperName,
+      final TagType tagType,
+      final Context context,
+      final Template fn,
+      final Template inverse,
+      final Object[] params,
+      final Map<String, Object> hash,
+      final List<String> blockParams,
+      final Writer writer,
+      final boolean[] literalParams) {
     this.handlebars = handlebars;
     this.helperName = helperName;
     this.tagType = tagType;
@@ -391,8 +474,19 @@ public class Options {
     this.params = params;
     this.hash = hash;
     this.blockParams = blockParams;
+    this.literalParams = literalParams;
     this.writer = writer;
     hasBlockParams = this.blockParams.size() > 0;
+  }
+
+  /**
+   * Check whether a helper parameter is a literal.
+   *
+   * @param index The parameter index.
+   * @return True if the parameter is a literal.
+   */
+  public boolean isParamLiteral(final int index) {
+    return index >= 0 && (index >= literalParams.length || literalParams[index]);
   }
 
   /**

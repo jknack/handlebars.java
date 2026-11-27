@@ -115,6 +115,21 @@ abstract class HelperResolver extends BaseTemplate {
   }
 
   /**
+   * Builds metadata indicating which helper parameters are literals.
+   *
+   * @param offset The first parameter to include.
+   * @return Literal metadata aligned with the evaluated parameter array.
+   */
+  protected boolean[] literalParams(final int offset) {
+    boolean[] result = new boolean[Math.max(0, paramSize - offset)];
+    for (int i = offset; i < paramSize; i++) {
+      Param param = params.get(i);
+      result[i - offset] = param instanceof StrParam || param instanceof DefParam;
+    }
+    return result;
+  }
+
+  /**
    * Determine the current context. If the param list is empty, the current context value is
    * returned.
    *

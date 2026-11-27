@@ -49,7 +49,7 @@ public class LookupHelper implements Helper<Object> {
       lookup = ctx.get(key);
     }
     if (lookup == null) {
-      return context;
+      return options.isParamLiteral(0) ? context : null;
     }
     return lookup;
   }

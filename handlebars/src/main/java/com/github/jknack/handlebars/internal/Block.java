@@ -209,7 +209,8 @@ class Block extends HelperResolver {
             params(itCtx),
             hash(itCtx),
             blockParams,
-            writer);
+            writer,
+            literalParams(1));
     options.data(Context.PARAM_SIZE, this.params.size());
 
     Object result = helper.apply(it, options);

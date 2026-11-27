@@ -16,5 +16,6 @@ public class Issue1035 extends AbstractTest {
   @Test
   public void shouldLookupDottedLiterals() throws IOException {
     shouldCompileTo("{{lookup . \"foo.js\"}}", $("foo.js", "x"), "x");
+    shouldCompileTo("{{lookup . [foo.js]}}", $("foo.js", "x"), "");
   }
 }
