@@ -75,7 +75,8 @@ public class VarDecorator extends Variable {
             decoParams(ctx),
             hash(ctx),
             Collections.<String>emptyList(),
-            null);
+            null,
+            literalParams(0));
     options.data(Context.PARAM_SIZE, this.params.size());
 
     decorator.apply(this, options);

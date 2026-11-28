@@ -6,10 +6,12 @@
 package com.github.jknack.handlebars.helper;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.github.jknack.handlebars.Context;
 import com.github.jknack.handlebars.Helper;
 import com.github.jknack.handlebars.Options;
+import com.github.jknack.handlebars.internal.path.PropertyPath;
 
 /**
  * Lookup helper, which allows to get a context variable.
@@ -40,9 +42,14 @@ public class LookupHelper implements Helper<Object> {
       return context;
     }
     Context ctx = Context.newBuilder(options.context, context).build();
-    Object lookup = ctx.get(options.param(0).toString());
+    var key = options.param(0).toString();
+    // the key is a literal property name, it may contain dots: try it as is before as a path
+    Object lookup = ctx.get(List.of(new PropertyPath(key, true)));
     if (lookup == null) {
-      return context;
+      lookup = ctx.get(key);
+    }
+    if (lookup == null) {
+      return options.isParamLiteral(0) ? context : null;
     }
     return lookup;
   }

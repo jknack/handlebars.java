@@ -81,7 +81,8 @@ public class BlockDecorator extends Block {
             decoParams(ctx),
             hash(ctx),
             blockParams,
-            null);
+            null,
+            literalParams(0));
     options.data(Context.PARAM_SIZE, this.params.size());
 
     decorator.apply(body, options);

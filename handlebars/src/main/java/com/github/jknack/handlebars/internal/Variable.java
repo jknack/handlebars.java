@@ -157,7 +157,8 @@ class Variable extends HelperResolver {
               params(scope),
               hash(scope),
               BPARAMS,
-              writer);
+              writer,
+              literalParams(1));
       options.data(Context.PARAM_SIZE, this.params.size());
       return helper.apply(determineContext(scope), options);
     } else {
@@ -181,7 +182,8 @@ class Variable extends HelperResolver {
                   params(scope),
                   hash(scope),
                   BPARAMS,
-                  writer);
+                  writer,
+                  literalParams(1));
           options.data(Context.PARAM_SIZE, this.params.size());
           value = missing.apply(determineContext(scope), options);
         }

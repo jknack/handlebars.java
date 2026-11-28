@@ -81,12 +81,18 @@ class LookupHelperTest extends AbstractTest {
   void missingParameterFallsBackToContext() throws IOException {
     Hash context = new Hash().$("name", "fallback");
     assertSame(context, lookup(context));
+    shouldCompileTo("{{lookup}}", "fallback", "fallback");
   }
 
   @Test
-  void missingPropertyFallsBackToContext() throws IOException {
+  void missingLiteralPropertyFallsBackToContext() throws IOException {
     Hash context = new Hash().$("name", "fallback");
     assertSame(context, lookup(context, "absent"));
+  }
+
+  @Test
+  void missingDynamicPropertyRendersEmpty() throws IOException {
+    shouldCompileTo("{{lookup . key}}", new Hash().$("key", "absent"), "");
   }
 
   @Test
