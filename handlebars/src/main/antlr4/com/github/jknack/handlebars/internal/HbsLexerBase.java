@@ -57,7 +57,9 @@ public abstract class HbsLexerBase extends Lexer {
     text.append(slashes);
     if ((count & 1) != 0) {
       int startIndex = _input.index();
-      if (peekStart(start)) {
+      if (start.length() == 1) {
+        advanceEscapedSingleCharStart();
+      } else if (peekStart(start)) {
         advanceStart(start);
       } else if (peekStart("{")) {
         advanceStart("{");
@@ -71,15 +73,28 @@ public abstract class HbsLexerBase extends Lexer {
         advanceStart("<");
       } else if (peekStart("$")) {
         advanceStart("$");
-      } else if (start.length() == 1) {
-        // a single char delimiter is fully consumed by the escape
-        advance(1);
       } else {
         advanceStart("");
       }
       text.append(_input.getText(Interval.of(startIndex, _input.index() - 1)));
     }
     setText(text.toString());
+  }
+
+  /** Consumes an escaped single char start delimiter, including repeats, {@code ~} and comments. */
+  private void advanceEscapedSingleCharStart() {
+    char delimiter = start.charAt(0);
+    advance(1);
+    while (_input.LA(1) == delimiter) {
+      advance(1);
+    }
+    if (_input.LA(1) == '~') {
+      advance(1);
+    } else if (peekAhead("!--")) {
+      advance(3);
+    } else if (_input.LA(1) == '!') {
+      advance(1);
+    }
   }
 
   protected boolean peekStart(final String suffix) {
