@@ -101,6 +101,9 @@ public class HandlebarsViewResolver extends AbstractTemplateViewResolver
   /** Template cache. */
   private TemplateCache templateCache = new HighConcurrencyTemplateCache();
 
+  /** True if the template cache is enabled. */
+  private boolean templateCacheEnabled = true;
+
   /** Charset. */
   private Charset charset = StandardCharsets.UTF_8;
 
@@ -111,6 +114,8 @@ public class HandlebarsViewResolver extends AbstractTemplateViewResolver
    */
   public HandlebarsViewResolver(final Class<? extends HandlebarsView> viewClass) {
     setViewClass(viewClass);
+    // Views embed compiled templates, so caching them would bypass the TemplateCache.
+    super.setCache(false);
     setContentType(DEFAULT_CONTENT_TYPE);
     setPrefix(TemplateLoader.DEFAULT_PREFIX);
     setSuffix(TemplateLoader.DEFAULT_SUFFIX);
@@ -231,7 +236,7 @@ public class HandlebarsViewResolver extends AbstractTemplateViewResolver
     }
 
     TemplateCache cache = handlebars.getCache();
-    if (cache == NullTemplateCache.INSTANCE) {
+    if (cache == NullTemplateCache.INSTANCE && templateCacheEnabled) {
       handlebars.with(templateCache);
     }
 
@@ -553,12 +558,20 @@ public class HandlebarsViewResolver extends AbstractTemplateViewResolver
     this.deletePartialAfterMerge = deletePartialAfterMerge;
   }
 
+  /**
+   * Enable or disable template caching. Spring's own view cache is always disabled, because a
+   * cached view holds an already compiled template and would bypass the {@link TemplateCache}.
+   *
+   * @param cache True to use the configured {@link TemplateCache}. Default is: true.
+   */
   @Override
   public void setCache(final boolean cache) {
-    if (!cache) {
-      templateCache = NullTemplateCache.INSTANCE;
-    }
-    super.setCache(cache);
+    this.templateCacheEnabled = cache;
+  }
+
+  @Override
+  public boolean isCache() {
+    return templateCacheEnabled;
   }
 
   /**
