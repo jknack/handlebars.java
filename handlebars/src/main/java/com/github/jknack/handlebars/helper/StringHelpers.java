@@ -528,9 +528,9 @@ public enum StringHelpers implements Helper<Object> {
           className = value.getClass().getSimpleName();
         }
         throw new IllegalArgumentException(
-                String.format(
-                        "found instance of %s with value '%s', but expected instance of TemporalAccessor",
-                        className, value));
+            String.format(
+                "found instance of %s with value '%s', but expected instance of TemporalAccessor",
+                className, value));
       }
     }
 
