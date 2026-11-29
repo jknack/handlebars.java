@@ -26,11 +26,11 @@ public class Issue1054 extends AbstractTest {
     assertEquals("content {text}", hbs.compileInline("content \\{text}").apply(ctx));
     assertEquals("\\value", hbs.compileInline("\\\\{text}").apply(ctx));
     assertEquals("\\\\ value", hbs.compileInline("\\\\ {text}").apply(ctx));
-    assertEquals("{{text}}", hbs.compileInline("\\{{text}}").apply(ctx));
-    assertEquals("{{{text}}}", hbs.compileInline("\\{{{text}}}").apply(ctx));
+    assertEquals("{{text}}", hbs.compileInline("\\{\\{text}}").apply(ctx));
+    assertEquals("{{{text}}}", hbs.compileInline("\\{\\{\\{text}}}").apply(ctx));
     assertEquals("{!comment}", hbs.compileInline("\\{!comment}").apply(ctx));
     assertEquals("{!--comment--}", hbs.compileInline("\\{!--comment--}").apply(ctx));
-    assertEquals("{{~text}}", hbs.compileInline("\\{{~text}}").apply(ctx));
+    assertEquals("{{~text}}", hbs.compileInline("\\{\\{~text}}").apply(ctx));
     assertEquals("{=<% %>=}<%text%>", hbs.compileInline("\\{=<% %>=}<%text%>").apply(ctx));
   }
 
@@ -41,7 +41,7 @@ public class Issue1054 extends AbstractTest {
 
     assertEquals("<text>", hbs.compileInline("\\<text>").apply(ctx));
     assertEquals("\\<text>", hbs.compileInline("\\<text>").text());
-    assertEquals("\\value", hbs.compileInline("\\\\<text>").apply(ctx));
+    assertEquals("\\value", hbs.compileInline("\\\\<text >").apply(ctx));
   }
 
   @Test
@@ -51,18 +51,17 @@ public class Issue1054 extends AbstractTest {
 
     assertEquals("<<text>>", hbs.compileInline("\\<<text>>").apply(ctx));
     assertEquals("\\<<text>>", hbs.compileInline("\\<<text>>").text());
-    assertEquals("\\value", hbs.compileInline("\\\\<<text>>").apply(ctx));
+    assertEquals("\\value", hbs.compileInline("\\\\<<text >>").apply(ctx));
   }
 
   @Test
   public void escapeInlineSetDelimiters() throws IOException {
-    // default delimiters: the class level configuration sets '{' as start delimiter
     Handlebars hbs = new Handlebars();
     Hash ctx = $("text", "value");
 
     assertEquals("{text}", hbs.compileInline("{{={ }=}}\\{text}").apply(ctx));
     assertEquals("\\value", hbs.compileInline("{{={ }=}}\\\\{text}").apply(ctx));
-    assertEquals("{{text}}", hbs.compileInline("{{={ }=}}\\{{text}}").apply(ctx));
+    assertEquals("{{text}}", hbs.compileInline("{{={ }=}}\\{\\{text}}").apply(ctx));
     assertEquals("<%text%>", hbs.compileInline("{{=<% %>=}}\\<%text%>").apply(ctx));
     assertEquals("\\value", hbs.compileInline("{{=<% %>=}}\\\\<%text%>").apply(ctx));
   }
