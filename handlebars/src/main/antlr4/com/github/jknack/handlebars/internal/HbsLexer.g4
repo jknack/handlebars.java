@@ -11,8 +11,12 @@ options {
   }
 }
 
+RAW_BODY
+  : {rawDepth > 0 && !peekStart("{{")}? . {consumeRawBody();} -> type(TEXT)
+  ;
+
 ESCAPE_SEQUENCE
-  : '\\'+ {peekStart("")}? {handleEscapeSequence();}
+  : '\\'+ {rawDepth == 0 && peekStart("")}? {handleEscapeSequence();}
   ;
 
 NORMAL_SLASHES

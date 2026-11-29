@@ -19,6 +19,7 @@ public abstract class HbsLexerBase extends Lexer {
   private String tempStartDelim;
   private String tempEndDelim;
   protected int currentTagType;
+  protected int rawDepth;
 
   protected HbsLexerBase(final CharStream input) {
     super(input);
@@ -91,6 +92,24 @@ public abstract class HbsLexerBase extends Lexer {
     return peekAhead(start + suffix);
   }
 
+  /** Consumes raw block content up to the next raw block tag. */
+  protected void consumeRawBody() {
+    int count = 0;
+    while (_input.LA(count + 1) != EOF && !peekAheadAt(count, start + "{{")) {
+      count++;
+    }
+    advance(count);
+  }
+
+  private boolean peekAheadAt(final int offset, final String text) {
+    for (int i = 0; i < text.length(); i++) {
+      if (_input.LA(offset + i + 1) != text.charAt(i)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   protected boolean peekEnd(final String prefix) {
     if ("--".equals(prefix)
         || ("".equals(prefix) && "COMMENT_MODE".equals(getModeNames()[_mode]))) {
@@ -104,6 +123,13 @@ public abstract class HbsLexerBase extends Lexer {
 
   protected void advanceStart(final String suffix) {
     currentTagType = "{{".equals(suffix) ? 2 : "{".equals(suffix) ? 1 : 0;
+    if (currentTagType == 2) {
+      if (_input.LA(start.length() + 2) == '/') {
+        rawDepth = Math.max(0, rawDepth - 1);
+      } else {
+        rawDepth++;
+      }
+    }
     if ("!--".equals(suffix) || "!".equals(suffix) || "{".equals(suffix)) {
       advanceWithOptionalControl(start, suffix);
     } else {
