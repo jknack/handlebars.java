@@ -110,6 +110,26 @@ public abstract class HbsLexerBase extends Lexer {
     return true;
   }
 
+  /** True if the {{$name}} at the current position has a matching {{/name}} later on. */
+  protected boolean hasClosingTag() {
+    int i = start.length() + 2;
+    StringBuilder name = new StringBuilder();
+    for (int c = _input.LA(i); c != EOF; c = _input.LA(++i)) {
+      if (Character.isWhitespace(c) || c == '~' || peekAheadAt(i - 1, end)) {
+        break;
+      }
+      name.append((char) c);
+    }
+    String close = start + "/" + name;
+    String closeControl = start + "~/" + name;
+    for (int offset = i; _input.LA(offset + 1) != EOF; offset++) {
+      if (peekAheadAt(offset, close) || peekAheadAt(offset, closeControl)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   protected boolean peekEnd(final String prefix) {
     if ("--".equals(prefix)
         || ("".equals(prefix) && "COMMENT_MODE".equals(getModeNames()[_mode]))) {

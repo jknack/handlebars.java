@@ -52,7 +52,7 @@ START_LT
   ;
 
 START_DOLLAR
-  : {peekStart("$")}? . {advanceStart("$");} -> pushMode(VAR)
+  : {peekStart("$") && hasClosingTag()}? . {advanceStart("$");} -> pushMode(VAR)
   ;
 
 START
