@@ -265,7 +265,9 @@ public enum I18nHelper implements Helper<String> {
   protected Charset charset = StandardCharsets.UTF_8;
 
   /**
-   * Set the charset to use.
+   * Set the charset to use. {@code UTF-8} (default) and {@code ISO-8859-1} use the standard {@link
+   * ResourceBundle} loading. Any other charset requires {@link ResourceBundle.Control}, which isn't
+   * supported on the module path (an {@link UnsupportedOperationException} is thrown on first use).
    *
    * <p>NotThreadSafe Make sure to call this method ONCE at start time.
    *
@@ -375,7 +377,19 @@ class DefI18nSource implements I18nSource {
       final String baseName,
       final Locale locale,
       final ClassLoader classLoader) {
-    bundle = ResourceBundle.getBundle(baseName, locale, classLoader, new UTF8Control(charset));
+    if (StandardCharsets.UTF_8.equals(charset) || StandardCharsets.ISO_8859_1.equals(charset)) {
+      // Default loading: UTF-8 with ISO-8859-1 fallback. Works in named modules.
+      bundle = ResourceBundle.getBundle(baseName, locale, classLoader);
+    } else if (DefI18nSource.class.getModule().isNamed()) {
+      throw new UnsupportedOperationException(
+          "Charset '"
+              + charset
+              + "' isn't supported by the i18n helper when running on the module path: custom"
+              + " charsets require ResourceBundle.Control, which is not supported in named"
+              + " modules. Use UTF-8 or ISO-8859-1, or provide your own I18nSource.");
+    } else {
+      bundle = ResourceBundle.getBundle(baseName, locale, classLoader, new UTF8Control(charset));
+    }
   }
 
   @Override
