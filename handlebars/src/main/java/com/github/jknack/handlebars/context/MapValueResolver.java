@@ -27,20 +27,26 @@ public enum MapValueResolver implements ValueResolver {
   @SuppressWarnings({"rawtypes", "unchecked"})
   @Override
   public Object resolve(final Object context, final String name) {
-    Object value = null;
     if (context instanceof Map) {
-      value = ((Map) context).get(name);
+      Map map = (Map) context;
+      Object value = map.get(name);
+      if (value != null || map.containsKey(name)) {
+        return value;
+      }
       // fallback to EnumMap
-      if (value == null && context instanceof EnumMap) {
+      if (context instanceof EnumMap) {
         EnumMap emap = (EnumMap) context;
         if (emap.size() > 0) {
           Enum first = (Enum) emap.keySet().iterator().next();
           Enum key = Enum.valueOf(first.getDeclaringClass(), name);
           value = emap.get(key);
+          if (value != null || emap.containsKey(key)) {
+            return value;
+          }
         }
       }
     }
-    return value == null ? UNRESOLVED : value;
+    return UNRESOLVED;
   }
 
   @Override
