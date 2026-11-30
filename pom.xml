@@ -240,7 +240,7 @@
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
-        <version>3.11.0</version>
+        <version>3.12.0</version>
         <configuration>
           <upToDateChecking>
             <enabled>true</enabled>
@@ -516,11 +516,11 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <jackson2-version>2.23.0</jackson2-version>
     <jackson3-version>3.3.0</jackson3-version>
-    <spring.version>6.2.19</spring.version>
+    <spring.version>7.1.0</spring.version>
     <jacoco.version>0.8.16</jacoco.version>
     <antlr-version>4.13.2</antlr-version>
     <asm.version>9.11.1</asm.version>
-    <mockito.version>5.24.0</mockito.version>
+    <mockito.version>5.25.0</mockito.version>
     <maven.build.timestamp.format>yyyy-MM-dd HH:mm:ssa</maven.build.timestamp.format>
     <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
     <timestamp>${maven.build.timestamp}</timestamp>
