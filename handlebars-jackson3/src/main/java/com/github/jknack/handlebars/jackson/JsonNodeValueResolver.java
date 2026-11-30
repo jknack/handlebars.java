@@ -56,6 +56,9 @@ public enum JsonNodeValueResolver implements ValueResolver {
       }
     } else if (context instanceof JsonNode jsonNode) {
       value = resolve(jsonNode.get(name));
+    } else if (context instanceof Map<?, ?> map) {
+      // block parameters (e.g. {{#each xs as |value index|}}) are kept in a plain Map
+      value = map.get(name);
     }
     return value == null ? UNRESOLVED : value;
   }
@@ -64,6 +67,9 @@ public enum JsonNodeValueResolver implements ValueResolver {
   public Object resolve(final Object context) {
     if (context instanceof JsonNode jsonNode) {
       return resolve(jsonNode);
+    }
+    if (context instanceof Map) {
+      return context;
     }
     return UNRESOLVED;
   }
@@ -167,12 +173,16 @@ public enum JsonNodeValueResolver implements ValueResolver {
     };
   }
 
+  @SuppressWarnings({"unchecked", "rawtypes"})
   @Override
   public Set<Entry<String, Object>> propertySet(final Object context) {
     if (context instanceof ObjectNode node) {
       Map<String, Object> result = new LinkedHashMap<>();
       node.propertyNames().forEach(name -> result.put(name, resolve(node.get(name))));
       return result.entrySet();
+    }
+    if (context instanceof Map) {
+      return ((Map) context).entrySet();
     }
     return Collections.emptySet();
   }

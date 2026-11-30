@@ -168,6 +168,22 @@ public class JsonNodeValueResolverTest {
   }
 
   @Test
+  public void resolveMap() {
+    // Block parameters (e.g. {{#each xs as |value index|}}) are kept in a plain Map, so the
+    // resolver must be able to look them up too. See #983.
+    Map<String, Object> blockParams = new LinkedHashMap<String, Object>();
+    blockParams.put("index", 0);
+    blockParams.put("value", "first");
+
+    assertEquals(0, JsonNodeValueResolver.INSTANCE.resolve(blockParams, "index"));
+    assertEquals("first", JsonNodeValueResolver.INSTANCE.resolve(blockParams, "value"));
+    assertEquals(
+        ValueResolver.UNRESOLVED, JsonNodeValueResolver.INSTANCE.resolve(blockParams, "missing"));
+    assertEquals(blockParams, JsonNodeValueResolver.INSTANCE.resolve(blockParams));
+    assertEquals(blockParams.entrySet(), JsonNodeValueResolver.INSTANCE.propertySet(blockParams));
+  }
+
+  @Test
   public void resolveObjectNode() throws IOException {
     Handlebars handlebars = new Handlebars();
     Object item =
