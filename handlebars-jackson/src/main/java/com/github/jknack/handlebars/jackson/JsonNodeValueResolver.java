@@ -58,6 +58,9 @@ public enum JsonNodeValueResolver implements ValueResolver {
       }
     } else if (context instanceof JsonNode) {
       value = resolve(((JsonNode) context).get(name));
+    } else if (context instanceof Map) {
+      // block parameters (e.g. {{#each xs as |value index|}}) are kept in a plain Map
+      value = ((Map<?, ?>) context).get(name);
     }
     return value == null ? UNRESOLVED : value;
   }
@@ -66,6 +69,9 @@ public enum JsonNodeValueResolver implements ValueResolver {
   public Object resolve(final Object context) {
     if (context instanceof JsonNode) {
       return resolve((JsonNode) context);
+    }
+    if (context instanceof Map) {
+      return context;
     }
     return UNRESOLVED;
   }
@@ -171,6 +177,7 @@ public enum JsonNodeValueResolver implements ValueResolver {
     };
   }
 
+  @SuppressWarnings({"unchecked", "rawtypes"})
   @Override
   public Set<Entry<String, Object>> propertySet(final Object context) {
     if (context instanceof ObjectNode) {
@@ -182,6 +189,9 @@ public enum JsonNodeValueResolver implements ValueResolver {
         result.put(key, resolve(node, key));
       }
       return result.entrySet();
+    }
+    if (context instanceof Map) {
+      return ((Map) context).entrySet();
     }
     return Collections.emptySet();
   }
