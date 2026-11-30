@@ -7,6 +7,5 @@ module com.github.jknack.handlebars.springmvc {
   requires spring.core;
   requires spring.beans;
   requires spring.context;
-  requires spring.jcl;
   requires spring.webmvc;
 }

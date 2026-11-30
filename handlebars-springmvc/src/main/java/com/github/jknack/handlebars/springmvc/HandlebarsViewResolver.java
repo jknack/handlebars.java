@@ -184,7 +184,6 @@ public class HandlebarsViewResolver extends AbstractTemplateViewResolver
       if (failOnMissingFile) {
         throw ex;
       }
-      logger.debug("File not found: " + strippedUrl);
     }
     return view;
   }
