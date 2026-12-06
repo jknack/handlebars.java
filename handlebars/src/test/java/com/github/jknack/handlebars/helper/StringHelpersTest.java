@@ -344,6 +344,15 @@ public class StringHelpersTest extends AbstractTest {
   }
 
   @Test
+  public void slugifyKeepsDigitsAndUnderscores() throws IOException {
+    Options options = mock(Options.class);
+    when(options.isFalsy(any())).thenReturn(false);
+
+    assertEquals("top-10-tips", slugify.apply("Top 10 tips!", options));
+    assertEquals("snake_case-v2", slugify.apply("snake_case v2", options));
+  }
+
+  @Test
   public void replace() throws IOException {
     Handlebars hbs = mock(Handlebars.class);
     Context ctx = mock(Context.class);
