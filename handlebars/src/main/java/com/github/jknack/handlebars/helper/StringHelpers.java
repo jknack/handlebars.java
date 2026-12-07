@@ -306,7 +306,7 @@ public enum StringHelpers implements Helper<Object> {
       StringBuilder buffer = new StringBuilder(value.length());
       for (int i = 0; i < value.length(); i++) {
         char ch = value.charAt(i);
-        if (Character.isLetter(ch)) {
+        if (Character.isLetterOrDigit(ch) || ch == '_') {
           buffer.append(Character.toLowerCase(ch));
         }
         if (Character.isWhitespace(ch)) {
