@@ -236,10 +236,15 @@ public final class HandlebarsAssertions {
             return withTemplateExtension(value);
         }
 
+        /** Test names and display names may hold characters that are invalid in Windows file names. */
+        private static String fileSystemSafe(String name) {
+            return name.replaceAll("[<>:\"|?*\\p{Cntrl}]", "_");
+        }
+
         @SuppressWarnings("unchecked")
         private CompiledTemplate compileTemplate(String name, String source, boolean inspect) {
             try {
-                var templateName = withTemplateExtension(name);
+                var templateName = withTemplateExtension(fileSystemSafe(name));
                 var compilationOptions = EnumSet.noneOf(CompilerOption.class);
                 compilationOptions.addAll(options);
                 if (inspect) compilationOptions.add(CompilerOption.GENERATE_AST);
