@@ -20,9 +20,9 @@ The Maven `groupId` and root Java package changed across all modules, and the mo
 </dependency>
 
 <dependency>
-  <groupId>com.github.jknack</groupId>
-  <artifactId>handlebars-jackson</artifactId>
-  <version>4.6.0</version>
+<groupId>com.github.jknack</groupId>
+<artifactId>handlebars-jackson</artifactId>
+<version>4.6.0</version>
 </dependency>
 ```
 {{< /tab >}}
@@ -36,18 +36,18 @@ The Maven `groupId` and root Java package changed across all modules, and the mo
   <version>%VERSION%</version>
 </dependency>
 
-<!-- Or build-time-only rendering with handlebars-processor -->
+    <!-- Or build-time-only rendering with handlebars-processor -->
 <dependency>
-  <groupId>dev.handlebarsjava</groupId>
-  <artifactId>handlebars-api</artifactId>
-  <version>%VERSION%</version>
+<groupId>dev.handlebarsjava</groupId>
+<artifactId>handlebars-api</artifactId>
+<version>%VERSION%</version>
 </dependency>
 
-<!-- Jackson 3 integration -->
+    <!-- Jackson 3 integration -->
 <dependency>
-  <groupId>dev.handlebarsjava</groupId>
-  <artifactId>handlebars-jackson</artifactId>
-  <version>%VERSION%</version>
+<groupId>dev.handlebarsjava</groupId>
+<artifactId>handlebars-jackson</artifactId>
+<version>%VERSION%</version>
 </dependency>
 ```
 {{< /tab >}}
@@ -70,11 +70,11 @@ import com.github.jknack.handlebars.Handlebars;
 import com.github.jknack.handlebars.io.ClassPathTemplateLoader;
 
 Handlebars handlebars = new Handlebars(new ClassPathTemplateLoader("/templates", ".hbs"))
-    .prettyPrint(true)
-    .stringParams(true);
+        .prettyPrint(true)
+        .stringParams(true);
 
 handlebars.registerHelper("shout", (context, options) -> context.toString().toUpperCase());
-handlebars.registerHelpers(StringHelpers.class);
+        handlebars.registerHelpers(StringHelpers.class);
 
 Template template = handlebars.compile("greeting");
 String output = template.apply(user);
@@ -88,10 +88,10 @@ import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.runtime.TemplateLoader;
 
 RuntimeHandlebars handlebars = RuntimeHandlebars.builder()
-    .withLoader(TemplateLoader.classpath("templates", ".hbs"))
-    .withHelper("shout", options -> options.context.toString().toUpperCase())
-    .withHelpers(StringHelpers.class)
-    .build();
+        .withLoader(TemplateLoader.classpath("templates", ".hbs"))
+        .withHelper("shout", options -> options.context.toString().toUpperCase())
+        .withHelpers(StringHelpers.class)
+        .build();
 
 String output = handlebars.render("greeting", user);
 ```
@@ -115,7 +115,7 @@ Several mutable configuration flags on 4.x `Handlebars` have either moved to `Co
 | `stringParams` | Removed | Helper arguments and hash values are always evaluated; pass quoted string literals when a helper needs a literal string |
 | `infiniteLoops` | Removed | No longer configurable on the engine |
 | `deletePartialAfterMerge` | Removed | No longer supported |
-| `parentScopeResolution` | Removed | Standard Handlebars.js scoping applies; enable `CompilerOption.COMPAT_MODE` for Handlebars.js `compat` parent lookup |
+| `parentScopeResolution` | Removed | Unqualified paths resolve only in the current scope; update templates to use explicit `../` paths (avoid `COMPAT_MODE` where possible) |
 | `preEvaluatePartialBlocks` | Removed | Partial blocks are always evaluated lazily in the active render context |
 | `maxPartialDepth` | Removed | No partial nesting depth limit is enforced by the engine |
 
@@ -132,6 +132,28 @@ var handlebars = RuntimeHandlebars.builder()
 ```
 
 See [Processor options]({{< ref "/docs/reference/processor-options" >}}) for the full list of `CompilerOption` values.
+
+## Context scoping and parent property lookup
+
+In 4.x (following Mustache rules), an unqualified expression like `{{customerName}}` inside `{{#each}}` or `{{#with}}` walked up enclosing context frames automatically whenever the property was not found on the current object.
+
+In 5.0, unqualified paths resolve **strictly against the current context frame**, matching standard Handlebars.js semantics. If a template needs a value from an outer scope, reference it explicitly with `../` (or `@root`):
+
+```handlebars
+{{! 4.x: implicitly walked up to the parent context }}
+{{#each orders}}
+  Order #{{id}} for {{customerName}}
+{{/each}}
+
+{{! 5.x: explicitly navigates to the parent context }}
+{{#each orders}}
+  Order #{{id}} for {{../customerName}}
+{{/each}}
+```
+
+{{< callout type="warning" >}}
+**Avoid `CompilerOption.COMPAT_MODE`:** Although `CompilerOption.COMPAT_MODE` restores recursive parent-frame lookup for legacy templates, we strongly recommend updating templates to use explicit `../` paths instead. Recursive parent lookups obscure which model owns a property, can silently mask missing properties or typos on the current scope, and weaken compile-time type validation in `handlebars-processor`.
+{{< /callout >}}
 
 ## `Template` → `ExecutableTemplate`
 
@@ -150,12 +172,12 @@ The 4.x `Template` interface combined rendering, source inspection, AST traversa
 {{< tab name="4.x" >}}
 ```java
 handlebars.registerHelper("repeat", (Object context, Options options) -> {
-    int times = options.param(0, 1);
-    StringBuilder out = new StringBuilder();
+int times = options.param(0, 1);
+StringBuilder out = new StringBuilder();
     for (int i = 0; i < times; i++) {
         out.append(options.fn(context));
-    }
-    return out.toString();
+        }
+        return out.toString();
 });
 ```
 {{< /tab >}}
@@ -164,12 +186,12 @@ handlebars.registerHelper("repeat", (Object context, Options options) -> {
 ```java
 // Functional Helper interface
 builder.withHelper("repeat", options -> {
-    int times = options.argument(0, 1);
+int times = options.argument(0, 1);
     for (int i = 0; i < times; i++) {
         options.fn.accept(options.context);
     }
-    return null;
-});
+            return null;
+            });
 
 // Or typed @Helper.Provider method
 @Helper.Method("repeat")

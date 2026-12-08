@@ -35,12 +35,16 @@ Yes. In 4.x, `Helper#apply(context, options)` passed the first positional argume
 
 ```java
 builder.withHelper("badge", options -> {
-    Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
+Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
     return target.toString();
 });
 ```
 
 See [Custom helpers]({{< ref "/docs/helpers/custom-helpers" >}}) for positional and typed parameter binding.
+
+## Why aren't parent context properties resolved automatically inside blocks?
+
+In 5.0, unqualified paths resolve strictly against the current context frame rather than walking up parent context frames as 4.x and Mustache did—matching standard Handlebars.js semantics and preventing accidental parent-scope lookups. Reference parent frames explicitly with `../` (such as `{{../company}}`), or enable [`CompilerOption.COMPAT_MODE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}) to restore recursive parent-frame lookup.
 
 ## Why aren't `StringHelpers` or `{{log}}` registered by default?
 

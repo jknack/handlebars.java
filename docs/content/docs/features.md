@@ -21,13 +21,19 @@ Annotate Java records or classes with `@ModelTemplate` to bind templates directl
 
 Render named `{{#fragment "name"}}` blocks independently (ideal for HTMX, Turbo, or partial page updates) and write directly to `String`, UTF-8 `byte[]`, `OutputStream`, `Writer`, `WritableByteChannel`, or `ByteBuffer` using pooled buffers.
 
-→ [Rendering & output APIs]({{< ref "/docs/guides/rendering" >}})
+→ [Fragment rendering]({{< ref "/docs/guides/fragments" >}}) · [Rendering & output APIs]({{< ref "/docs/guides/rendering" >}})
 
 ## Exact whitespace preservation
 
 Template whitespace, indentation, and line breaks are preserved verbatim by default—eliminating long-standing 4.x formatting surprises from implicit whitespace stripping—while following standard Handlebars.js and Mustache standalone-line rules, explicit `{{~...~}}` tilde whitespace control, and [`IGNORE_STAND_ALONE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}).
 
 → [Template syntax]({{< ref "/docs/getting-started/template-syntax" >}})
+
+## Current-scope property resolution
+
+Unqualified paths resolve strictly against the current context frame rather than walking up parent context frames as 4.x and Mustache did—matching standard Handlebars.js semantics and preventing accidental parent-scope lookups. Use explicit `../` parent paths (such as `{{../company}}`), or enable [`COMPAT_MODE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}) to restore recursive parent-frame lookup.
+
+→ [Processor options]({{< ref "/docs/reference/processor-options#compiler-options" >}})
 
 ## Security policies (`TemplatePolicy`)
 
