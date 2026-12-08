@@ -340,7 +340,7 @@ public class JavaGenerator {
                     compileOptions(method, name, posArgs, hashArgs, templates, isBlock));
         }
 
-        var target = resolveTarget(name);
+        var target = resolveTarget(name, hasArgs);
         var scope = scopeStack.peek();
 
         if (target != null && hasArgs && target.isContextMethod()) {
@@ -1284,7 +1284,7 @@ public class JavaGenerator {
     private CodeBlock compileArg(MethodSpec.Builder method, TemplateOpCode.Arg arg) {
         return switch (arg) {
             case TemplateOpCode.Arg.Path p -> {
-                var target = isBlockParam(p.name()) ? null : resolveTarget(p.name());
+                var target = isBlockParam(p.name()) ? null : resolveTarget(p.name(), false);
 
                 if (target != null || isRuntimeHelper(p.name())) {
                     yield compileHelperInvocation(method, p.name(), null, null, null, false);
@@ -1890,6 +1890,14 @@ public class JavaGenerator {
     }
 
     private @Nullable ResolvedTarget resolveTarget(@Nullable String path) {
+        return resolveTarget(path, true);
+    }
+
+    /**
+     * Resolves a path to a helper or property chain. A bare reference ({@code hasArgs == false}) never binds to a
+     * helper whose first argument cannot take the context when the context type has a property with that name.
+     */
+    private @Nullable ResolvedTarget resolveTarget(@Nullable String path, boolean hasArgs) {
         if (path == null || path.isEmpty()) return null;
         if (isRuntimeHelper(path)) return null;
 
@@ -1916,6 +1924,12 @@ public class JavaGenerator {
 
         if (!explicitlyContextBound) {
             var helper = knownHelpers.get(remainingPath);
+            if (helper != null
+                    && !hasArgs
+                    && !acceptsContext(helper, getContextType(depth))
+                    && resolveAccessor(getContextType(depth), remainingPath) != null) {
+                helper = null;
+            }
             if (helper != null) {
                 return new ResolvedTarget(helper, depth, false, List.of());
             }
@@ -1971,6 +1985,12 @@ public class JavaGenerator {
         if (!runtimeHelperNames.contains(name)) return false;
         var path = PathExpression.parse(name);
         return !path.data() && !path.explicitlyContextBound() && path.depth() == 0 && !isBlockParam(name);
+    }
+
+    private boolean acceptsContext(CompilerHelper helper, CompilerType context) {
+        return helper.parameters().stream()
+                .filter(param -> param.role() == CompilerHelper.Role.ARGUMENT && param.positionalIndex() == 0)
+                .allMatch(param -> param.type().is("java.lang.Object") || context.isAssignableTo(param.type()));
     }
 
     private boolean acceptsArguments(CompilerHelper helper) {

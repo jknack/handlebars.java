@@ -165,7 +165,7 @@ When using `KNOWN_HELPERS_ONLY` in the build-time engine, declare the provider c
 
 ### Substrings, splitting, and replacement
 
-- **`contains` / `startsWith` / `endsWith`:** Returns a `boolean` (`false` when `value` is `null`), usable inside `{{#if (...)}}`.
+- **`startsWith` / `endsWith`:** Returns a `boolean` (`false` when `value` is `null`), usable inside `{{#if (...)}}`.
 - **`cut`:** Removes all literal occurrences of `strip` (defaults to `" "`).
 - **`replace`:** Replaces every literal occurrence of `target` with `replacement`.
 - **`substring`:** Extracts a substring from `start` (inclusive) to `end` (exclusive, or end of string).
@@ -266,11 +266,9 @@ var handlebars = Handlebars.builder()
 
 For build-time templates using `KNOWN_HELPERS_ONLY`, declare it with `-Ahandlebars.knownHelpers=dev.handlebarsjava.helper.CollectionHelpers`.
 
-- **`first` / `last`:** Return the first or last item in an `Iterable` (`null` for null or empty input).
-- **`contains`:** Checks an `Iterable` for an item, or a `Map` for a key.
+- **`first` / `last`:** Return the first or last item in an `Iterable`, or the first or last character of a string (`null` for null or empty input).
+- **`contains`:** Checks an `Iterable` for an item, a `Map` for a key, or a string for a substring (`false` when `null`).
 - **`keys` / `values` / `entries`:** Return map snapshots in iteration order; `entries` can be used with `{{#each}}` to expose each entry's value and key.
-
-`contains` shares its name with `StringHelpers.contains`. If both providers are registered without prefixes, the provider registered last takes precedence; use a prefix when both behaviors are needed.
 
 ```handlebars
 {{first products}} — {{last products}}

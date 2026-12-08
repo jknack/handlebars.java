@@ -63,13 +63,10 @@ class StringHelpersTest {
 
     @Test
     void searching() {
-        assertThat(StringHelpers.contains(null, "a")).isFalse();
-        assertThat(StringHelpers.contains("abc", "b")).isTrue();
         assertThat(StringHelpers.startsWith(null, "a")).isFalse();
         assertThat(StringHelpers.startsWith("abc", "a")).isTrue();
         assertThat(StringHelpers.endsWith(null, "a")).isFalse();
         assertThat(StringHelpers.endsWith("abc", "c")).isTrue();
-        assertThatThrownBy(() -> StringHelpers.contains("a", null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> StringHelpers.startsWith("a", null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> StringHelpers.endsWith("a", null)).isInstanceOf(NullPointerException.class);
     }

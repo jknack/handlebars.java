@@ -54,6 +54,7 @@ public final class HandlebarsAssertions {
         private TemplateRegistry registry = name -> null;
         private boolean printCode;
         private @Nullable String[] delimiters;
+        private boolean discoverHelpers;
 
         private TemplateAssert(String template) {
             var resolved = resolveTemplate(template);
@@ -253,6 +254,7 @@ public final class HandlebarsAssertions {
                         helperSources,
                         compilationOptions,
                         delimiters == null ? null : delimiters[0] + " " + delimiters[1],
+                        discoverHelpers,
                         "generated.TestInput",
                         "package generated; public final class TestInput {}");
                 if (!result.succeeded()) {
@@ -624,6 +626,17 @@ public final class HandlebarsAssertions {
          */
         public TemplateAssert withOption(CompilerOption option, CompilerOption... options) {
             this.options = EnumSet.of(option, options);
+            return this;
+        }
+
+        /**
+         * Lets the build-time compiler discover helpers from dependency descriptors; off by default so both engines
+         * only see the helpers registered on the assertion.
+         *
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelperDiscovery() {
+            this.discoverHelpers = true;
             return this;
         }
 

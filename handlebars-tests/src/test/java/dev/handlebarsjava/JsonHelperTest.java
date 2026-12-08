@@ -119,6 +119,7 @@ public class JsonHelperTest {
     @HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)
     void helperIsKnownFromTheDescriptor() {
         expectTemplate("{{json model pretty=true}}")
+                .withHelperDiscovery()
                 .withOption(CompilerOption.KNOWN_HELPERS_ONLY)
                 .withInput(mapOf("model", mapOf("a", 1)))
                 .rendersTo("{\n  \"a\" : 1\n}".replace("\n", System.lineSeparator()));

@@ -234,19 +234,6 @@ public final class StringHelpers {
     }
 
     /**
-     * {@code {{contains value "text"}}}: {@code true} when the value contains the text; usable as a subexpression.
-     *
-     * @param value the input value, or {@code null}
-     * @param text the substring to search for
-     * @return {@code true} if {@code value} is non-null and contains {@code text}
-     */
-    @Helper.Method("contains")
-    public static boolean contains(@Nullable Object value, @Nullable String text) {
-        requireArgument(text, "text");
-        return value != null && value.toString().contains(text);
-    }
-
-    /**
      * {@code {{startsWith value "text"}}}, usable as a subexpression.
      *
      * @param value the input value, or {@code null}
