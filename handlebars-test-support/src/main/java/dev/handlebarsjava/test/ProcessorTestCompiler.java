@@ -12,15 +12,13 @@ import dev.handlebarsjava.TemplateException;
 import dev.handlebarsjava.compiler.HandlebarsCompiler;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.processor.HandlebarsProcessor;
-import java.io.File;
 import java.io.IOException;
-import java.net.URL;
-import java.net.URLClassLoader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -31,31 +29,29 @@ final class ProcessorTestCompiler {
 
     private ProcessorTestCompiler() {}
 
+    /** Virtual template root; it only names the generated package and registry. */
+    static final Path ROOT = Path.of("templates").toAbsolutePath().normalize();
+
     static Result compile(
-            Collection<Path> roots,
+            Map<String, String> templates,
             Collection<Class<?>> helpers,
             Set<CompilerOption> compilerOptions,
             String sourceName,
             String source)
             throws IOException {
-        return compile(roots, helpers, compilerOptions, null, sourceName, source);
+        return compile(templates, helpers, compilerOptions, null, sourceName, source);
     }
 
     static Result compile(
-            Collection<Path> roots,
+            Map<String, String> templates,
             Collection<Class<?>> helpers,
             Set<CompilerOption> compilerOptions,
             @Nullable String delimiters,
             String sourceName,
             String source)
             throws IOException {
-        var options = new ArrayList<>(List.of(
-                "--release",
-                "21",
-                "-A" + HandlebarsProcessor.INPUT_DIRECTORIES + "="
-                        + roots.stream()
-                                .map(Path::toString)
-                                .collect(java.util.stream.Collectors.joining(File.pathSeparator))));
+        // A valueless option makes the processor run; the in-memory processor supplies the templates.
+        var options = new ArrayList<>(List.of("--release", "21", "-A" + HandlebarsProcessor.INPUT_DIRECTORIES));
         if (!helpers.isEmpty()) {
             options.add("-A" + HandlebarsProcessor.KNOWN_HELPERS + "="
                     + helpers.stream().map(Class::getName).collect(java.util.stream.Collectors.joining(",")));
@@ -68,27 +64,28 @@ final class ProcessorTestCompiler {
             options.add("-A" + HandlebarsProcessor.DELIMITERS + "=" + delimiters);
         }
         var compilation = Compiler.javac()
-                .withProcessors(new HandlebarsProcessor())
+                .withProcessors(new InMemoryHandlebarsProcessor(ROOT, templates))
                 .withOptions(options)
                 .compile(JavaFileObjects.forSourceString(sourceName, source));
         if (compilation.status() != Compilation.Status.SUCCESS) {
-            return new Result(compilation, null, roots);
+            return new Result(compilation, null);
         }
-        var classes = Files.createTempDirectory("handlebars-compiled-tests");
+        var classes = new LinkedHashMap<String, byte[]>();
         for (var file : compilation.generatedFiles()) {
             if (file.getKind() != javax.tools.JavaFileObject.Kind.CLASS) continue;
             var path = Path.of(file.toUri().getPath());
-            var relative = path.subpath(1, path.getNameCount());
-            var target = classes.resolve(relative);
-            Files.createDirectories(target.getParent());
+            var relative = path.subpath(1, path.getNameCount()).toString().replace('\\', '/');
             try (var input = file.openInputStream()) {
-                Files.copy(input, target);
+                classes.put(
+                        relative.substring(0, relative.length() - ".class".length())
+                                .replace('/', '.'),
+                        input.readAllBytes());
             }
         }
-        return new Result(compilation, classes, roots);
+        return new Result(compilation, classes);
     }
 
-    record Result(Compilation compilation, @Nullable Path classes, Collection<Path> roots) {
+    record Result(Compilation compilation, @Nullable Map<String, byte[]> classes) {
         boolean succeeded() {
             return compilation.status() == Compilation.Status.SUCCESS;
         }
@@ -121,43 +118,37 @@ final class ProcessorTestCompiler {
 
         private String relativeName(String reported) {
             var path = Path.of(reported);
-            for (var root : roots) {
-                var absolute = root.toAbsolutePath().normalize();
-                if (path.startsWith(absolute)) {
-                    return absolute.relativize(path).toString().replace('\\', '/');
-                }
-            }
-            return reported;
+            return path.startsWith(ROOT) ? ROOT.relativize(path).toString().replace('\\', '/') : reported;
         }
 
         String templateClassName(Path root, String templateName) {
             return HandlebarsCompiler.templateClassName(root, templateName);
         }
 
-        URLClassLoader classLoader() throws IOException {
+        InMemoryClassLoader classLoader() {
             if (classes == null) {
                 throw new IllegalStateException("Cannot load classes from a failed compilation");
             }
-            return new URLClassLoader(
-                    new URL[] {classes.toUri().toURL()}, getClass().getClassLoader()) {
-                @Override
-                public void close() throws IOException {
-                    try {
-                        super.close();
-                    } finally {
-                        deleteClasses(classes);
-                    }
-                }
-            };
+            return new InMemoryClassLoader(classes, getClass().getClassLoader());
+        }
+    }
+
+    static final class InMemoryClassLoader extends ClassLoader implements AutoCloseable {
+        private final Map<String, byte[]> classes;
+
+        InMemoryClassLoader(Map<String, byte[]> classes, ClassLoader parent) {
+            super(parent);
+            this.classes = classes;
         }
 
-        private static void deleteClasses(Path classes) throws IOException {
-            try (var files = Files.walk(classes)) {
-                for (var file :
-                        files.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    Files.deleteIfExists(file);
-                }
-            }
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            var bytes = classes.get(name);
+            if (bytes == null) throw new ClassNotFoundException(name);
+            return defineClass(name, bytes, 0, bytes.length);
         }
+
+        @Override
+        public void close() {}
     }
 }

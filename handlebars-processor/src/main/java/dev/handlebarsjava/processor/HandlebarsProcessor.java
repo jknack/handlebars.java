@@ -59,7 +59,7 @@ import org.jspecify.annotations.Nullable;
     HandlebarsProcessor.POLICY,
     HandlebarsProcessor.DEBUG
 })
-public final class HandlebarsProcessor extends AbstractProcessor {
+public class HandlebarsProcessor extends AbstractProcessor {
     /** Annotation processor option specifying template root directories separated by {@link File#pathSeparator}. */
     public static final String INPUT_DIRECTORIES = "handlebars.inputDirectories";
     /** Annotation processor option listing known helper classes, methods, or names. */
@@ -164,10 +164,12 @@ public final class HandlebarsProcessor extends AbstractProcessor {
             debug("-A" + INPUT_DIRECTORIES + "=" + processingEnv.getOptions().get(INPUT_DIRECTORIES));
             debug("-A" + KNOWN_HELPERS + "=" + processingEnv.getOptions().get(KNOWN_HELPERS));
             if (templates == null) {
-                var inputDirectories = processingEnv.getOptions().get(INPUT_DIRECTORIES);
-                templates = inputDirectories == null
-                        ? new LinkedHashMap<>()
-                        : readTemplates(inputDirectories, compilerOptions, policy, delimiters, extensions);
+                templates = readTemplates(
+                        processingEnv.getOptions().get(INPUT_DIRECTORIES),
+                        compilerOptions,
+                        policy,
+                        delimiters,
+                        extensions);
             }
             for (var entry : templates.entrySet()) {
                 debug("templates in " + entry.getKey() + ": "
@@ -446,8 +448,20 @@ public final class HandlebarsProcessor extends AbstractProcessor {
         };
     }
 
-    private Map<Path, List<ParsedTemplate>> readTemplates(
-            String configured,
+    /**
+     * Reads and parses the templates to compile, grouped by their root. Override to supply templates that do not
+     * live in {@link #INPUT_DIRECTORIES}.
+     *
+     * @param configured value of {@link #INPUT_DIRECTORIES}, or {@code null} when it has no value
+     * @param options compiler options controlling parsing and AST retention
+     * @param policy capability policy enforced during parsing
+     * @param delimiters initial opening and closing delimiters
+     * @param extensions template file extensions to include
+     * @return parsed templates grouped by root
+     * @throws IOException if a template cannot be read or fails to parse
+     */
+    protected Map<Path, List<ParsedTemplate>> readTemplates(
+            @Nullable String configured,
             Set<CompilerOption> options,
             TemplatePolicy policy,
             String[] delimiters,

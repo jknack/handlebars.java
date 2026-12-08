@@ -11,18 +11,12 @@ import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.TemplateRegistry;
 import dev.handlebarsjava.parser.CompilerOption;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class TemplateRegistryTest {
-    @TempDir
-    Path directory;
-
     @Test
     void composesRegistriesInRegistrationOrder() {
         ExecutableTemplate<Object> firstTemplate = (engine, context) -> {};
@@ -50,10 +44,11 @@ class TemplateRegistryTest {
 
     @Test
     void processorGeneratesRegistryWithTypedAccessorsAndPartials() throws Exception {
-        var root = templateRoot();
-        write(root, "pages/home.hbs", "{{@model java.lang.String}}\nHello {{this}}! {{> footer.hbs}}");
-        write(root, "footer.hbs", "Bye");
-        var result = compile(root, """
+        var result = compile(
+                Map.of(
+                        "pages/home.hbs", "{{@model java.lang.String}}\nHello {{this}}! {{> footer.hbs}}",
+                        "footer.hbs", "Bye"),
+                """
                 package example;
                 import dev.handlebarsjava.*;
                 import templates.Templates;
@@ -81,7 +76,7 @@ class TemplateRegistryTest {
 
     @Test
     void processorGeneratesEmptyRegistry() throws Exception {
-        var result = compile(templateRoot(), "package example; public class Client {}");
+        var result = compile(Map.of(), "package example; public class Client {}");
         assertThat(result.succeeded()).as(result.diagnostics()).isTrue();
         try (var loader = result.classLoader()) {
             var registry = (TemplateRegistry)
@@ -92,11 +87,9 @@ class TemplateRegistryTest {
 
     @Test
     void processorGeneratesKeywordAndObjectMethodAccessors() throws Exception {
-        var root = templateRoot();
-        write(root, "class.hbs", "");
-        write(root, "wait.hbs", "");
-        write(root, "to-string.hbs", "");
-        var result = compile(root, "package example; public class Client {}");
+        var result = compile(
+                Map.of("class.hbs", "", "wait.hbs", "", "to-string.hbs", ""),
+                "package example; public class Client {}");
 
         assertThat(result.succeeded()).as(result.diagnostics()).isTrue();
         try (var loader = result.classLoader()) {
@@ -109,9 +102,9 @@ class TemplateRegistryTest {
 
     @Test
     void processorPreservesParameterizedModelTypes() throws Exception {
-        var root = templateRoot();
-        write(root, "items.hbs", "{{@model java.util.List<java.lang.String>}}\n{{#each this}}{{this}}{{/each}}");
-        var result = compile(root, """
+        var result = compile(
+                Map.of("items.hbs", "{{@model java.util.List<java.lang.String>}}\n{{#each this}}{{this}}{{/each}}"),
+                """
                 package example;
                 import dev.handlebarsjava.*;
                 import templates.Templates;
@@ -133,9 +126,7 @@ class TemplateRegistryTest {
 
     @Test
     void generatedTypedAccessorRejectsWrongModelAtJavaCompilation() throws Exception {
-        var root = templateRoot();
-        write(root, "home.hbs", "{{@model java.lang.String}}\n{{this}}");
-        var result = compile(root, """
+        var result = compile(Map.of("home.hbs", "{{@model java.lang.String}}\n{{this}}"), """
                 package example;
                 import dev.handlebarsjava.*;
                 import templates.Templates;
@@ -150,18 +141,8 @@ class TemplateRegistryTest {
         assertThat(result.diagnostics()).contains("incompatible bounds");
     }
 
-    private Path templateRoot() throws Exception {
-        return Files.createDirectories(directory.resolve("templates"));
-    }
-
-    private void write(Path root, String name, String content) throws Exception {
-        var file = root.resolve(name);
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, content);
-    }
-
-    private ProcessorTestCompiler.Result compile(Path root, String clientSource) throws Exception {
+    private ProcessorTestCompiler.Result compile(Map<String, String> templates, String clientSource) throws Exception {
         return ProcessorTestCompiler.compile(
-                List.of(root), List.of(), Set.<CompilerOption>of(), "example.Client", clientSource);
+                templates, List.of(), Set.<CompilerOption>of(), "example.Client", clientSource);
     }
 }

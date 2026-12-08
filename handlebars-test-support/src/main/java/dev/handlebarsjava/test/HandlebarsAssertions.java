@@ -15,7 +15,6 @@ import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest.Engine;
-import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -229,11 +228,6 @@ public final class HandlebarsAssertions {
             return name.endsWith(".hbs") || name.endsWith(".hbs.html") ? name : name + ".hbs";
         }
 
-        /** Spec names may contain characters Windows forbids in file names (e.g. {@code :*?"}). */
-        private static String fileSystemSafe(String name) {
-            return File.separatorChar == '\\' ? name.replaceAll("[<>:\"|?*\\p{Cntrl}]", "_") : name;
-        }
-
         private static String toTemplateName(@Nullable String value) {
             if (value == null || value.isBlank()) {
                 return "template.hbs";
@@ -244,18 +238,13 @@ public final class HandlebarsAssertions {
 
         @SuppressWarnings("unchecked")
         private CompiledTemplate compileTemplate(String name, String source, boolean inspect) {
-            Path root = null;
             try {
-                root = Files.createTempDirectory("handlebars-template-test");
-                var template = Path.of(fileSystemSafe(withTemplateExtension(name)));
-                var templatePath = root.resolve(template);
-                Files.createDirectories(templatePath.getParent());
-                Files.writeString(templatePath, source);
+                var templateName = withTemplateExtension(name);
                 var compilationOptions = EnumSet.noneOf(CompilerOption.class);
                 compilationOptions.addAll(options);
                 if (inspect) compilationOptions.add(CompilerOption.GENERATE_AST);
                 var result = ProcessorTestCompiler.compile(
-                        List.of(root),
+                        Map.of(templateName, source),
                         helperSources,
                         compilationOptions,
                         delimiters == null ? null : delimiters[0] + " " + delimiters[1],
@@ -264,8 +253,7 @@ public final class HandlebarsAssertions {
                 if (!result.succeeded()) {
                     throw result.templateException();
                 }
-                var className =
-                        result.templateClassName(root, template.toString().replace('\\', '/'));
+                var className = result.templateClassName(ProcessorTestCompiler.ROOT, templateName);
                 if (printCode) {
                     result.compilation().generatedSourceFile(className).ifPresent(file -> {
                         try {
@@ -283,10 +271,9 @@ public final class HandlebarsAssertions {
                     }
                     TemplateNode document = null;
                     if (inspect) {
-                        var registryClass = classLoader.loadClass(HandlebarsCompiler.registryClassName(root));
-                        var accessor = HandlebarsCompiler.templateAccessorName(
-                                        template.toString().replace('\\', '/'))
-                                + "Tree";
+                        var registryClass =
+                                classLoader.loadClass(HandlebarsCompiler.registryClassName(ProcessorTestCompiler.ROOT));
+                        var accessor = HandlebarsCompiler.templateAccessorName(templateName) + "Tree";
                         var value = registryClass.getMethod(accessor).invoke(null);
                         if (!(value instanceof TemplateNode generatedDocument)) {
                             throw new AssertionError(accessor + " does not return TemplateNode");
@@ -299,16 +286,6 @@ public final class HandlebarsAssertions {
                 throw Handlebars.Utils.sneakyThrow(e.getCause());
             } catch (ReflectiveOperationException | IOException e) {
                 throw new IllegalStateException("Cannot compile or instantiate generated template " + name, e);
-            } finally {
-                if (root != null) {
-                    try (var files = Files.walk(root)) {
-                        for (var file : files.sorted(Comparator.reverseOrder()).toList()) {
-                            Files.deleteIfExists(file);
-                        }
-                    } catch (IOException e) {
-                        throw new IllegalStateException("Cannot remove temporary templates at " + root, e);
-                    }
-                }
             }
         }
 

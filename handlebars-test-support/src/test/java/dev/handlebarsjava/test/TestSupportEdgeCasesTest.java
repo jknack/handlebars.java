@@ -164,7 +164,7 @@ class TestSupportEdgeCasesTest {
     @Test
     void reportsFailedCompilations() throws Exception {
         var result = ProcessorTestCompiler.compile(
-                List.of(),
+                Map.of(),
                 List.of(),
                 Set.of(),
                 "x.Bad",
