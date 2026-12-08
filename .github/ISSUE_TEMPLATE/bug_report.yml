@@ -1,0 +1,23 @@
+name: General issue
+description: Report a problem or ask a question about Handlebars.java
+title: ""
+labels: []
+body:
+  - type: dropdown
+    id: handlebars_version
+    attributes:
+      label: Handlebars version
+      description: Which major version of Handlebars.java are you using?
+      options:
+        - 4.x
+        - 5.x
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the issue or question, including steps to reproduce it if applicable.
+      render: text
+    validations:
+      required: true

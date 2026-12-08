@@ -1,0 +1,47 @@
+name: Template rendering issue
+description: Report unexpected output or an error when rendering a Handlebars template
+title: ""
+labels: []
+body:
+  - type: dropdown
+    id: handlebars_version
+    attributes:
+      label: Handlebars version
+      description: Which major version of Handlebars.java are you using?
+      options:
+        - 4.x
+        - 5.x
+    validations:
+      required: true
+  - type: textarea
+    id: template
+    attributes:
+      label: Template
+      description: Provide the Handlebars template that reproduces the issue.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input (JSON)
+      description: Provide the data passed to the template as valid JSON.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: expected_output
+    attributes:
+      label: Expected output
+      description: What output did you expect?
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual_output
+    attributes:
+      label: Actual output
+      description: What output did you get? Include any error message.
+      render: text
+    validations:
+      required: true
