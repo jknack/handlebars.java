@@ -7,7 +7,9 @@
 
 [Handlebars.java](https://handlebarsjava.dev) brings clean, logic-light [Handlebars](https://handlebarsjs.com/) templates to the JVM. Both engines share the exact same parser, template syntax, helpers, and rendering API—so you get identical output whether you precompile templates into Java classes or load them dynamically at runtime.
 
----
+## Previous version
+
+- v4.x: https://github.com/jknack/handlebars.java/tree/4.x
 
 ## Why Handlebars.java?
 
@@ -239,3 +241,7 @@ cd docs && hugo server
 ## License
 
 Handlebars.java is licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+### Powered by
+[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
+
