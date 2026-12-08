@@ -31,11 +31,9 @@ jobs:
           java-version: 21
           distribution: 'temurin'
 
-      - name: Install
-        run: mvn clean install -PgradlePlugin -DskipTests --batch-mode --no-transfer-progress
-
       - name: Build
-        run: mvn package -PgradlePlugin --batch-mode --no-transfer-progress
+        # Run install so javadoc works in next step
+        run: mvn clean install -PgradlePlugin --batch-mode --no-transfer-progress
 
       - name: Check Javadoc
         run: mvn javadoc:javadoc --batch-mode --no-transfer-progress
