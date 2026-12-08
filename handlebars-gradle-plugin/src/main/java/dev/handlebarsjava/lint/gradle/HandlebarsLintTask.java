@@ -26,8 +26,10 @@ import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
 /** Lints Handlebars templates and fails the build on findings. */
+@DisableCachingByDefault(because = "Lint output is reported to the console and not cached")
 public abstract class HandlebarsLintTask extends DefaultTask {
     /** Creates a Handlebars lint task. */
     public HandlebarsLintTask() {}
