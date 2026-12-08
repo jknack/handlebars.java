@@ -146,6 +146,17 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <includes>
+            <include>**/*Test.java</include>
+            <include>**/Issue*.java</include>
+          </includes>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.16.0</version>
         <configuration>
@@ -254,6 +265,7 @@
             <configuration>
               <doclint>all</doclint>
               <failOnError>true</failOnError>
+              <excludePackageNames>*.internal:*.internal.*</excludePackageNames>
             </configuration>
             <executions>
               <execution>

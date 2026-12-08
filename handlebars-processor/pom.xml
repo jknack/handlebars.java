@@ -63,7 +63,6 @@
       </plugin>
       <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.5.5</version>
         <configuration>
           <useModulePath>false</useModulePath>
         </configuration>
