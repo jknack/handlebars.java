@@ -816,7 +816,7 @@ class HandlebarsProcessorTest {
                 "");
         assertThat(model.success()).isFalse();
         assertThat(model.messages())
-                .containsPattern("/[^\\n]*hello\\.hbs:\\[1,10\\] Cannot resolve type 'example\\.Missing'")
+                .containsPattern("[/\\\\][^\\n]*hello\\.hbs:\\[1,10\\] Cannot resolve type 'example\\.Missing'")
                 .contains("1 | {{@model example.Missing}}", "^^^^^^^^^^^^^")
                 .doesNotContain("Handlebars:");
 
@@ -831,7 +831,7 @@ class HandlebarsProcessorTest {
                 compile("{{#if name}}\nhello\n{{/each}}", Map.of("Client", "package example; class Client {}"), "");
         assertThat(result.success()).isFalse();
         assertThat(result.messages())
-                .containsPattern("/[^\\n]*hello\\.hbs:\\[3,\\d+\\] Mismatched block tags")
+                .containsPattern("[/\\\\][^\\n]*hello\\.hbs:\\[3,\\d+\\] Mismatched block tags")
                 .contains("^")
                 .doesNotContain("Handlebars:");
     }
@@ -845,7 +845,7 @@ class HandlebarsProcessorTest {
                 Set.of("STRICT"));
         assertThat(result.success()).isFalse();
         assertThat(result.messages())
-                .containsPattern("/[^\\n]*hello\\.hbs:\\[2,\\d+\\] 'itemstypo' not defined on example\\.Stocks:")
+                .containsPattern("[/\\\\][^\\n]*hello\\.hbs:\\[2,\\d+\\] 'itemstypo' not defined on example\\.Stocks:")
                 .contains("^")
                 .doesNotContain("Handlebars:");
     }
