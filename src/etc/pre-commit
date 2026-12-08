@@ -1,0 +1,41 @@
+#!/usr/bin/env sh
+
+# 1. Get staged Java files only
+stagedFiles=$(git diff --staged --diff-filter=d --name-only | grep ".*\.java$")
+
+if [ "$stagedFiles" != "" ]
+then
+  # 2. Determine project directory with Windows Cygwin/MSYS support
+  if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+    projectDir=$(cd "$(dirname "$1")"; pwd | xargs cygpath -w)\\$(basename "$1")
+    stagedFiles="${stagedFiles////\\}"
+  else
+    projectDir=$(cd "$(dirname "$1")"; pwd)/$(basename "$1")
+  fi
+
+  # 3. Generate comma-separated file list with absolute paths
+  files=""
+  count=0
+  for file in $stagedFiles; do
+    absfilepath="$projectDir$file"
+    if [ -f "$absfilepath" ]
+    then
+      files+="$absfilepath,"
+      let count++
+    fi
+  done
+
+  # 4. Escape backslashes for the Maven Spotless argument on Windows
+  if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+    files="${files//\\/\\\\}"
+  fi
+
+  # 5. Format and re-stage
+  if (( $count > 0 ))
+  then
+    echo "formatting ${count} file(s)"
+    # Run from root, no hardcoded /app navigation needed
+    mvn spotless:apply -DspotlessFiles="$files" -q
+    git add $stagedFiles
+  fi
+fi

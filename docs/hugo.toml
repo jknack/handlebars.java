@@ -1,0 +1,29 @@
+baseURL = 'https://handlebarsjava.dev/'
+locale = 'en-us'
+title = 'Handlebars.java'
+theme = 'hextra'
+
+[params.navbar.logo]
+  path = 'images/logo.svg'
+  dark = 'images/logo-dark.svg'
+  width = 28
+  height = 28
+
+[menu]
+  [[menu.main]]
+    name = "Get Started"
+    pageRef = '/docs/getting-started'
+    weight = 1
+  [[menu.main]]
+    name = "What's new in 5.0"
+    pageRef = '/docs/features'
+    weight = 2
+  [[menu.main]]
+    name = 'Docs'
+    pageRef = '/docs'
+    weight = 3
+  [[menu.main]]
+    name = 'Search'
+    weight = 4
+    [menu.main.params]
+      type = 'search'

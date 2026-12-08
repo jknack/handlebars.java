@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handlebars.js playground</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 1600px; padding: 24px; }
+    h1 { margin-top: 0; }
+    .hint { color: light-dark(#555, #bbb); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    textarea, pre {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid light-dark(#aaa, #666);
+      border-radius: 6px;
+      background: light-dark(#f7f7f7, #191919);
+      color: inherit;
+      font: 14px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      tab-size: 2;
+    }
+    textarea { min-height: 180px; resize: vertical; }
+    .options { min-height: 90px; }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { padding: 8px; border-bottom: 1px solid light-dark(#ccc, #444); text-align: left; vertical-align: top; }
+    code { overflow-wrap: anywhere; }
+    pre { min-height: 140px; max-height: 650px; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    button { padding: 10px 20px; font: inherit; cursor: pointer; }
+    .toolbar { display: flex; align-items: center; gap: 16px; margin: 20px 0; }
+    #status { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #status[data-error="true"] { color: light-dark(#a40000, #ff9999); }
+    .results { margin-top: 24px; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Handlebars.js playground</h1>
+  <p class="hint">
+    Runs Handlebars.js in your browser, not the Java implementation. Inputs are not uploaded.
+    Only run helper JavaScript you trust: it executes with this page's privileges.
+  </p>
+  <div class="grid">
+    <div>
+      <label for="template">Template</label>
+      <textarea id="template" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="data">Data (JSON)</label>
+      <textarea id="data" spellcheck="false">{
+}</textarea>
+    </div>
+    <div>
+      <label for="helpers">Helpers / setup (JavaScript)</label>
+      <textarea id="helpers" spellcheck="false">Handlebars.registerHelper("upper", function (value) {
+  return String(value).toUpperCase();
+});
+
+// Register block helpers, decorators, etc. here too.
+// Each run gets a fresh Handlebars instance.</textarea>
+    </div>
+    <div>
+      <label for="partials">Partials (JSON object of template strings)</label>
+      <textarea id="partials" spellcheck="false">{
+}</textarea>
+    </div>
+    <div>
+      <label for="compile-options">Compile options (JSON object)</label>
+      <textarea id="compile-options" class="options" spellcheck="false">{
+  "strict": false
+}</textarea>
+      <details open>
+        <summary>Compiler option reference</summary>
+        <p class="hint">
+          JSON keys are case-sensitive. These are all
+          <a href="https://handlebarsjs.com/api-reference/compilation.html" target="_blank" rel="noopener noreferrer">documented compile/precompile options</a>.
+          Boolean options default to <code>false</code> unless noted.
+        </p>
+        <table>
+          <thead><tr><th>Option</th><th>Value / effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>data</code></td><td>Boolean, default <code>true</code>. Set <code>false</code> to disable <code>@data</code> tracking.</td></tr>
+            <tr><td><code>compat</code></td><td>Boolean. Enable recursive lookup in parent contexts.</td></tr>
+            <tr><td><code>knownHelpers</code></td><td>Object, e.g. <code>{"upper": true}</code>. Declare helpers known at compile time. Built-ins are included automatically; set a name to <code>false</code> to exclude it from the known list. This does not register helpers.</td></tr>
+            <tr><td><code>knownHelpersOnly</code></td><td>Boolean. Optimize using only known helpers. Add custom helper names to <code>knownHelpers</code> when enabling this.</td></tr>
+            <tr><td><code>noEscape</code></td><td>Boolean. Disable HTML escaping of expressions.</td></tr>
+            <tr><td><code>strict</code></td><td>Boolean. Throw on missing fields instead of silently ignoring them. Inverse sections also require the field to exist.</td></tr>
+            <tr><td><code>assumeObjects</code></td><td>Boolean. Omit object-existence checks in paths; use only when intermediate objects exist.</td></tr>
+            <tr><td><code>preventIndent</code></td><td>Boolean. Disable automatic indentation of partial output.</td></tr>
+            <tr><td><code>ignoreStandalone</code></td><td>Boolean. Preserve whitespace around standalone block and partial tags.</td></tr>
+            <tr><td><code>explicitPartialContext</code></td><td>Boolean. Partials without an explicit context receive an empty object instead of inheriting context.</td></tr>
+            <tr><td><code>srcName</code></td><td>String, e.g. <code>"input.hbs"</code>. Request source-map generation from precompile. This playground displays the returned JavaScript code, not the map.</td></tr>
+            <tr><td><code>destName</code></td><td>String, e.g. <code>"output.js"</code>. Destination filename for source maps; use with <code>srcName</code>.</td></tr>
+          </tbody>
+        </table>
+        <details>
+          <summary>Legacy / internal options (not stable public API)</summary>
+          <p class="hint">Recognized by the pinned compiler; generally leave these unset.</p>
+          <table>
+            <thead><tr><th>Option</th><th>Value / effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>stringParams</code></td><td>Boolean. Pass expression names instead of resolved values to helpers, with parameter type/context metadata.</td></tr>
+              <tr><td><code>trackIds</code></td><td>Boolean. Supply helper argument path identifiers through <code>options.ids</code> and <code>options.hashIds</code>.</td></tr>
+              <tr><td><code>useDepths</code></td><td>Boolean. Force generation of parent-context depth support.</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </details>
+    </div>
+    <div>
+      <label for="runtime-options">Render options (JSON object)</label>
+      <textarea id="runtime-options" class="options" spellcheck="false">{}</textarea>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="run" type="button" disabled>Run</button>
+    <span class="hint">Ctrl/Cmd + Enter to run</span>
+  </div>
+  <div id="status" role="status" aria-live="polite">Loading Handlebars.js from jsDelivr...</div>
+  <div class="grid results">
+    <div>
+      <h2>Rendered output (text)</h2>
+      <pre id="output" tabindex="0"></pre>
+    </div>
+    <div>
+      <h2>Generated JavaScript</h2>
+      <p class="hint">The precompiled template specifications below are used for this render.</p>
+      <pre id="generated" tabindex="0"></pre>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/handlebars@4.7.10/dist/handlebars.js"></script>
+  <script>
+    "use strict";
+
+    const element = (id) => document.getElementById(id);
+    const status = element("status");
+    const runButton = element("run");
+
+    function readObject(id) {
+      const value = JSON.parse(element(id).value);
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        throw new TypeError("Expected a JSON object.");
+      }
+      return value;
+    }
+
+    function run() {
+      element("output").textContent = "";
+      element("generated").textContent = "";
+      status.dataset.error = "false";
+      let phase = "Setup";
+
+      try {
+        const handlebars = window.Handlebars.create();
+        phase = "Data";
+        const data = JSON.parse(element("data").value);
+        phase = "Compile options";
+        const compileOptions = readObject("compile-options");
+        phase = "Render options";
+        const runtimeOptions = readObject("runtime-options");
+        phase = "Partials";
+        const partials = readObject("partials");
+        phase = "Helpers / setup";
+        new Function("Handlebars", element("helpers").value)(handlebars);
+
+        const generated = [];
+        function compile(source, description) {
+          phase = description;
+          const specification = handlebars.precompile(source, compileOptions);
+          // Handlebars returns an object instead of a string when srcName is supplied.
+          const code = typeof specification === "string" ? specification : specification.code;
+          return { code, template: handlebars.template(new Function("return (" + code + ");")()) };
+        }
+
+        for (const [name, source] of Object.entries(partials)) {
+          phase = "Partial " + JSON.stringify(name);
+          if (typeof source !== "string") {
+            throw new TypeError("Partial templates must be strings.");
+          }
+          const compiled = compile(source, phase);
+          handlebars.registerPartial(name, compiled.template);
+          generated.push(
+            "Handlebars.registerPartial(" + JSON.stringify(name) +
+            ", Handlebars.template(" + compiled.code + "));"
+          );
+        }
+
+        const compiled = compile(element("template").value, "Template compilation");
+        generated.push("const template = Handlebars.template(" + compiled.code + ");");
+        element("generated").textContent = generated.join("\n\n");
+        phase = "Rendering";
+        element("output").textContent = compiled.template(data, runtimeOptions);
+        status.textContent = "Rendered with Handlebars.js " + handlebars.VERSION;
+      } catch (error) {
+        status.dataset.error = "true";
+        status.textContent = phase + ": " + (error instanceof Error ? error.message : String(error));
+      }
+    }
+
+    if (window.Handlebars) {
+      runButton.disabled = false;
+      runButton.addEventListener("click", run);
+      document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          run();
+        }
+      });
+      run();
+    } else {
+      status.dataset.error = "true";
+      status.textContent = "Could not load Handlebars.js. Check your internet connection and reload.";
+    }
+  </script>
+</body>
+</html>

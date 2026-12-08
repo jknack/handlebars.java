@@ -1,0 +1,4 @@
+/* Keep module names like `handlebars-runtime` on one line inside tables. */
+table code {
+  white-space: nowrap;
+}

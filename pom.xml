@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>dev.handlebarsjava</groupId>
+  <artifactId>handlebars-project</artifactId>
+  <version>5.0.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <name>Handlebars.java</name>
+  <description>Logic-less and semantic templates with Java</description>
+  <url>https://github.com/jknack/handlebars.java</url>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <id>jknack</id>
+      <name>Edgar Espina</name>
+      <url>https://github.com/jknack</url>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/jknack/handlebars.java.git</connection>
+    <developerConnection>scm:git:git@github.com:jknack/handlebars.java.git</developerConnection>
+    <url>https://github.com/jknack/handlebars.java</url>
+  </scm>
+
+  <distributionManagement>
+    <snapshotRepository>
+      <id>ossrh</id>
+      <name>Maven Central Snapshots</name>
+      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+    </snapshotRepository>
+    <repository>
+      <id>ossrh</id>
+      <name>Maven Central Release Repository</name>
+      <url>https://ossrh-staging-api.central.sonatype.com/service/local/</url>
+    </repository>
+  </distributionManagement>
+
+  <modules>
+    <module>handlebars-api</module>
+    <module>handlebars-ast</module>
+    <module>handlebars-parser</module>
+    <module>handlebars-runtime</module>
+    <module>handlebars-processor</module>
+    <module>handlebars-lint</module>
+    <module>handlebars-maven-plugin</module>
+    <module>handlebars-jackson</module>
+    <module>handlebars-precompile</module>
+    <module>handlebars-spring-webmvc</module>
+    <module>handlebars-spring-webflux</module>
+    <module>handlebars-spring-boot-autoconfigure</module>
+    <module>handlebars-spring-boot-starter</module>
+    <module>handlebars-spring-boot-starter-webflux</module>
+    <module>handlebars-test-support</module>
+    <module>handlebars-tests</module>
+    <module>handlebars-test-coverage</module>
+    <module>handlebars-test-benchmarks</module>
+  </modules>
+
+  <properties>
+    <java.version>21</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
+    <maven.compiler.release>${java.version}</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <junit.version>6.1.3</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <compile-testing.version>0.24.0</compile-testing.version>
+    <jspecify.version>1.0.0</jspecify.version>
+    <jackson.version>3.3.0</jackson.version>
+    <spring.version>7.1.0</spring.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
+    <servlet.version>6.1.0</servlet.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <jacoco.version>0.8.16</jacoco.version>
+    <spotless.version>3.12.0</spotless.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>${jspecify.version}</version>
+    </dependency>
+  </dependencies>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-ast</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-parser</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-lint</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-jackson</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-spring-webmvc</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-spring-webflux</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-spring-boot-autoconfigure</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
+      <!-- Spotless for Code Formatting -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>${spotless.version}</version>
+        <configuration>
+          <java>
+            <includes>
+              <include>src/main/java/**/*.java</include>
+              <include>src/test/java/**/*.java</include>
+            </includes>
+            <palantirJavaFormat/>
+            <licenseHeader>
+              <file>${maven.multiModuleProjectDirectory}/src/etc/LICENSE</file>
+            </licenseHeader>
+          </java>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Automatically install the Git Pre-Commit Hook -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.2.0</version>
+        <executions>
+          <execution>
+            <id>install-git-hook</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <!-- Copy from src/etc to .git/hooks -->
+                <copy file="${maven.multiModuleProjectDirectory}/src/etc/pre-commit"
+                      tofile="${maven.multiModuleProjectDirectory}/.git/hooks/pre-commit"
+                      overwrite="true" failonerror="false"/>
+                <!-- Ensure the hook is executable -->
+                <chmod file="${maven.multiModuleProjectDirectory}/.git/hooks/pre-commit"
+                       perm="755" failonerror="false"/>
+              </target>
+            </configuration>
+          </execution>
+          <!-- Expose the project version to Hugo (docs/data/project.yaml) -->
+          <execution>
+            <id>docs-version</id>
+            <phase>process-resources</phase>
+            <inherited>false</inherited>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <echo file="${maven.multiModuleProjectDirectory}/docs/data/project.yaml"
+                      message="version: &quot;${project.version}&quot;${line.separator}"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>central</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.4.0</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <configuration>
+              <doclint>none</doclint>
+              <failOnError>false</failOnError>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <gpgArguments>
+                    <arg>--pinentry-mode</arg>
+                    <arg>loopback</arg>
+                  </gpgArguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>ossrh</publishingServerId>
+              <autoPublish>true</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Builds the standalone Gradle plugin through its wrapper: mvn verify -PgradlePlugin -->
+    <profile>
+      <id>gradlePlugin</id>
+      <modules>
+        <module>handlebars-gradle-plugin</module>
+      </modules>
+    </profile>
+  </profiles>
+
+</project>

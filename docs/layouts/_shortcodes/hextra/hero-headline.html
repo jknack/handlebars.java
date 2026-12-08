@@ -1,0 +1,22 @@
+{{- /*
+Overrides the Hextra hero headline to optionally show the site logo on its left.
+
+@param {string} style The style of the headline.
+@param {bool} logo Whether to render the navbar logo to the left of the headline.
+*/ -}}
+
+{{- $style := .Get "style" -}}
+{{- $logo := .Get "logo" -}}
+{{- $logoPath := site.Params.navbar.logo.path | default "images/logo.svg" -}}
+{{- $logoDarkPath := site.Params.navbar.logo.dark | default $logoPath -}}
+
+<div class="hx:flex hx:items-center" style="gap: 1rem;">
+  {{- if $logo }}
+  <img class="not-prose hx:block hx:dark:hidden" style="height: 3.5rem; width: 3.5rem; flex-shrink: 0;" src="{{ $logoPath | relURL }}" alt="" />
+  <img class="not-prose hx:hidden hx:dark:block" style="height: 3.5rem; width: 3.5rem; flex-shrink: 0;" src="{{ $logoDarkPath | relURL }}" alt="" />
+  {{- end }}
+  {{- /* Keep the opening tag on one line: when nested, a lone ">" is parsed as a blockquote marker. */ -}}
+  <h1 class="not-prose hx:text-4xl hx:font-bold hx:leading-none hx:tracking-tighter hx:md:text-5xl hx:py-2 hx:bg-clip-text hx:text-transparent hx:bg-gradient-to-r hx:from-gray-900 hx:to-gray-600 hx:dark:from-gray-100 hx:dark:to-gray-400"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
+    {{ .Inner | markdownify }}
+  </h1>
+</div>

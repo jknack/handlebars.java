@@ -1,0 +1,675 @@
+/*
+ * Handlebars.java: https://github.com/jknack/handlebars.java
+ * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
+ * Copyright (c) 2012 Edgar Espina
+ */
+package dev.handlebarsjava.test;
+
+import dev.handlebarsjava.*;
+import dev.handlebarsjava.MessageSource;
+import dev.handlebarsjava.Renderer;
+import dev.handlebarsjava.ast.TemplateNode;
+import dev.handlebarsjava.buffer.OutputBufferFactory;
+import dev.handlebarsjava.compiler.HandlebarsCompiler;
+import dev.handlebarsjava.lookup.PropertyLookup;
+import dev.handlebarsjava.parser.CompilerOption;
+import dev.handlebarsjava.runtime.RuntimeHandlebars;
+import dev.handlebarsjava.test.HandlebarsTest.Engine;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.util.*;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.DisplayName;
+import org.opentest4j.AssertionFailedError;
+
+/** Fluent assertion entry point for testing Handlebars templates across build-time and runtime engines. */
+public final class HandlebarsAssertions {
+    private HandlebarsAssertions() {}
+
+    /**
+     * Fluent builder and assertion helper for configuring and verifying a single Handlebars template under the active
+     * {@link HandlebarsTest} or {@link HandlebarsTestFactory} engine.
+     */
+    public static class TemplateAssert {
+        private final Engine mode = HandlebarsTestExtension.currentEngine();
+        private final Handlebars.Builder handlebars =
+                mode == Engine.RUNTIME ? RuntimeHandlebars.builder() : Handlebars.builder();
+        private final String template;
+        private final @Nullable String templateName;
+        private @Nullable Object input;
+        private UnaryOperator<Renderer<Object>> renderSettings = r -> r;
+        private @Nullable String fragment;
+        private final List<Class<?>> helperSources = new ArrayList<>();
+        private Set<CompilerOption> options = EnumSet.noneOf(CompilerOption.class);
+        private final Map<String, String> partials = new LinkedHashMap<>();
+        private TemplateRegistry registry = name -> null;
+        private boolean printCode;
+        private @Nullable String[] delimiters;
+
+        private TemplateAssert(String template) {
+            var resolved = resolveTemplate(template);
+            this.template = resolved.source();
+            this.templateName = resolved.name();
+        }
+
+        /**
+         * Sets the root model object passed when rendering the template.
+         *
+         * @param input root model context, or {@code null}
+         * @return this assertion builder
+         */
+        public TemplateAssert withInput(@Nullable Object input) {
+            this.input = input;
+            return this;
+        }
+
+        /**
+         * Verifies that the template compiles or prepares without errors under the active engine.
+         *
+         * @return this assertion builder
+         */
+        public TemplateAssert preparesSuccessfully() {
+            prepareTemplate();
+            return this;
+        }
+
+        /**
+         * Renders the template with the configured input and asserts exact equality against {@code expected}.
+         *
+         * @param expected expected rendered output
+         * @return this assertion builder
+         */
+        public TemplateAssert rendersTo(String expected) {
+            return assertRendering(it -> it.equals(expected), expected);
+        }
+
+        /**
+         * Renders the template with the configured input and asserts that the output matches at least one of
+         * {@code expected}.
+         *
+         * @param expected acceptable rendered outputs
+         * @return this assertion builder
+         */
+        public TemplateAssert rendersToAnyOf(String... expected) {
+            var values = List.of(expected);
+            return assertRendering(values::contains, String.join(" || ", values));
+        }
+
+        /**
+         * Enables {@link CompilerOption#KEEP_SOURCE}, prepares the template, and asserts that the prepared
+         * {@link ExecutableTemplate}'s {@code toString()} output equals {@code expected}.
+         *
+         * @param expected expected retained template source
+         * @return this assertion builder
+         */
+        public TemplateAssert hasSource(String expected) {
+            withOption(CompilerOption.KEEP_SOURCE);
+            var actual = prepareTemplate().template().toString();
+            if (!expected.equals(actual)) {
+                throw cleanStackTrace(new AssertionFailedError(failureMessage(expected, actual), expected, actual));
+            }
+            return this;
+        }
+
+        /**
+         * Asserts the parsed AST structure using the selected engine's AST integration. Build-time tests query a
+         * generated registry accessor; runtime tests inspect inline source. AST generation is enabled only for this
+         * assertion, preserving configured compiler options.
+         *
+         * @param assertion consumer validating the parsed {@link TemplateNode}
+         * @return this assertion builder
+         */
+        public TemplateAssert hasDocument(Consumer<TemplateNode> assertion) {
+            Objects.requireNonNull(assertion, "Document assertion");
+            var name = resolvedTemplateName();
+            var document = handlebars instanceof RuntimeHandlebars.Builder runtime
+                    ? prepareRuntime(runtime, true)
+                            .inspectInline(name, template)
+                            .document()
+                    : Objects.requireNonNull(
+                            compileTemplate(name, template, true).document());
+            assertion.accept(document);
+            return this;
+        }
+
+        private String resolvedTemplateName() {
+            return templateName == null ? toTemplateName(figureItOutTestName()) : templateName;
+        }
+
+        private RuntimeHandlebars prepareRuntime(RuntimeHandlebars.Builder runtime) {
+            return prepareRuntime(runtime, false);
+        }
+
+        private RuntimeHandlebars prepareRuntime(RuntimeHandlebars.Builder runtime, boolean inspect) {
+            helperSources.forEach(runtime::withHelper);
+            if (delimiters != null) {
+                runtime.withDelimiters(delimiters[0], delimiters[1]);
+            }
+            var runtimeOptions = EnumSet.noneOf(CompilerOption.class);
+            runtimeOptions.addAll(options);
+            if (inspect) runtimeOptions.add(CompilerOption.GENERATE_AST);
+            return runtime.withOptions(runtimeOptions)
+                    .withRegistry(registry)
+                    .withLoader(partials::get)
+                    .build();
+        }
+
+        private PreparedTemplate prepareTemplate() {
+            var resolvedTemplateName = resolvedTemplateName();
+            if (handlebars instanceof RuntimeHandlebars.Builder runtime) {
+                var instance = prepareRuntime(runtime);
+                return new PreparedTemplate(instance, instance.getInlineTemplate(resolvedTemplateName, template));
+            }
+            var compiled =
+                    compileTemplate(resolvedTemplateName, template, false).template();
+            var compiledPartials = new HashMap<String, ExecutableTemplate<Object>>();
+            partials.forEach((partialName, source) -> compiledPartials.put(
+                    partialName, compileTemplate(partialName, source, false).template()));
+            var instance = handlebars
+                    .withRegistry(name -> {
+                        var external = registry.getTemplate(name);
+                        return external != null ? external : compiledPartials.get(name);
+                    })
+                    .build();
+            return new PreparedTemplate(instance, compiled);
+        }
+
+        private static ResolvedTemplate resolveTemplate(String value) {
+            if (value.regionMatches(true, 0, "classpath:", 0, "classpath:".length())) {
+                var resourceName = value.substring("classpath:".length()).replaceFirst("^/+", "");
+                var resourcePath = Path.of(resourceName).normalize();
+                if (resourceName.isBlank() || resourcePath.isAbsolute() || resourcePath.startsWith("..")) {
+                    throw new IllegalArgumentException("Invalid classpath template resource: " + value);
+                }
+                var name = withTemplateExtension(resourcePath.toString().replace('\\', '/'));
+                var normalizedResourceName = resourcePath.toString().replace('\\', '/');
+                try (var resource =
+                        HandlebarsAssertions.class.getClassLoader().getResourceAsStream(normalizedResourceName)) {
+                    if (resource == null) {
+                        throw new IllegalArgumentException("Classpath template resource not found: " + value);
+                    }
+                    return new ResolvedTemplate(name, new String(resource.readAllBytes(), StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    throw new IllegalStateException("Cannot read classpath template resource: " + value, e);
+                }
+            }
+            if (value.regionMatches(true, 0, "file:", 0, "file:".length())) {
+                var location = value.substring("file:".length());
+                if (location.isBlank()) {
+                    throw new IllegalArgumentException("File template path must not be empty");
+                }
+                try {
+                    var path = Path.of(location);
+                    var fileName = path.getFileName();
+                    if (fileName == null) {
+                        throw new IllegalArgumentException("File template path must name a file: " + value);
+                    }
+                    var name = withTemplateExtension(fileName.toString());
+                    return new ResolvedTemplate(name, Files.readString(path));
+                } catch (IOException e) {
+                    throw new IllegalStateException("Cannot read file template: " + location, e);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("Invalid file template path: " + value, e);
+                }
+            }
+            return new ResolvedTemplate(null, value);
+        }
+
+        private static String withTemplateExtension(String name) {
+            return name.endsWith(".hbs") || name.endsWith(".hbs.html") ? name : name + ".hbs";
+        }
+
+        private static String toTemplateName(@Nullable String value) {
+            if (value == null || value.isBlank()) {
+                return "template.hbs";
+            }
+
+            return withTemplateExtension(value);
+        }
+
+        @SuppressWarnings("unchecked")
+        private CompiledTemplate compileTemplate(String name, String source, boolean inspect) {
+            Path root = null;
+            try {
+                root = Files.createTempDirectory("handlebars-template-test");
+                var template = Path.of(name.endsWith(".hbs") || name.endsWith(".hbs.html") ? name : name + ".hbs");
+                var templatePath = root.resolve(template);
+                Files.createDirectories(templatePath.getParent());
+                Files.writeString(templatePath, source);
+                var compilationOptions = EnumSet.noneOf(CompilerOption.class);
+                compilationOptions.addAll(options);
+                if (inspect) compilationOptions.add(CompilerOption.GENERATE_AST);
+                var result = ProcessorTestCompiler.compile(
+                        List.of(root),
+                        helperSources,
+                        compilationOptions,
+                        delimiters == null ? null : delimiters[0] + " " + delimiters[1],
+                        "generated.TestInput",
+                        "package generated; public final class TestInput {}");
+                if (!result.succeeded()) {
+                    throw result.templateException();
+                }
+                var className =
+                        result.templateClassName(root, template.toString().replace('\\', '/'));
+                if (printCode) {
+                    result.compilation().generatedSourceFile(className).ifPresent(file -> {
+                        try {
+                            System.out.println(file.getCharContent(false));
+                        } catch (IOException e) {
+                            throw new IllegalStateException("Cannot read generated template " + className, e);
+                        }
+                    });
+                }
+                try (var classLoader = result.classLoader()) {
+                    var type = classLoader.loadClass(className);
+                    var instance = type.getDeclaredConstructor().newInstance();
+                    if (!(instance instanceof ExecutableTemplate<?> compiledTemplate)) {
+                        throw new AssertionError(type.getName() + " does not implement ExecutableTemplate");
+                    }
+                    TemplateNode document = null;
+                    if (inspect) {
+                        var registryClass = classLoader.loadClass(HandlebarsCompiler.registryClassName(root));
+                        var accessor = HandlebarsCompiler.templateAccessorName(
+                                        template.toString().replace('\\', '/'))
+                                + "Tree";
+                        var value = registryClass.getMethod(accessor).invoke(null);
+                        if (!(value instanceof TemplateNode generatedDocument)) {
+                            throw new AssertionError(accessor + " does not return TemplateNode");
+                        }
+                        document = generatedDocument;
+                    }
+                    return new CompiledTemplate((ExecutableTemplate<Object>) compiledTemplate, document);
+                }
+            } catch (InvocationTargetException e) {
+                throw Handlebars.Utils.sneakyThrow(e.getCause());
+            } catch (ReflectiveOperationException | IOException e) {
+                throw new IllegalStateException("Cannot compile or instantiate generated template " + name, e);
+            } finally {
+                if (root != null) {
+                    try (var files = Files.walk(root)) {
+                        for (var file : files.sorted(Comparator.reverseOrder()).toList()) {
+                            Files.deleteIfExists(file);
+                        }
+                    } catch (IOException e) {
+                        throw new IllegalStateException("Cannot remove temporary templates at " + root, e);
+                    }
+                }
+            }
+        }
+
+        private record PreparedTemplate(Handlebars handlebars, ExecutableTemplate<Object> template) {}
+
+        private record CompiledTemplate(
+                ExecutableTemplate<Object> template,
+                @Nullable TemplateNode document) {}
+
+        private record ResolvedTemplate(@Nullable String name, String source) {}
+
+        private TemplateAssert assertRendering(Predicate<String> expected, String description) {
+            var prepared = prepareTemplate();
+            var renderer = renderSettings.apply(prepared.handlebars().renderer(prepared.template()));
+            try (var engine = renderer.session()) {
+                if (fragment != null) {
+                    prepared.template().renderFragment(fragment, engine, input);
+                } else {
+                    prepared.template().render(engine, input);
+                }
+                var actual = engine.buffer().toString();
+                if (!expected.test(actual)) {
+                    throw cleanStackTrace(
+                            new AssertionFailedError(failureMessage(description, actual), description, actual));
+                }
+            }
+            return this;
+        }
+
+        private String failureMessage(String expected, String actual) {
+            var source = templateName != null ? templateName : indent(template);
+            return "Template rendering failed [" + mode + "]\n"
+                    + "Test: " + figureItOutTestName() + "\n"
+                    + "Input: " + input + "\n"
+                    + "Template:\n" + source + "\n\n"
+                    + "Expected (" + lines(expected) + "):\n  " + quote(expected) + "\n"
+                    + "Actual (" + lines(actual) + "):\n  " + quote(actual);
+        }
+
+        private static String indent(String text) {
+            return "  " + text.replace("\n", "\n  ");
+        }
+
+        private static String lines(String text) {
+            var count = text.isEmpty() ? 0 : text.split("\n", -1).length;
+            return count + (count == 1 ? " line" : " lines");
+        }
+
+        private static String quote(String text) {
+            return "\""
+                    + text.replace("\\", "\\\\")
+                            .replace("\"", "\\\"")
+                            .replace("\n", "\\n")
+                            .replace("\r", "\\r")
+                            .replace("\t", "\\t")
+                    + "\"";
+        }
+
+        private static String figureItOutTestName() {
+            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                    .walk(frames -> frames.flatMap(frame -> Arrays.stream(
+                                            frame.getDeclaringClass().getDeclaredMethods())
+                                    .filter(method -> method.getName().equals(frame.getMethodName())
+                                            && method.isAnnotationPresent(HandlebarsTest.class)))
+                            .findFirst())
+                    .map(method -> {
+                        var displayName = method.getAnnotation(DisplayName.class);
+                        return displayName == null ? method.getName() : displayName.value();
+                    })
+                    .or(HandlebarsTestExtension::currentDynamicTestName)
+                    .orElse("Unknown");
+        }
+
+        private <T extends Throwable> T cleanStackTrace(T throwable) {
+            var trace = throwable.getStackTrace();
+            int startIndex = 0;
+            while (startIndex < trace.length
+                    && trace[startIndex].getClassName().startsWith(HandlebarsAssertions.class.getName())) {
+                startIndex++;
+            }
+            throwable.setStackTrace(Arrays.copyOfRange(trace, startIndex, trace.length));
+            return throwable;
+        }
+
+        /**
+         * Registers a global {@code @data} variable on the engine builder.
+         *
+         * @param name variable name without {@code @}
+         * @param value variable value
+         * @return this assertion builder
+         */
+        public TemplateAssert withData(String name, Object value) {
+            handlebars.withData(name, value);
+            return this;
+        }
+
+        /**
+         * Registers multiple global {@code @data} variables on the engine builder.
+         *
+         * @param globals map of variable names to values
+         * @return this assertion builder
+         */
+        public TemplateAssert withData(Map<String, Object> globals) {
+            handlebars.withData(globals);
+            return this;
+        }
+
+        /**
+         * Adds a property lookup strategy to the engine builder.
+         *
+         * @param propertyLookup property lookup implementation
+         * @return this assertion builder
+         */
+        public TemplateAssert withPropertyLookup(PropertyLookup propertyLookup) {
+            handlebars.withPropertyLookup(propertyLookup);
+            return this;
+        }
+
+        /**
+         * Registers a named helper on the engine builder.
+         *
+         * @param name helper name
+         * @param helper helper implementation
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelper(String name, Helper helper) {
+            handlebars.withHelper(name, helper);
+            return this;
+        }
+
+        /**
+         * Registers a named decorator on the engine builder.
+         *
+         * @param name decorator name
+         * @param decorator decorator implementation
+         * @return this assertion builder
+         */
+        public TemplateAssert withDecorator(String name, Decorator decorator) {
+            handlebars.withDecorator(name, decorator);
+            return this;
+        }
+
+        /**
+         * Sets an external template registry used to resolve partials and templates.
+         *
+         * @param registry template registry
+         * @return this assertion builder
+         */
+        public TemplateAssert withRegistry(TemplateRegistry registry) {
+            this.registry = Objects.requireNonNull(registry);
+            return this;
+        }
+
+        /**
+         * Sets the value formatter on the engine builder.
+         *
+         * @param formatter value formatter
+         * @return this assertion builder
+         */
+        public TemplateAssert withFormatter(ValueFormatter formatter) {
+            handlebars.withFormatter(formatter);
+            return this;
+        }
+
+        /**
+         * Sets the escaping strategy on the engine builder.
+         *
+         * @param escaper escaping strategy
+         * @return this assertion builder
+         */
+        public TemplateAssert withEscapingStrategy(EscapingStrategy escaper) {
+            handlebars.withEscapingStrategy(escaper);
+            return this;
+        }
+
+        /**
+         * Sets the default locale on the engine builder.
+         *
+         * @param locale default engine locale
+         * @return this assertion builder
+         */
+        public TemplateAssert withLocale(Locale locale) {
+            handlebars.withLocale(locale);
+            return this;
+        }
+
+        /**
+         * Sets the message source used by the {@code i18n} helper.
+         *
+         * @param messages message source
+         * @return this assertion builder
+         */
+        public TemplateAssert withMessages(MessageSource messages) {
+            handlebars.withMessages(messages);
+            return this;
+        }
+
+        /**
+         * Sets the locale passed to the {@link Renderer#locale(Locale)} call for this render.
+         *
+         * @param locale render locale
+         * @return this assertion builder
+         */
+        public TemplateAssert withRenderLocale(Locale locale) {
+            var previous = renderSettings;
+            renderSettings = r -> previous.apply(r).locale(locale);
+            return this;
+        }
+
+        /**
+         * Sets the default time zone on the engine builder.
+         *
+         * @param timeZone default time zone
+         * @return this assertion builder
+         */
+        public TemplateAssert withTimeZone(ZoneId timeZone) {
+            handlebars.withTimeZone(timeZone);
+            return this;
+        }
+
+        /**
+         * Sets the default clock on the engine builder.
+         *
+         * @param clock default engine clock
+         * @return this assertion builder
+         */
+        public TemplateAssert withClock(Clock clock) {
+            handlebars.withClock(clock);
+            return this;
+        }
+
+        /**
+         * Sets the time zone passed to {@link Renderer#timeZone(ZoneId)} for this render.
+         *
+         * @param timeZone render time zone
+         * @return this assertion builder
+         */
+        public TemplateAssert withRenderTimeZone(ZoneId timeZone) {
+            var previous = renderSettings;
+            renderSettings = r -> previous.apply(r).timeZone(timeZone);
+            return this;
+        }
+
+        /**
+         * Sets the clock passed to {@link Renderer#clock(Clock)} for this render.
+         *
+         * @param clock render clock
+         * @return this assertion builder
+         */
+        public TemplateAssert withRenderClock(Clock clock) {
+            var previous = renderSettings;
+            renderSettings = r -> previous.apply(r).clock(clock);
+            return this;
+        }
+
+        /**
+         * Sets per-render {@code @data} variables passed to {@link Renderer#data(Map)}.
+         *
+         * @param data per-render data variables
+         * @return this assertion builder
+         */
+        public TemplateAssert withRenderData(Map<String, Object> data) {
+            var previous = renderSettings;
+            renderSettings = r -> previous.apply(r).data(data);
+            return this;
+        }
+
+        /**
+         * Sets the output buffer factory on the engine builder.
+         *
+         * @param bufferFactory output buffer factory
+         * @return this assertion builder
+         */
+        public TemplateAssert withBufferFactory(OutputBufferFactory bufferFactory) {
+            handlebars.withBufferFactory(bufferFactory);
+            return this;
+        }
+
+        /**
+         * Registers an inline partial template available during compilation and rendering.
+         *
+         * @param name partial name
+         * @param template partial source
+         * @return this assertion builder
+         */
+        public TemplateAssert withPartial(String name, String template) {
+            partials.put(name, template);
+            return this;
+        }
+
+        /**
+         * Registers a {@link Helper.Provider} class or static helper holder for both runtime and build-time tests.
+         *
+         * @param helperSource helper provider class
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelpers(Class<?> helperSource) {
+            helperSources.add(helperSource);
+            return this;
+        }
+
+        /**
+         * Registers all helpers in the given map on the engine builder.
+         *
+         * @param helpers map of helper names to implementations
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelper(Map<String, Helper> helpers) {
+            helpers.forEach(handlebars::withHelper);
+            return this;
+        }
+
+        /**
+         * Restricts rendering assertions to the named {@code {{#fragment}}} block, or renders the full template when
+         * {@code null}.
+         *
+         * @param fragment fragment name, or {@code null}
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragment(@Nullable String fragment) {
+            this.fragment = fragment;
+            return this;
+        }
+
+        /**
+         * Configures the compiler options for this assertion, replacing any previously set options.
+         *
+         * @param option primary compiler option
+         * @param options additional compiler options
+         * @return this assertion builder
+         */
+        public TemplateAssert withOption(CompilerOption option, CompilerOption... options) {
+            this.options = EnumSet.of(option, options);
+            return this;
+        }
+
+        /**
+         * Sets the initial delimiters: the builder option at runtime, {@code -Ahandlebars.delimiters} when compiled.
+         *
+         * @param start opening delimiter
+         * @param end closing delimiter
+         * @return this assertion builder
+         */
+        public TemplateAssert withDelimiters(String start, String end) {
+            this.delimiters = new String[] {start, end};
+            return this;
+        }
+
+        /**
+         * Controls whether build-time tests print generated Java template source to standard output.
+         *
+         * @param printCode {@code true} to print generated source code
+         * @return this assertion builder
+         */
+        public TemplateAssert withPrintCode(boolean printCode) {
+            this.printCode = printCode;
+            return this;
+        }
+    }
+
+    /**
+     * Starts a fluent assertion for an inline template string, a {@code classpath:} resource, or a {@code file:} path.
+     *
+     * @param template inline template source or {@code classpath:}/{@code file:} location
+     * @return new {@link TemplateAssert} builder
+     */
+    public static TemplateAssert expectTemplate(String template) {
+        return new TemplateAssert(template);
+    }
+}
