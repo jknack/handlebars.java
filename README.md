@@ -9,7 +9,7 @@
 
 ## Previous version
 
-- v4.x: https://github.com/jknack/handlebars.java/tree/4.x
+- v4.x: https://github.com/jknack/handlebars.java/tree/4.x (support ends January 1, 2028).
 
 ## Why Handlebars.java?
 
@@ -244,4 +244,3 @@ Handlebars.java is licensed under the [Apache License, Version 2.0](https://www.
 
 ### Powered by
 [![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
-

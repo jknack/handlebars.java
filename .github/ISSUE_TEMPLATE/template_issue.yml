@@ -5,10 +5,10 @@ body:
     id: handlebars_version
     attributes:
       label: Handlebars version
-      description: Which major version of Handlebars.java are you using?
+      description: Which major version of Handlebars.java are you using? Support for 4.x ends on January 1, 2028.
       options:
         - 4.x
-        - 5.x
+        - 5.x (Default)
     validations:
       required: true
   - type: textarea
