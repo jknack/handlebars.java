@@ -24,7 +24,6 @@ public class ModelTemplateTest {
     void shouldSupportOptionalModel() {
         expectTemplate("{{@model java.util.Optional<Object>}}\n{{this}}")
                 .withInput(java.util.Optional.of("Joel"))
-                .withPrintCode(true)
                 .rendersTo("Joel");
     }
 
@@ -60,7 +59,6 @@ public class ModelTemplateTest {
     void shouldUnwrapOptionalRoot() {
         expectTemplate("{{@model optionalOf<dev.handlebarsjava.ModelTemplateTest$Person>}}\n{{name}}:{{age}}")
                 .withInput(Optional.of(new Person("Joel", 46)))
-                .withPrintCode(true)
                 .rendersTo("Joel:46");
         expectTemplate("{{@model optionalOf<dev.handlebarsjava.ModelTemplateTest$Person>}}\n[{{name}}]")
                 .withInput(Optional.empty())
