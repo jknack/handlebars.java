@@ -78,8 +78,7 @@ public class RuntimeHandlebars extends Handlebars {
      *
      * @param <T> expected model type
      * @param name logical template name
-     * @return the resolved executable template
-     * @throws TemplateException.NotFound if no template exists for {@code name}
+     * @return the resolved executable template or throws TemplateException if no template exists for {@code name}
      */
     @Override
     @SuppressWarnings("unchecked")
