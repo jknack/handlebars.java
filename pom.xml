@@ -230,7 +230,13 @@
             </goals>
             <configuration>
               <target>
-                <echo file="${maven.multiModuleProjectDirectory}/docs/data/project.yaml"
+                <condition property="docs.release">
+                  <not>
+                    <contains string="${project.version}" substring="-SNAPSHOT"/>
+                  </not>
+                </condition>
+                <echo xmlns:if="ant:if" if:set="docs.release"
+                      file="${maven.multiModuleProjectDirectory}/docs/data/project.yaml"
                       message="version: &quot;${project.version}&quot;${line.separator}"/>
               </target>
             </configuration>
