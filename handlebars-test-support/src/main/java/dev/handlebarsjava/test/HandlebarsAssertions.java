@@ -15,6 +15,7 @@ import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest.Engine;
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -228,6 +229,11 @@ public final class HandlebarsAssertions {
             return name.endsWith(".hbs") || name.endsWith(".hbs.html") ? name : name + ".hbs";
         }
 
+        /** Spec names may contain characters Windows forbids in file names (e.g. {@code :*?"}). */
+        private static String fileSystemSafe(String name) {
+            return File.separatorChar == '\\' ? name.replaceAll("[<>:\"|?*\\p{Cntrl}]", "_") : name;
+        }
+
         private static String toTemplateName(@Nullable String value) {
             if (value == null || value.isBlank()) {
                 return "template.hbs";
@@ -241,7 +247,7 @@ public final class HandlebarsAssertions {
             Path root = null;
             try {
                 root = Files.createTempDirectory("handlebars-template-test");
-                var template = Path.of(name.endsWith(".hbs") || name.endsWith(".hbs.html") ? name : name + ".hbs");
+                var template = Path.of(fileSystemSafe(withTemplateExtension(name)));
                 var templatePath = root.resolve(template);
                 Files.createDirectories(templatePath.getParent());
                 Files.writeString(templatePath, source);
