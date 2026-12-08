@@ -1,7 +1,5 @@
 name: General issue
 description: Report a problem or ask a question about Handlebars.java
-title: ""
-labels: []
 body:
   - type: dropdown
     id: handlebars_version
@@ -18,6 +16,5 @@ body:
     attributes:
       label: Description
       description: Describe the issue or question, including steps to reproduce it if applicable.
-      render: text
     validations:
       required: true

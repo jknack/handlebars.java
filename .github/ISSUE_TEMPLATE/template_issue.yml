@@ -1,7 +1,5 @@
-name: Template rendering issue
+name: Template issue
 description: Report unexpected output or an error when rendering a Handlebars template
-title: ""
-labels: []
 body:
   - type: dropdown
     id: handlebars_version
@@ -18,7 +16,7 @@ body:
     attributes:
       label: Template
       description: Provide the Handlebars template that reproduces the issue.
-      render: text
+      render: handlebars
     validations:
       required: true
   - type: textarea
@@ -34,7 +32,6 @@ body:
     attributes:
       label: Expected output
       description: What output did you expect?
-      render: text
     validations:
       required: true
   - type: textarea
@@ -42,6 +39,5 @@ body:
     attributes:
       label: Actual output
       description: What output did you get? Include any error message.
-      render: text
     validations:
       required: true
