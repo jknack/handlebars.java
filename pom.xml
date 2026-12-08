@@ -64,6 +64,7 @@
     <module>handlebars-spring-boot-starter</module>
     <module>handlebars-spring-boot-starter-webflux</module>
     <module>handlebars-test-support</module>
+    <module>handlebars-bom</module>
     <module>handlebars-tests</module>
     <module>handlebars-test-coverage</module>
     <module>handlebars-test-benchmarks</module>
