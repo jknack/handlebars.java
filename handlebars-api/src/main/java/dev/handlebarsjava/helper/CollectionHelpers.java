@@ -1,0 +1,115 @@
+/*
+ * Handlebars.java: https://github.com/jknack/handlebars.java
+ * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
+ * Copyright (c) 2012 Edgar Espina
+ */
+package dev.handlebarsjava.helper;
+
+import dev.handlebarsjava.Helper;
+import java.util.*;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Optional collection and map helpers. They are not registered by default:
+ *
+ * <pre>{@code
+ * Handlebars.builder().withHelpers("", CollectionHelpers.class);
+ * }</pre>
+ *
+ * <p>For build-time templates, add the provider to
+ * {@code -Ahandlebars.knownHelpers=dev.handlebarsjava.helper.CollectionHelpers}.
+ */
+@Helper.Provider
+public final class CollectionHelpers {
+    private CollectionHelpers() {}
+
+    /**
+     * {@code {{first values}}} returns the first value in an {@link Iterable}.
+     *
+     * @param values the values to inspect, or {@code null}
+     * @return the first value, or {@code null} when the iterable is empty or null
+     */
+    @Helper.Method("first")
+    public static @Nullable Object first(@Nullable Iterable<?> values) {
+        if (values == null) return null;
+        var iterator = values.iterator();
+        return iterator.hasNext() ? iterator.next() : null;
+    }
+
+    /**
+     * {@code {{last values}}} returns the last value in an {@link Iterable}.
+     *
+     * @param values the values to inspect, or {@code null}
+     * @return the last value, or {@code null} when the iterable is empty or null
+     */
+    @Helper.Method("last")
+    public static @Nullable Object last(@Nullable Iterable<?> values) {
+        if (values == null) return null;
+        var iterator = values.iterator();
+        if (!iterator.hasNext()) return null;
+        var result = iterator.next();
+        while (iterator.hasNext()) {
+            result = iterator.next();
+        }
+        return result;
+    }
+
+    /**
+     * {@code {{contains values item}}} tests an iterable for an item or a map for a key.
+     *
+     * @param values an iterable or map to inspect, or {@code null}
+     * @param item the item or map key to find
+     * @return {@code true} when the iterable contains {@code item} or the map contains it as a key
+     */
+    @Helper.Method("contains")
+    public static boolean contains(@Nullable Object values, @Nullable Object item) {
+        if (values == null) return false;
+        if (values instanceof Map<?, ?> map) return map.containsKey(item);
+        if (values instanceof Set<?> set) return set.contains(item);
+        if (values instanceof Iterable<?> iterable) {
+            for (var value : iterable) {
+                if (Objects.equals(value, item)) return true;
+            }
+            return false;
+        }
+        throw new IllegalArgumentException(
+                "expected an Iterable or Map, found '" + values.getClass().getName() + "'");
+    }
+
+    /**
+     * {@code {{keys values}}} returns a snapshot of a map's keys.
+     *
+     * @param values the map to inspect, or {@code null}
+     * @return the map's keys in iteration order, or an empty list when the map is null
+     */
+    @Helper.Method("keys")
+    public static List<?> keys(@Nullable Map<?, ?> values) {
+        return values == null ? List.of() : new ArrayList<>(values.keySet());
+    }
+
+    /**
+     * {@code {{values values}}} returns a snapshot of a map's values.
+     *
+     * @param values the map to inspect, or {@code null}
+     * @return the map's values in iteration order, or an empty list when the map is null
+     */
+    @Helper.Method("values")
+    public static List<?> values(@Nullable Map<?, ?> values) {
+        return values == null ? List.of() : new ArrayList<>(values.values());
+    }
+
+    /**
+     * {@code {{entries values}}} returns map entries in iteration order. Entries are copied so the result does not
+     * expose mutable map-entry views.
+     *
+     * @param values the map to inspect, or {@code null}
+     * @return a snapshot of the map's entries, or an empty list when the map is null
+     */
+    @Helper.Method("entries")
+    public static List<Map.Entry<?, ?>> entries(@Nullable Map<?, ?> values) {
+        if (values == null || values.isEmpty()) return List.of();
+        var result = new ArrayList<Map.Entry<?, ?>>(values.size());
+        values.forEach((key, value) -> result.add(new AbstractMap.SimpleImmutableEntry<>(key, value)));
+        return result;
+    }
+}

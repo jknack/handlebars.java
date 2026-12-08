@@ -3,7 +3,7 @@ title: Built-in helpers
 weight: 2
 ---
 
-Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`) and logging (`LogHelpers`).
+Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`), collections and maps (`CollectionHelpers`), and logging (`LogHelpers`).
 
 ## Core helpers (registered automatically)
 
@@ -251,6 +251,34 @@ var handlebars = Handlebars.builder()
 - **`level`:** `"trace"`, `"debug"`, `"info"` (default), `"warn"`, or `"error"` (case-insensitive).
 - **`logger`:** Logger category name (defaults to `"handlebars"`).
 - **SLF4J detection:** `LogHelpers` has no hard dependency on SLF4J. If `org.slf4j.LoggerFactory` is available on the classloader, messages are dispatched to SLF4J; otherwise, they are printed to `System.out` as `[LEVEL] message`.
+
+## Collection and map helpers (`CollectionHelpers`)
+
+`dev.handlebarsjava.helper.CollectionHelpers` is an optional `@Helper.Provider` that is **not registered by default**. Register it explicitly:
+
+```java
+import dev.handlebarsjava.helper.CollectionHelpers;
+
+var handlebars = Handlebars.builder()
+    .withHelper(CollectionHelpers.class)
+    .build();
+```
+
+For build-time templates using `KNOWN_HELPERS_ONLY`, declare it with `-Ahandlebars.knownHelpers=dev.handlebarsjava.helper.CollectionHelpers`.
+
+- **`first` / `last`:** Return the first or last item in an `Iterable` (`null` for null or empty input).
+- **`contains`:** Checks an `Iterable` for an item, or a `Map` for a key.
+- **`keys` / `values` / `entries`:** Return map snapshots in iteration order; `entries` can be used with `{{#each}}` to expose each entry's value and key.
+
+`contains` shares its name with `StringHelpers.contains`. If both providers are registered without prefixes, the provider registered last takes precedence; use a prefix when both behaviors are needed.
+
+```handlebars
+{{first products}} — {{last products}}
+{{#if (contains products selectedProduct)}}Selected{{/if}}
+{{#each (entries settings) as |value key|}}
+  {{key}}: {{value}}
+{{/each}}
+```
 
 ## See also
 
