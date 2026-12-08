@@ -16,8 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.SerializableString;
 import tools.jackson.core.io.CharacterEscapes;
-import tools.jackson.core.util.DefaultIndenter;
-import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -50,11 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Helper.Provider
 public class JsonHelpers {
 
-    /** Two-space indentation with {@code \n} regardless of platform, so output is identical on Windows. */
-    private static final DefaultIndenter PRETTY_INDENTER = new DefaultIndenter("  ", "\n");
-
     /** Escapes {@code < > & '} as unicode escapes, so the JSON can be embedded in HTML. */
-    @SuppressWarnings("serial")
     private static final class HtmlEscapes extends CharacterEscapes {
         private static final HtmlEscapes INSTANCE = new HtmlEscapes();
 
@@ -118,7 +112,7 @@ public class JsonHelpers {
         }
         var writer = view == null || view.isEmpty() ? mapper.writer() : mapper.writerWithView(viewClass(view));
         if (Boolean.TRUE.equals(pretty)) {
-            writer = writer.with(new DefaultPrettyPrinter().withObjectIndenter(PRETTY_INDENTER));
+            writer = writer.withDefaultPrettyPrinter();
         }
         if (!Boolean.FALSE.equals(htmlSafe)) {
             writer = writer.with(HtmlEscapes.INSTANCE);
@@ -167,7 +161,7 @@ public class JsonHelpers {
         var keys = new ArrayList<String>();
         var node = node(value);
         if (node.isObject()) {
-            node.propertyNames().forEach(keys::add);
+            keys.addAll(node.propertyNames());
         } else if (node.isArray()) {
             for (var i = 0; i < node.size(); i++) {
                 keys.add(Integer.toString(i));

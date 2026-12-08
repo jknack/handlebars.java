@@ -117,8 +117,11 @@ final class ProcessorTestCompiler {
         }
 
         private String relativeName(String reported) {
-            var path = Path.of(reported);
-            return path.startsWith(ROOT) ? ROOT.relativize(path).toString().replace('\\', '/') : reported;
+            // Template names are not real paths and may hold characters Windows forbids, so avoid Path.of.
+            var prefix = ROOT + java.io.File.separator;
+            return reported.startsWith(prefix)
+                    ? reported.substring(prefix.length()).replace('\\', '/')
+                    : reported;
         }
 
         String templateClassName(Path root, String templateName) {

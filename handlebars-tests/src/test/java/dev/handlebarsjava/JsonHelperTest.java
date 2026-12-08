@@ -58,7 +58,7 @@ public class JsonHelperTest {
         expectTemplate("{{json model pretty=true}}")
                 .withHelpers(JsonHelpers.class)
                 .withInput(mapOf("model", mapOf("a", 1)))
-                .rendersTo("{\n  \"a\" : 1\n}");
+                .rendersTo("{\n  \"a\" : 1\n}".replace("\n", System.lineSeparator()));
     }
 
     @HandlebarsTest
@@ -121,7 +121,7 @@ public class JsonHelperTest {
         expectTemplate("{{json model pretty=true}}")
                 .withOption(CompilerOption.KNOWN_HELPERS_ONLY)
                 .withInput(mapOf("model", mapOf("a", 1)))
-                .rendersTo("{\n  \"a\" : 1\n}");
+                .rendersTo("{\n  \"a\" : 1\n}".replace("\n", System.lineSeparator()));
     }
 
     @Test
@@ -131,8 +131,14 @@ public class JsonHelperTest {
                         .build())
                 .viewAlias("public", Views.Public.class);
 
-        assertThat(helpers.json(new User(), null, "public", null, null)).hasToString("{\n  \"name\" : \"edgar\"\n}");
-        assertThat(helpers.json(Map.of("a", 1), null, null, null, null)).hasToString("{\n  \"a\" : 1\n}");
+        assertThat(helpers.json(new User(), null, "public", null, null)
+                        .toString()
+                        .replace("\r\n", "\n"))
+                .isEqualTo("{\n  \"name\" : \"edgar\"\n}");
+        assertThat(helpers.json(Map.of("a", 1), null, null, null, null)
+                        .toString()
+                        .replace("\r\n", "\n"))
+                .isEqualTo("{\n  \"a\" : 1\n}");
     }
 
     @Test
