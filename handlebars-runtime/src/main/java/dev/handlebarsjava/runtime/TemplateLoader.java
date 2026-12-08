@@ -74,6 +74,7 @@ public interface TemplateLoader {
             var rawName = withoutExtension(name.replace('\\', '/'), extension);
             var relative = Path.of(rawName);
             if (relative.isAbsolute()
+                    || rawName.startsWith("/")
                     || java.util.Arrays.asList(rawName.split("/")).contains("..")) {
                 throw new IllegalArgumentException("Invalid filesystem template name: " + name);
             }
@@ -128,6 +129,7 @@ public interface TemplateLoader {
             var rawName = withoutExtension(name.replace('\\', '/'), extension);
             var relative = Path.of(rawName).normalize();
             if (relative.isAbsolute()
+                    || rawName.startsWith("/")
                     || relative.startsWith("..")
                     || java.util.Arrays.asList(rawName.split("/")).contains("..")) {
                 throw new IllegalArgumentException("Invalid classpath template name: " + name);

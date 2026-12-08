@@ -1,0 +1,4 @@
+* text=auto
+*.hbs text eol=lf
+*.handlebars text eol=lf
+*.mustache text eol=lf
