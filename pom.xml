@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.jknack</groupId>
   <artifactId>handlebars.java</artifactId>
-  <version>4.6.0</version>
+  <version>4.6.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>Handlebars.java</name>
@@ -273,6 +273,19 @@
               <file>src${file.separator}etc${file.separator}LICENSE</file>
             </licenseHeader>
           </java>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.owasp</groupId>
+        <artifactId>dependency-check-maven</artifactId>
+        <version>13.0.0</version>
+        <configuration>
+          <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+          <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+          <formats>
+            <format>HTML</format>
+          </formats>
         </configuration>
       </plugin>
     </plugins>
