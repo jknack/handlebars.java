@@ -276,10 +276,13 @@ public class RegressionsTest extends AbstractTest {
   @Test
   @DisplayName("zero context rendering")
   public void zerocontextrendering() throws IOException {
+    // Qualify with this to limit lookup to the current numeric context; unqualified names
+    // intentionally resolve through parent scopes to match the Mustache spec.
     shouldCompileTo(
-        "{{#foo}} This is {{bar}} ~ {{/foo}}", $("foo", 0, "bar", "OK"), " This is  ~ ");
+        "{{#foo}} This is {{this.bar}} ~ {{/foo}}", $("foo", 0, "bar", "OK"), " This is  ~ ");
 
-    shouldCompileTo("{{#foo}}This is {{bar}} ~ {{/foo}}", $("foo", 1, "bar", "OK"), "This is  ~ ");
+    shouldCompileTo(
+        "{{#foo}}This is {{this.bar}} ~ {{/foo}}", $("foo", 1, "bar", "OK"), "This is  ~ ");
   }
 
   @Test

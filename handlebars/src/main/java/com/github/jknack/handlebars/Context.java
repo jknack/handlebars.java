@@ -647,8 +647,7 @@ public class Context {
             value = expr.eval(resolver, it, it.model);
           }
         }
-        // a numeric context is a leaf scope, like in handlebars.js: names don't resolve upwards
-        it = it.model instanceof Number ? null : it.parent;
+        it = it.parent;
       }
     }
     return value == NULL ? null : value;
