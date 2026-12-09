@@ -7,12 +7,12 @@ package dev.handlebarsjava;
 
 import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.test.HandlebarsTest;
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -32,8 +32,73 @@ public class EdgeCaseTest {
         }
     }
 
+    public static class Helper00 {
+        public static List<String> values() {
+            return List.of("a", "b", "c");
+        }
+    }
+
+    public record Bean00(List<Integer> values) {}
+
     @HandlebarsTest
-    public void helperWith$ShouldWork() throws IOException {
+    public void shouldNotCallHelperWhenAnArgumentMatchesAHelperName() {
+        expectTemplate("{{#each values}}{{this}}, {{/each}}")
+                .withHelpers(Helper00.class)
+                .withInput(new Bean00(List.of(1, 2, 3)))
+                .rendersTo("1, 2, 3, ");
+
+        expectTemplate("{{#each (values)}}{{this}}, {{/each}}")
+                .withHelpers(Helper00.class)
+                .withInput(new Bean00(List.of(1, 2, 3)))
+                .rendersTo("a, b, c, ");
+    }
+
+    @HandlebarsTest
+    public void shouldResolveSubExpressionToPropertyOrHelper() {
+        var echo = Map.<String, Helper>of("echo", options -> options.arguments[0]);
+
+        expectTemplate("{{echo degrees}}")
+                .withHelper(echo)
+                .withInput(Map.of("degrees", 1))
+                .rendersTo("1");
+
+        expectTemplate("{{echo (degrees)}}")
+                .withHelper(echo)
+                .withInput(Map.of("degrees", 1))
+                .rendersTo("1");
+
+        // handlebars.js throws for "subexpressions can't just be property lookups" because a JS property is data and
+        // a function is callable. In Java a Map value or accessor is already the "function on the context", so a
+        // property that exists resolves.
+        expectTemplate("{{echo (bar)}}!")
+                .withHelper(Map.of("echo", options -> options.argument(0).toString() + options.argument(0)))
+                .withInput(Map.of("bar", "LOL"))
+                .rendersTo("LOLLOL!");
+
+        // A property that exists but is null is a valid (empty) result, not a missing helper.
+        expectTemplate("[{{echo (bar)}}]")
+                .withHelper(echo)
+                .withInput(mapOf("bar", null))
+                .rendersTo("[]");
+
+        expectTemplate("{{echo (degrees)}}")
+                .withHelper(Map.of("echo", options -> options.arguments[0], "degrees", options -> 2))
+                .withInput(Map.of())
+                .rendersTo("2");
+
+        var missing = assertThrows(
+                TemplateException.class,
+                () -> expectTemplate("{{echo (degrees)}}")
+                        .withHelper(echo)
+                        .withInput(Map.of())
+                        .rendersTo(""));
+        assertThat(missing.getMessage())
+                .isEqualTo(
+                        "shouldResolveSubExpressionToPropertyOrHelper.hbs:[1,1] {{echo (degrees)}}: Missing helper: \"degrees\"");
+    }
+
+    @HandlebarsTest
+    public void helperWith$ShouldWork() {
         String NOW = "2026-11-29 08:00:00";
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 

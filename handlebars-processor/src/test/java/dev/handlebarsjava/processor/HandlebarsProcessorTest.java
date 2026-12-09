@@ -376,7 +376,7 @@ class HandlebarsProcessorTest {
                     true,
                     Map.of(HandlebarsProcessor.KNOWN_HELPERS, " greet, echo,wrap, greet, "));
             assertThat(result.success()).as(result.messages()).isTrue();
-            assertThat(render(result)).isEqualTo("hello|Ada!|hello|hello|body|empty|property");
+            assertThat(render(result)).isEqualTo("hello|Ada!|hello|property|body|empty|property");
             assertThat(Files.readString(result.generated().resolve("templates/HelloTemplate.java")))
                     .contains("engine.invokeHelper(\"greet\"", "engine.invokeHelper(\"wrap\"", "depth0.greet()")
                     .doesNotContain("engine.hasHelper(\"greet\")", "engine.hasHelper(\"wrap\")");

@@ -9,6 +9,7 @@ import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 
 import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.HandlebarsDifference;
 import dev.handlebarsjava.Helper;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.util.HashSet;
@@ -260,6 +261,21 @@ public class SubexpressionsTest {
             """)
                 .withHelper("foo", (options) -> options.argument(0).toString() + options.argument(0))
                 .withInput(new Model02("LOL"))
+                .rendersTo("LOLLOL!");
+    }
+
+    @HandlebarsTest
+    @DisplayName("subexpressions can't just be property lookups")
+    @HandlebarsDifference("""
+            handlebars.js throws for "subexpressions can't just be property lookups" because a JS property is data and
+            a function is callable. In Java a Map value or accessor is already the "function on the context", so a
+            property that exists resolves.
+            """)
+    void subexpressionsCantJustBePropertyLookups() {
+        // Map value resolves to the value, not a function call, so this is valid in Java.
+        expectTemplate("{{foo (bar)}}!")
+                .withHelper("foo", (options) -> options.argument(0).toString() + options.argument(0))
+                .withInput(Map.of("bar", "LOL"))
                 .rendersTo("LOLLOL!");
     }
 }

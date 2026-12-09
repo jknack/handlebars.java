@@ -299,6 +299,19 @@ public final class RenderContext extends RenderSession {
         return handlebars.propertyLookup.lookup(model, name, mode);
     }
 
+    private static final Object MISSING = new Object();
+
+    /**
+     * Tells whether {@code model} defines property {@code name}, even when its value is {@code null}.
+     *
+     * @param model the context object, or {@code null}
+     * @param name the property name
+     * @return {@code true} if the property exists
+     */
+    public boolean hasProperty(@Nullable Object model, String name) {
+        return handlebars.propertyLookup.lookup(model, name, (scope, key, cause) -> MISSING) != MISSING;
+    }
+
     /**
      * Resolves property {@code name} with Handlebars compatibility mode, walking parent frames if absent on
      * {@code model}.

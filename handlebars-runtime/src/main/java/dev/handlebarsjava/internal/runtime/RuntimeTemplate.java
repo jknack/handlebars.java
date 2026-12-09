@@ -478,8 +478,21 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                 case TemplateOpCode.Arg.SubExpression s -> {
                     var call = call(
                             s.call().name(), s.call().positionalArgs(), s.call().hashArgs(), params);
-                    yield (evaluation, context, currentParams, relaxed) ->
-                            evaluation.helper(call, context, currentParams, null, null, relaxed, null);
+                    var name = call.site().name();
+                    var propertyOrHelper = call.site().helperIndex() >= 0 && !call.hasArgs();
+                    yield (evaluation, context, currentParams, relaxed) -> {
+                        var value = evaluation.helper(call, context, currentParams, null, null, relaxed, null);
+                        // An existing property is a valid result, even when null; otherwise the name must be a helper
+                        if (value == null
+                                && propertyOrHelper
+                                && !currentParams.contains(name)
+                                && !evaluation.engine.hasProperty(context, name)
+                                && evaluation.helper(call.site().helperIndex()) == null
+                                && evaluation.helper(missingHelperIndex) == null) {
+                            throw new UnsupportedOperationException("Missing helper: \"" + name + "\"");
+                        }
+                        return value;
+                    };
                 }
             };
         }

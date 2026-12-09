@@ -1286,7 +1286,8 @@ public class JavaGenerator {
             case TemplateOpCode.Arg.Path p -> {
                 var target = isBlockParam(p.name()) ? null : resolveTarget(p.name(), false);
 
-                if (target != null || isRuntimeHelper(p.name())) {
+                // A bare argument is a property lookup; only sub-expressions call helpers
+                if (target != null && target.helper() == null && !isRuntimeHelper(p.name())) {
                     yield compileHelperInvocation(method, p.name(), null, null, null, false);
                 }
 
@@ -1319,13 +1320,31 @@ public class JavaGenerator {
                     throw new IllegalStateException(
                             "Helper '" + sub.call().name() + "' returns void and cannot be used as a subexpression.");
                 }
-                yield compileHelperInvocation(
-                        method,
-                        sub.call().name(),
-                        sub.call().positionalArgs(),
-                        sub.call().hashArgs(),
-                        null,
-                        false);
+                var call = sub.call();
+                var noArgs =
+                        (call.positionalArgs() == null || call.positionalArgs().isEmpty())
+                                && (call.hashArgs() == null || call.hashArgs().isEmpty());
+                var value = compileHelperInvocation(
+                        method, call.name(), call.positionalArgs(), call.hashArgs(), null, false);
+                if (!noArgs || !isSimpleId(call.name()) || isBlockParam(call.name())) yield value;
+                // An existing property is a valid result, even when null; otherwise the name must be a helper
+                var target = resolveTarget(call.name(), false);
+                if (target != null && target.helper() == null) yield value;
+                var result = scopeStack.peek().generateName(null, call.name());
+                method.addStatement("var $L = $L", result, value);
+                method.beginControlFlow(
+                        "if ($L == null && !engine.hasProperty(depth0, $S) && engine.getHelper($S) == null"
+                                + " && engine.getHelper($S) == null)",
+                        result,
+                        call.name(),
+                        call.name(),
+                        "helperMissing");
+                method.addStatement(
+                        "throw new $T($S)",
+                        UnsupportedOperationException.class,
+                        "Missing helper: \"" + call.name() + "\"");
+                method.endControlFlow();
+                yield CodeBlock.of("$L", result);
             }
         };
     }

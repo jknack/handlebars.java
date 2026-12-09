@@ -147,13 +147,13 @@ public class AotHelperBindingTest {
                 .rendersTo("beforeafter");
     }
 
-    @HandlebarsTest(Engine.RUNTIME)
+    @HandlebarsTest
     void shouldRegisterHelpersWithAnExplicitPrefix() {
         var handlebars =
                 RuntimeHandlebars.builder().withHelpers("$math.", Math.class).build();
 
-        var template = handlebars.getInlineTemplate(
-                "{{ $math.sin(degrees) }}|{{ $math.abs(integer) }}|{{ $math.abs(decimal) }}|"
+        var template =
+                handlebars.getInlineTemplate("{{ $math.sin degrees }}|{{ $math.abs integer }}|{{ $math.abs decimal }}|"
                         + "{{ $math.max left right }}");
         var context = Map.of(
                 "degrees", 0.0,
@@ -170,7 +170,7 @@ public class AotHelperBindingTest {
         var handlebars = RuntimeHandlebars.builder()
                 .withHelper(AmbiguousOverloadedHelpers.class)
                 .build();
-        var template = handlebars.getInlineTemplate("{{ $ambiguous.choose(value) }}");
+        var template = handlebars.getInlineTemplate("{{ $ambiguous.choose value }}");
 
         assertThatThrownBy(() -> handlebars.render(template, Map.of("value", "hello")))
                 .isInstanceOf(TemplateException.class)
