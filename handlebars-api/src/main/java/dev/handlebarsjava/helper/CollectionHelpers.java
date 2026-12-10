@@ -31,7 +31,7 @@ public final class CollectionHelpers {
      * @param values the values to inspect, or {@code null}
      * @return the first value, or {@code null} when the value is empty or null
      */
-    @Helper.Method("first")
+    @Helper.Method
     public static @Nullable Object first(@Nullable Iterable<?> values) {
         if (values == null) return null;
         var iterator = values.iterator();
@@ -44,7 +44,7 @@ public final class CollectionHelpers {
      * @param text the text to inspect, or {@code null}
      * @return the first character, or {@code null} when the text is empty or null
      */
-    @Helper.Method("first")
+    @Helper.Method
     public static @Nullable String first(@Nullable CharSequence text) {
         return text == null || text.isEmpty() ? null : String.valueOf(text.charAt(0));
     }
@@ -56,7 +56,7 @@ public final class CollectionHelpers {
      * @param values the values to inspect, or {@code null}
      * @return the last value, or {@code null} when the value is empty or null
      */
-    @Helper.Method("last")
+    @Helper.Method
     public static @Nullable Object last(@Nullable Iterable<?> values) {
         if (values == null) return null;
         var iterator = values.iterator();
@@ -74,7 +74,7 @@ public final class CollectionHelpers {
      * @param text the text to inspect, or {@code null}
      * @return the last character, or {@code null} when the text is empty or null
      */
-    @Helper.Method("last")
+    @Helper.Method
     public static @Nullable String last(@Nullable CharSequence text) {
         return text == null || text.isEmpty() ? null : String.valueOf(text.charAt(text.length() - 1));
     }

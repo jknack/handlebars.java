@@ -45,7 +45,7 @@ class StockBenchmarkTest {
                           </tr>
                     """.formatted(
                             rowClass,
-                            index,
+                            index + 1,
                             stock.getSymbol(),
                             stock.getSymbol(),
                             stock.getUrl(),

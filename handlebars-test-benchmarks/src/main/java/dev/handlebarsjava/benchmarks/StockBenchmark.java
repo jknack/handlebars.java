@@ -7,6 +7,7 @@ package dev.handlebarsjava.benchmarks;
 
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.helper.NumberHelpers;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.runtime.TemplateLoader;
@@ -40,7 +41,7 @@ public class StockBenchmark {
         buildtime = Handlebars.builder().withRegistry(new Templates()).build();
         buildtimeTemplate = Templates.stocks();
         runtime = RuntimeHandlebars.builder()
-                .withHelper(StockHelper.class)
+                .withHelper(NumberHelpers.class)
                 .withLoader(TemplateLoader.filesystem(Paths.get("src/main/templates"), ""))
                 .withOptions(Set.of(CompilerOption.KNOWN_HELPERS_ONLY))
                 .build();

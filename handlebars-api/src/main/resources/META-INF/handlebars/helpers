@@ -2,3 +2,4 @@ dev.handlebarsjava.helper.StringHelpers
 dev.handlebarsjava.helper.CollectionHelpers
 dev.handlebarsjava.helper.LogHelpers
 dev.handlebarsjava.helper.I18nHelpers
+dev.handlebarsjava.helper.NumberHelpers

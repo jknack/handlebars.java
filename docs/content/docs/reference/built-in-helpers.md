@@ -3,9 +3,9 @@ title: Built-in helpers
 weight: 2
 ---
 
-Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`), collections and maps (`CollectionHelpers`), and logging (`LogHelpers`).
+Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`), collections and maps (`CollectionHelpers`), numeric predicates (`NumberHelpers`), and logging (`LogHelpers`).
 
-## Core helpers (registered automatically)
+## Core helpers
 
 All helpers in `dev.handlebarsjava.BuiltinHelper`—including control-flow, iteration, and conditional helpers—are registered automatically on both `Handlebars` and `RuntimeHandlebars` without extra configuration.
 
@@ -78,7 +78,7 @@ Fallback invoked for mustache section blocks (`{{#section}}`) that do not match 
 {{/featured}}
 ```
 
-### Conditional helpers (comparison and logical)
+### Conditional helpers
 
 All conditional helpers (`eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `and`, `or`, `not`) are registered automatically and work **both** as inline subexpressions returning a `boolean` and directly as block helpers.
 
@@ -113,7 +113,7 @@ Compares two values using `Handlebars.Utils.compare(a, b)` (supporting JavaScrip
 {{/or}}
 ```
 
-## String, date, and number helpers (`StringHelpers`)
+## StringHelpers
 
 `dev.handlebarsjava.helper.StringHelpers` is an optional `@Helper.Provider` that is **not registered by default**. Register it on your engine builder (optionally with a namespace prefix):
 
@@ -227,9 +227,85 @@ Formats a `Number` using `"integer"`, `"percent"`, `"currency"`, a `DecimalForma
 {{numberFormat total "#,##0.00" roundingMode="HALF_UP"}}
 ```
 
+## CollectionHelpers
+
+`dev.handlebarsjava.helper.CollectionHelpers` is an optional `@Helper.Provider` that is **not registered by default**. Register it explicitly:
+
+```java
+import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.helper.CollectionHelpers;
+
+var handlebars = Handlebars.builder()
+    .withHelper(CollectionHelpers.class)
+    .build();
+```
+
+For build-time templates using `KNOWN_HELPERS_ONLY`, declare it with `-Ahandlebars.knownHelpers=dev.handlebarsjava.helper.CollectionHelpers`.
+
+- **`first` / `last`:** Return the first or last item in an `Iterable`, or the first or last character of a `CharSequence` (`null` when the input is `null` or empty).
+- **`contains`:** Checks an `Iterable` for an item, a `Map` for a key, or a `CharSequence` for a substring (`false` when the container is `null`). Works **both** as an inline expression returning a `boolean` and directly as a block helper (`{{#contains ...}}...{{else}}...{{/contains}}`).
+- **`keys` / `values` / `entries`:** Return immutable snapshot lists of a `Map`'s keys, values, or entries in iteration order (or an empty list when `null`). `entries` pairs cleanly with `{{#each}}` to expose each entry's value and key.
+
+```handlebars
+{{first products}} — {{last products}}
+
+{{! As a subexpression }}
+{{#if (contains products selectedProduct)}}Selected{{/if}}
+
+{{! Directly as a block helper }}
+{{#contains permissions "ADMIN"}}
+  <a href="/admin">Admin console</a>
+{{else}}
+  <span>Standard user</span>
+{{/contains}}
+
+{{#each (entries settings) as |value key|}}
+  {{key}}: {{value}}
+{{/each}}
+```
+
+## NumberHelpers
+
+`dev.handlebarsjava.helper.NumberHelpers` is an optional `@Helper.Provider` that is **not registered by default**. Register it explicitly:
+
+```java
+import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.helper.NumberHelpers;
+
+var handlebars = Handlebars.builder()
+    .withHelper(NumberHelpers.class)
+    .build();
+```
+
+For build-time templates using `KNOWN_HELPERS_ONLY`, declare it with `-Ahandlebars.knownHelpers=dev.handlebarsjava.helper.NumberHelpers`.
+
+All helpers in `NumberHelpers` work **both** as inline subexpressions returning `true`/`false` and directly as block helpers (rendering the main block when the condition holds, or `{{else}}` otherwise). `null` and `NaN` always evaluate to `false`:
+
+- **`even` / `odd`:** Tests whether an integral `Number` (`Integer`, `Long`, `BigInteger`, or a whole-number `BigDecimal`) is even or odd. Throws `IllegalArgumentException` if given a non-integral value such as `1.5`.
+- **`positive`:** Tests whether a `Number` is strictly greater than `0`.
+- **`negative`:** Tests whether a `Number` is strictly less than `0`.
+- **`zero`:** Tests whether a `Number` is equal to `0`.
+
+```handlebars
+{{! As subexpressions }}
+{{#if (even @index)}}even-row{{/if}}
+{{#if (zero items.size)}}Cart is empty{{/if}}
+
+{{! Directly as block helpers }}
+{{#positive balance}}
+  <span class="credit">+{{balance}}</span>
+{{else}}
+  {{#negative balance}}
+    <span class="debit">{{balance}}</span>
+  {{else}}
+    <span class="neutral">0.00</span>
+  {{/negative}}
+{{/positive}}
+```
+
 ## Logging helper (`LogHelpers`)
 
-`dev.handlebarsjava.helper.LogHelpers` is an opt-in helper provider that must be registered explicitly:
+`dev.handlebarsjava.helper.LogHelpers` is an optional helper provider that must be registered explicitly:
 
 ```java
 import dev.handlebarsjava.Handlebars;
@@ -252,35 +328,10 @@ var handlebars = Handlebars.builder()
 - **`logger`:** Logger category name (defaults to `"handlebars"`).
 - **SLF4J detection:** `LogHelpers` has no hard dependency on SLF4J. If `org.slf4j.LoggerFactory` is available on the classloader, messages are dispatched to SLF4J; otherwise, they are printed to `System.out` as `[LEVEL] message`.
 
-## Collection and map helpers (`CollectionHelpers`)
-
-`dev.handlebarsjava.helper.CollectionHelpers` is an optional `@Helper.Provider` that is **not registered by default**. Register it explicitly:
-
-```java
-import dev.handlebarsjava.helper.CollectionHelpers;
-
-var handlebars = Handlebars.builder()
-    .withHelper(CollectionHelpers.class)
-    .build();
-```
-
-For build-time templates using `KNOWN_HELPERS_ONLY`, declare it with `-Ahandlebars.knownHelpers=dev.handlebarsjava.helper.CollectionHelpers`.
-
-- **`first` / `last`:** Return the first or last item in an `Iterable`, or the first or last character of a string (`null` for null or empty input).
-- **`contains`:** Checks an `Iterable` for an item, a `Map` for a key, or a string for a substring (`false` when `null`).
-- **`keys` / `values` / `entries`:** Return map snapshots in iteration order; `entries` can be used with `{{#each}}` to expose each entry's value and key.
-
-```handlebars
-{{first products}} — {{last products}}
-{{#if (contains products selectedProduct)}}Selected{{/if}}
-{{#each (entries settings) as |value key|}}
-  {{key}}: {{value}}
-{{/each}}
-```
-
 ## See also
 
 - [Custom helpers]({{< ref "/docs/helpers/custom-helpers" >}}) — Write custom inline and block helpers with `Options` and `RenderSequence`
 - [Helper providers]({{< ref "/docs/helpers/providers" >}}) — Register `@Helper.Provider` classes, prefixes, and `HelperFactory`
 - [Internationalization (i18n)]({{< ref "/docs/guides/i18n" >}}) — Configure `MessageSource`, `Locale`, `ZoneId`, and `Clock`
+- [Processor options]({{< ref "processor-options" >}}) — Configure `-Ahandlebars.knownHelpers` for build-time compilation
 - [Processor options]({{< ref "processor-options" >}}) — Configure `-Ahandlebars.knownHelpers` for build-time compilation
