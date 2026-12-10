@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * Raw byte writes are unsupported, so accidental byte-to-text conversions cannot enter this path.
  */
 public final class StringBuilderOutputBuffer implements OutputBuffer {
+    private static final int SMALL_SEQUENCE = 64;
     private final StringBuilder builder;
     private boolean released;
 
@@ -50,8 +51,17 @@ public final class StringBuilderOutputBuffer implements OutputBuffer {
     @Override
     public void write(@Nullable CharSequence value) {
         checkOpen();
-        if (value != null) {
-            builder.append(value);
+        if (value instanceof String text) {
+            builder.append(text);
+        } else if (value != null) {
+            int length = value.length();
+            if (length <= SMALL_SEQUENCE) {
+                // Copies chars so a reused scratch builder (e.g. primitive formatting) cannot mark the output
+                // "maybe Latin-1", which makes toString() attempt a wasted compression of UTF-16 output.
+                builder.append(value, 0, length);
+            } else {
+                builder.append(value);
+            }
         }
     }
 

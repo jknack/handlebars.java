@@ -27,7 +27,28 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
 
     private record ResolvedPath(PathExpression expression, String[] segments, int helperIndex) {}
 
-    private record CallSite(String name, int helperIndex, String path, String targetPath, String methodName) {}
+    private record CallSite(
+            String name, int helperIndex, String path, String targetPath, String methodName, boolean methodCandidate) {}
+
+    /** Remembers the model-method overloads for the first target class seen at a call site. */
+    private static final class MethodCache {
+        private record Entry(Class<?> type, ReflectionCache.Invoker @Nullable [] candidates) {}
+
+        // Benign race: entries are immutable and safely published through final fields.
+        private @Nullable Entry entry;
+
+        private ReflectionCache.Invoker @Nullable [] candidates(Class<?> type, String methodName) {
+            var cached = entry;
+            if (cached != null && cached.type() == type) {
+                return cached.candidates();
+            }
+            var candidates = ReflectionCache.of(type).invokers().get(methodName);
+            if (cached == null) {
+                entry = new Entry(type, candidates);
+            }
+            return candidates;
+        }
+    }
 
     @FunctionalInterface
     private interface Operation {
@@ -56,7 +77,10 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             HashArgument[] hash,
             boolean hasArgs,
             boolean contextPath,
-            boolean relaxedArguments) {}
+            boolean relaxedArguments,
+            boolean blockParam,
+            boolean modelMethod,
+            MethodCache methods) {}
 
     private record Instruction(boolean tracked, String tag, int line, int column, Operation operation) {
         private static Instruction create(TemplateOpCode op, Operation operation) {
@@ -443,12 +467,14 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         private CallSite callSite(String name) {
             return calls.computeIfAbsent(name, call -> {
                 int split = lastSeparator(call);
+                var methodName = call.substring(split + 1);
                 return new CallSite(
                         call,
                         isSimpleId(call) || PathExpression.isNamespacedHelperId(call) ? helperIndex(call) : -1,
                         call,
                         split < 0 ? null : call.substring(0, split),
-                        call.substring(split + 1));
+                        methodName,
+                        !methodName.isEmpty() && !methodName.startsWith("[") && !methodName.startsWith("@"));
             });
         }
 
@@ -457,6 +483,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             var site = callSite(name);
             var arguments = args.stream().map(arg -> argument(arg, params)).toArray(Expression[]::new);
             var hashArguments = hash(hash, params);
+            boolean blockParam = params.contains(name);
             return new PreparedCall(
                     site,
                     resolver(site.path(), params, false),
@@ -465,7 +492,13 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                     hashArguments,
                     arguments.length > 0 || hashArguments.length > 0,
                     site.helperIndex() < 0,
-                    name.equals("unless"));
+                    name.equals("unless"),
+                    blockParam,
+                    modelMethods
+                            && site.methodCandidate()
+                            && !(site.targetPath() == null && blockParam)
+                            && !PathExpression.isNamespacedHelperId(name),
+                    new MethodCache());
         }
 
         private Expression argument(TemplateOpCode.Arg arg, Set<String> params) {
@@ -685,25 +718,14 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             var hasArgs = prepared.hasArgs();
             var values = arguments(prepared.arguments(), context, params, relaxed || prepared.relaxedArguments());
             var hashValues = hash(prepared.hash(), context, params);
-            if (modelMethods && (hasArgs || isBlock) && !PathExpression.isNamespacedHelperId(name)) {
-                var result = invokeMethod(
-                        name,
-                        call,
-                        prepared.targetPath(),
-                        values,
-                        hashValues,
-                        fn,
-                        inverse,
-                        isBlock,
-                        context,
-                        params,
-                        !hasArgs);
+            if (prepared.modelMethod() && (hasArgs || isBlock)) {
+                var result = invokeMethod(prepared, values, hashValues, fn, inverse, isBlock, context, !hasArgs);
                 if (result != NO_METHOD) return result;
             }
             // Context paths (./foo, foo.bar, ...) never resolve to registered helpers.
             boolean contextPath = prepared.contextPath();
             var registeredHelper = !contextPath ? helper(call.helperIndex()) : null;
-            if (registeredHelper != null && !params.contains(name)) {
+            if (registeredHelper != null && !prepared.blockParam()) {
                 if (isBlock && prepared.hash().length == 0 && values.length == 1) {
                     if (registeredHelper == BuiltinHelper.EACH) {
                         BuiltinHelper.each(values[0], context, fn, inverse);
@@ -846,28 +868,21 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
          * match the positional arguments, optionally followed by {@link Options}.
          */
         private @Nullable Object invokeMethod(
-                String name,
-                CallSite call,
-                PathResolver targetPath,
+                PreparedCall prepared,
                 Object[] values,
                 Map<String, Object> hashValues,
                 TemplateBlock fn,
                 TemplateBlock inverse,
                 boolean isBlock,
                 @Nullable Object context,
-                Set<String> params,
                 boolean requireOptions) {
-            var methodName = call.methodName();
-            if (methodName.isEmpty()
-                    || methodName.startsWith("[")
-                    || methodName.startsWith("@")
-                    || (call.targetPath() == null && params.contains(name))) {
-                return NO_METHOD;
-            }
+            var targetPath = prepared.targetPath();
             var target = targetPath == null ? context : targetPath.resolve(this, context, true);
             if (target == null) return NO_METHOD;
-            var candidates = ReflectionCache.of(target.getClass()).invokers().get(methodName);
+            var candidates = prepared.methods()
+                    .candidates(target.getClass(), prepared.site().methodName());
             if (candidates == null) return NO_METHOD;
+            var name = prepared.site().name();
             for (var candidate : candidates) {
                 boolean withOptions = candidate.withOptions();
                 if ((requireOptions && !withOptions) || !candidate.accepts(values)) {
@@ -902,7 +917,20 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         }
 
         private void write(@Nullable Object value, boolean escaped) {
-            engine.write(escaped ? engine.format(value) : engine.formatRaw(value));
+            // Boxed primitives use the engine's buffer-reusing writers instead of allocating via toString().
+            if (value instanceof Integer number) {
+                engine.writeFormatted(number.intValue(), escaped);
+            } else if (value instanceof Double number) {
+                engine.writeFormatted(number.doubleValue(), escaped);
+            } else if (value instanceof Long number) {
+                engine.writeFormatted(number.longValue(), escaped);
+            } else if (value instanceof Float number) {
+                engine.writeFormatted(number.floatValue(), escaped);
+            } else if (value instanceof Boolean bool) {
+                engine.writeFormatted(bool.booleanValue(), escaped);
+            } else {
+                engine.write(escaped ? engine.format(value) : engine.formatRaw(value));
+            }
         }
 
         private void writeStatic(TemplateOpCode.WriteStatic text, boolean last) {

@@ -45,7 +45,8 @@ final class HelperSources {
             boolean isStatic,
             List<ParameterDef> parameters,
             @Nullable MethodHandle invoker,
-            Class<?>[] invocationTypes) {}
+            Class<?>[] invocationTypes,
+            boolean handlesBlock) {}
 
     private record ScoredMethod(HelperMethod method, Object[] arguments) {}
 
@@ -113,16 +114,18 @@ final class HelperSources {
                     .add(method);
         }
         grouped.forEach((name, overloads) -> helpers.put(name, options -> {
-            var selection = overloads.size() == 1
-                    ? new Selection(overloads.getFirst(), arguments(overloads.getFirst(), options))
-                    : select(name, overloads, options);
-            var method = selection.method();
-            var handlesBlock = method.parameters().stream()
-                    .anyMatch(parameter -> parameter.role() == Role.OPTIONS
-                            || parameter.role() == Role.FN
-                            || parameter.role() == Role.INVERSE);
-            var result = invoke(method, source, options, selection.arguments());
-            if (!options.isBlockHelper || handlesBlock) {
+            HelperMethod method;
+            Object[] arguments;
+            if (overloads.size() == 1) {
+                method = overloads.getFirst();
+                arguments = arguments(method, options);
+            } else {
+                var selection = select(name, overloads, options);
+                method = selection.method();
+                arguments = selection.arguments();
+            }
+            var result = invoke(method, source, options, arguments);
+            if (!options.isBlockHelper || method.handlesBlock()) {
                 return result;
             }
             return options.renderContext.blockHelperMissing(
@@ -236,7 +239,11 @@ final class HelperSources {
                     Modifier.isStatic(method.getModifiers()),
                     List.copyOf(parameters),
                     invoker(method),
-                    method.getParameterTypes()));
+                    method.getParameterTypes(),
+                    parameters.stream()
+                            .anyMatch(parameter -> parameter.role() == Role.OPTIONS
+                                    || parameter.role() == Role.FN
+                                    || parameter.role() == Role.INVERSE)));
         }
         return result;
     }
