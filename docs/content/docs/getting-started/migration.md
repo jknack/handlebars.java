@@ -76,7 +76,7 @@ Handlebars handlebars = new Handlebars(new ClassPathTemplateLoader("/templates",
 handlebars.registerHelper("shout", (context, options) -> context.toString().toUpperCase());
         handlebars.registerHelpers(StringHelpers.class);
 
-Template template = handlebars.compile("greeting");
+Template template = handlebars.compile("greeting.hbs");
 String output = template.apply(user);
 ```
 {{< /tab >}}
@@ -93,7 +93,7 @@ RuntimeHandlebars handlebars = RuntimeHandlebars.builder()
         .withHelpers(StringHelpers.class)
         .build();
 
-String output = handlebars.render("greeting", user);
+String output = handlebars.render("greeting.hbs", user);
 ```
 {{< /tab >}}
 
@@ -225,12 +225,12 @@ The `handlebars-caffeine` and `handlebars-guava-cache` modules are removed. `Run
 ```java
 @FunctionalInterface
 public interface TemplateCache {
-    @Nullable ExecutableTemplate<?> get(Key key, Supplier<@Nullable ExecutableTemplate<?>> factory);
+    @Nullable ExecutableTemplate<?> get(Key key, Function<Key, @Nullable ExecutableTemplate<?>> factory);
 }
 ```
 
 - **Default:** `RuntimeHandlebars` defaults to `TemplateCache.concurrentMap()` (use `TemplateCache.NOOP` to disable caching).
-- **Custom caches (Caffeine / Guava):** Adapt any cache library with a lambda, such as `.withCache((key, factory) -> caffeineCache.get(key, k -> factory.get()))`.
+- **Custom caches (Caffeine / Guava):** Adapt any cache library with a lambda, such as `.withCache(caffeineCache::get)`.
 
 ## Property lookup and JSON
 
