@@ -199,13 +199,6 @@ public sealed interface Node extends SyntaxNode {
             return AstRenderer.render(this);
         }
 
-        /** Normalizes block parameters, body statements, and branches to unmodifiable copies. */
-        public BlockNode {
-            blockParams = List.copyOf(blockParams);
-            body = List.copyOf(body);
-            branches = List.copyOf(branches);
-        }
-
         @Override
         public List<SyntaxNode> children() {
             var all = new ArrayList<SyntaxNode>();
@@ -214,7 +207,7 @@ public sealed interface Node extends SyntaxNode {
             all.addAll(body);
             all.addAll(branches);
             all.add(closeName);
-            return List.copyOf(all);
+            return all;
         }
     }
 
@@ -246,12 +239,6 @@ public sealed interface Node extends SyntaxNode {
             return AstRenderer.render(this);
         }
 
-        /** Normalizes hash pairs and body statements to unmodifiable copies. */
-        public PartialNode {
-            hash = List.copyOf(hash);
-            body = List.copyOf(body);
-        }
-
         /**
          * Returns whether the partial target name is dynamically computed at render time.
          *
@@ -269,7 +256,7 @@ public sealed interface Node extends SyntaxNode {
             if (context != null) all.add(context);
             all.addAll(hash);
             all.addAll(body);
-            return List.copyOf(all);
+            return all;
         }
     }
 
@@ -291,18 +278,13 @@ public sealed interface Node extends SyntaxNode {
             return AstRenderer.render(this);
         }
 
-        /** Normalizes body statements to an unmodifiable copy. */
-        public BlockDefinitionNode {
-            body = List.copyOf(body);
-        }
-
         @Override
         public List<SyntaxNode> children() {
             var all = new ArrayList<SyntaxNode>();
             all.add(name);
             all.addAll(body);
             all.add(closeName);
-            return List.copyOf(all);
+            return all;
         }
     }
 }

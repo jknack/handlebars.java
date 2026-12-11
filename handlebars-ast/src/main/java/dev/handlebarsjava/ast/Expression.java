@@ -47,7 +47,7 @@ public sealed interface Expression extends SyntaxNode {
             var rest = path.substring(i);
             if (rest.equals(".") || rest.equals("..")) {
                 segments.add(rest);
-                return List.copyOf(segments);
+                return segments;
             }
             var current = new StringBuilder();
             boolean bracket = false;
@@ -65,7 +65,7 @@ public sealed interface Expression extends SyntaxNode {
                 }
             }
             if (!current.isEmpty()) segments.add(current.toString());
-            return List.copyOf(segments);
+            return segments;
         }
 
         @Override
@@ -162,12 +162,6 @@ public sealed interface Expression extends SyntaxNode {
             return AstRenderer.render(this);
         }
 
-        /** Normalizes argument and hash lists to unmodifiable copies. */
-        public CallNode {
-            arguments = List.copyOf(arguments);
-            hash = List.copyOf(hash);
-        }
-
         /**
          * Returns whether this call has neither positional arguments nor hash parameters.
          *
@@ -183,7 +177,7 @@ public sealed interface Expression extends SyntaxNode {
             all.add(target);
             all.addAll(arguments);
             all.addAll(hash);
-            return List.copyOf(all);
+            return all;
         }
     }
 

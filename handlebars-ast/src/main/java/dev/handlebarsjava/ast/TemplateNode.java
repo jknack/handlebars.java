@@ -22,11 +22,6 @@ public record TemplateNode(String templateName, String source, List<Node> nodes)
         return AstRenderer.render(this);
     }
 
-    /** Normalizes root statements to an unmodifiable copy. */
-    public TemplateNode {
-        nodes = List.copyOf(nodes);
-    }
-
     /**
      * Returns all nodes and expressions in source order (pre-order).
      *
@@ -67,7 +62,7 @@ public record TemplateNode(String templateName, String source, List<Node> nodes)
     public List<Reference> references() {
         var out = new ArrayList<Reference>();
         nodes.forEach(node -> collect(node, out));
-        return List.copyOf(out);
+        return out;
     }
 
     private static void collect(Node node, List<Reference> out) {

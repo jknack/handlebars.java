@@ -33,18 +33,12 @@ public record BranchNode(
         return AstRenderer.render(this);
     }
 
-    /** Normalizes block parameters and body statements to unmodifiable copies. */
-    public BranchNode {
-        blockParams = List.copyOf(blockParams);
-        body = List.copyOf(body);
-    }
-
     @Override
     public List<SyntaxNode> children() {
         var all = new ArrayList<SyntaxNode>();
         if (condition != null) all.add(condition);
         all.addAll(blockParams);
         all.addAll(body);
-        return List.copyOf(all);
+        return all;
     }
 }

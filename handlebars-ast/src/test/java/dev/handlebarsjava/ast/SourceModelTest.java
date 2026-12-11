@@ -6,7 +6,6 @@
 package dev.handlebarsjava.ast;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,16 +29,6 @@ class SourceModelTest {
         assertThat(new Expression.PathNode(span, "../a.[b c]/d").segments()).containsExactly("..", "a", "[b c]", "d");
         assertThat(new Expression.PathNode(span, "this.a").segments()).containsExactly("this", "a");
         assertThat(new Expression.PathNode(span, ".").segments()).containsExactly(".");
-    }
-
-    @Test
-    void listsAreImmutable() {
-        var span = SourceMap.of("x").span(0, 1);
-        var nodes = new java.util.ArrayList<Node>(List.of(new Node.TextNode(span, "x")));
-        var document = new TemplateNode("t", "x", nodes);
-        nodes.clear();
-        assertThat(document.nodes()).hasSize(1);
-        assertThatThrownBy(() -> document.nodes().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test

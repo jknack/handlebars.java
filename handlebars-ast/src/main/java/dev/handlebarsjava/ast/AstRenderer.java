@@ -22,7 +22,7 @@ final class AstRenderer {
 
     static String render(TemplateNode document) {
         var out = new StringBuilder("TemplateNode ").append(quote(document.templateName()));
-        children(out, List.copyOf(document.nodes()), "");
+        children(out, document.nodes(), "");
         return out.toString();
     }
 
