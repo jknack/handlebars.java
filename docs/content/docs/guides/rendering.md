@@ -1,6 +1,6 @@
 ---
 title: Rendering & output APIs
-weight: 3
+weight: 6
 ---
 
 Both the build-time and runtime engines share the same rendering API on `Handlebars`. Whether you pass a template name (`String`) or a type-safe `ExecutableTemplate<T>` from a generated registry, you can render directly to strings and byte arrays or use `Renderer<T>` for per-render settings, fragments, and zero-copy I/O.

@@ -1,6 +1,6 @@
 ---
 title: Precompiling for the browser
-weight: 6
+weight: 9
 ---
 
 The `handlebars-precompile` module provides the `{{precompile "name"}}` helper, which compiles a Handlebars template into JavaScript so you can share the same `.hbs` templates between the JVM and browser clients.

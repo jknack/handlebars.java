@@ -1,6 +1,6 @@
 ---
 title: Template analysis
-weight: 8
+weight: 5
 ---
 
 The `handlebars-ast` module (Java module `dev.handlebarsjava.ast`) gives you an immutable syntax model and query API for inspecting Handlebars templates. Because it has zero parser or rendering-engine dependencies, you can explore template structure cleanly without pulling in the rest of the runtime.

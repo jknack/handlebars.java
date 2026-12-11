@@ -1,6 +1,6 @@
 ---
 title: Template policy
-weight: 9
+weight: 3
 ---
 
 A `TemplatePolicy` restricts which Handlebars language constructs, helpers, and partials a template may use. Plain member placeholders (`{{name}}`, `{{user.email}}`) and comments (`{{! ... }}`) are always allowed; everything else is opt-in.
