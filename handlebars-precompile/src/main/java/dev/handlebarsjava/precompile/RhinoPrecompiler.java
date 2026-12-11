@@ -10,8 +10,14 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.RhinoException;
@@ -35,6 +41,7 @@ public final class RhinoPrecompiler implements JsPrecompiler {
 
     private final ScriptableObject scope;
     private final Function precompile;
+    private final @Nullable Function parse;
     private final Scriptable handlebars;
 
     /**
@@ -55,6 +62,7 @@ public final class RhinoPrecompiler implements JsPrecompiler {
             }
             this.handlebars = hbs;
             this.precompile = fn;
+            this.parse = ScriptableObject.getProperty(hbs, "parse") instanceof Function parser ? parser : null;
         } catch (RhinoException e) {
             throw new IllegalArgumentException("Cannot evaluate handlebars.js: " + e.details(), e);
         }
@@ -110,6 +118,52 @@ public final class RhinoPrecompiler implements JsPrecompiler {
             return Context.toString(result);
         } catch (RhinoException e) {
             throw new IllegalArgumentException(e.details(), e);
+        }
+    }
+
+    @Override
+    public synchronized List<String> partialNames(String template) {
+        Objects.requireNonNull(template, "Template");
+        if (parse == null) {
+            throw new UnsupportedOperationException("Handlebars.parse is not available in this handlebars.js build");
+        }
+        try (var context = enter()) {
+            var ast = parse.call(context, scope, handlebars, new Object[] {template});
+            var names = new LinkedHashSet<String>();
+            var seen = Collections.newSetFromMap(new IdentityHashMap<Scriptable, Boolean>());
+            collectPartialNames(ast, names, seen);
+            return List.copyOf(names);
+        } catch (RhinoException e) {
+            throw new IllegalArgumentException(e.details(), e);
+        }
+    }
+
+    private static void collectPartialNames(Object value, Set<String> names, Set<Scriptable> seen) {
+        if (!(value instanceof Scriptable node) || !seen.add(node)) {
+            return;
+        }
+        var type = ScriptableObject.getProperty(node, "type");
+        if ("PartialStatement".equals(type) || "PartialBlockStatement".equals(type)) {
+            var name = ScriptableObject.getProperty(node, "name");
+            if (!(name instanceof Scriptable nameNode)) {
+                throw new IllegalArgumentException("Cannot determine partial name from Handlebars AST (missing name)");
+            }
+            var nameType = ScriptableObject.getProperty(nameNode, "type");
+            var property = "StringLiteral".equals(nameType) ? "value" : "original";
+            if (!"StringLiteral".equals(nameType) && !"PathExpression".equals(nameType)) {
+                throw new IllegalArgumentException(
+                        "Cannot bundle dynamic partial reference (name expression type: " + nameType + ")");
+            }
+            var partialName = ScriptableObject.getProperty(nameNode, property);
+            if (!(partialName instanceof CharSequence)) {
+                throw new IllegalArgumentException(
+                        "Cannot determine partial name from Handlebars AST (name expression type: " + nameType + ")");
+            }
+            names.add(partialName.toString());
+        }
+        for (var id : node.getIds()) {
+            var child = id instanceof Number index ? node.get(index.intValue(), node) : node.get(id.toString(), node);
+            collectPartialNames(child, names, seen);
         }
     }
 

@@ -5,6 +5,7 @@
  */
 package dev.handlebarsjava.precompile;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,4 +36,15 @@ public interface JsPrecompiler {
      * @throws IllegalArgumentException if handlebars.js rejects the template
      */
     String precompile(String template, Map<String, Object> options);
+
+    /**
+     * Finds statically named partial references in a template.
+     *
+     * @param template the template source
+     * @return partial names in encounter order, without duplicates
+     * @throws UnsupportedOperationException if the implementation cannot inspect template syntax
+     */
+    default List<String> partialNames(String template) {
+        throw new UnsupportedOperationException("Partial discovery is not supported by this precompiler");
+    }
 }

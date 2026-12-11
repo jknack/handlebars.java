@@ -12,7 +12,10 @@ import dev.handlebarsjava.Helper;
 import dev.handlebarsjava.runtime.TemplateLoader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,6 +32,9 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code default}: registers {@code Handlebars.templates['name']}, to be used with {@code handlebars.runtime.js};
  *   <li>{@code none}: the bare template specification, to be passed to {@code Handlebars.template(...)}.
  * </ul>
+ *
+ * <p>Set {@code includePartials=true} to recursively precompile statically named partials and register them in
+ * {@code Handlebars.partials}. This option requires the default wrapper; dynamic partial names cannot be bundled.
  *
  * <p>The {@code strict}, {@code assumeObjects}, {@code noEscape}, {@code compat} and {@code knownHelpersOnly} hashes
  * are given to handlebars.js as compile options. The output is not HTML-escaped.
@@ -58,12 +64,36 @@ public class PrecompileHelpers {
      * Loads and precompiles the named template to JavaScript, returning an unescaped {@link Handlebars.SafeString}.
      *
      * @param name logical template name passed to the {@link TemplateLoader}
+     * @param wrapper output wrapper style: {@code "default"} or {@code "none"}
+     * @param strict optional {@code strict} compiler flag passed to handlebars.js
+     * @param assumeObjects optional {@code assumeObjects} compiler flag passed to handlebars.js
+     * @param noEscape optional {@code noEscape} compiler flag passed to handlebars.js
+     * @param compat optional {@code compat} compiler flag passed to handlebars.js
+     * @param knownHelpersOnly optional {@code knownHelpersOnly} compiler flag passed to handlebars.js
+     * @return {@link Handlebars.SafeString} containing the generated JavaScript
+     */
+    public Object precompile(
+            String name,
+            @Nullable String wrapper,
+            @Nullable Boolean strict,
+            @Nullable Boolean assumeObjects,
+            @Nullable Boolean noEscape,
+            @Nullable Boolean compat,
+            @Nullable Boolean knownHelpersOnly) {
+        return precompile(name, wrapper, strict, assumeObjects, noEscape, compat, knownHelpersOnly, null);
+    }
+
+    /**
+     * Loads and precompiles the named template to JavaScript, returning an unescaped {@link Handlebars.SafeString}.
+     *
+     * @param name logical template name passed to the {@link TemplateLoader}
      * @param wrapper output wrapper style: {@code "default"} or {@code "none"} (defaults to {@code "default"})
      * @param strict optional {@code strict} compiler flag passed to handlebars.js
      * @param assumeObjects optional {@code assumeObjects} compiler flag passed to handlebars.js
      * @param noEscape optional {@code noEscape} compiler flag passed to handlebars.js
      * @param compat optional {@code compat} compiler flag passed to handlebars.js
      * @param knownHelpersOnly optional {@code knownHelpersOnly} compiler flag passed to handlebars.js
+     * @param includePartials whether to recursively precompile and register statically named partials
      * @return {@link Handlebars.SafeString} containing the generated JavaScript
      */
     @Helper.Method("precompile")
@@ -74,39 +104,118 @@ public class PrecompileHelpers {
             @Helper.Hash("assumeObjects") @Nullable Boolean assumeObjects,
             @Helper.Hash("noEscape") @Nullable Boolean noEscape,
             @Helper.Hash("compat") @Nullable Boolean compat,
-            @Helper.Hash("knownHelpersOnly") @Nullable Boolean knownHelpersOnly) {
+            @Helper.Hash("knownHelpersOnly") @Nullable Boolean knownHelpersOnly,
+            @Helper.Hash("includePartials") @Nullable Boolean includePartials) {
         requireNonNull(name, "A template name is required.");
         var style = wrapper == null || wrapper.isEmpty() ? "default" : wrapper;
         if (!style.equals("default") && !style.equals("none")) {
             throw new IllegalArgumentException("Unknown wrapper '" + style + "', expected default or none");
         }
-        String source;
-        try {
-            source = loader.load(name);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        var bundlePartials = Boolean.TRUE.equals(includePartials);
+        if (bundlePartials && style.equals("none")) {
+            throw new IllegalArgumentException("includePartials=true requires the default wrapper");
         }
-        if (source == null) {
-            throw new IllegalArgumentException("Template not found: " + name);
-        }
+        var bundle = loadSources(name, bundlePartials);
+        var sources = bundle.sources();
         var options = new LinkedHashMap<String, Object>();
         put(options, "strict", strict);
         put(options, "assumeObjects", assumeObjects);
         put(options, "noEscape", noEscape);
         put(options, "compat", compat);
         put(options, "knownHelpersOnly", knownHelpersOnly);
-        // Template text ends up in JS string literals, where these sequences are valid escapes and harmless in HTML.
-        var spec = precompiler.precompile(source, options).replace("</", "<\\/").replace("<!--", "<\\!--");
-        return new Handlebars.SafeString(
-                switch (style) {
-                    case "none" -> spec;
-                    default ->
-                        "(function() {\n"
-                                + "  var template = Handlebars.template, templates = Handlebars.templates = Handlebars.templates || {};\n"
-                                + "  templates[" + quote(name) + "] = template(" + spec + ");\n"
-                                + "})();";
-                });
+        var specs = new LinkedHashMap<String, String>();
+        sources.forEach((templateName, source) -> {
+            try {
+                specs.put(templateName, safeSpec(precompiler.precompile(source, options)));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(
+                        "Cannot precompile template '" + templateName + "': " + e.getMessage(), e);
+            }
+        });
+        if (style.equals("none")) {
+            return new Handlebars.SafeString(specs.get(name));
+        }
+        var js = new StringBuilder("(function() {\n")
+                .append(
+                        "  var template = Handlebars.template, templates = Handlebars.templates = Handlebars.templates || {};");
+        if (bundlePartials) {
+            js.append("\n  var partials = Handlebars.partials = Handlebars.partials || {};");
+            specs.forEach((templateName, spec) -> {
+                if (bundle.partials().contains(templateName)) {
+                    js.append("\n  partials[")
+                            .append(quote(templateName))
+                            .append("] = template(")
+                            .append(spec)
+                            .append(");");
+                }
+            });
+        }
+        js.append("\n  templates[")
+                .append(quote(name))
+                .append("] = template(")
+                .append(specs.get(name))
+                .append(");\n})();");
+        return new Handlebars.SafeString(js.toString());
     }
+
+    private Bundle loadSources(String name, boolean includePartials) {
+        var sources = new LinkedHashMap<String, String>();
+        sources.put(name, load(name, null));
+        if (!includePartials) {
+            return new Bundle(sources, new LinkedHashSet<>());
+        }
+        var names = new ArrayList<>(partialNames(name, sources.get(name)));
+        var partials = new LinkedHashSet<>(names);
+        var parents = new LinkedHashMap<String, String>();
+        names.forEach(partialName -> parents.put(partialName, name));
+        for (var i = 0; i < names.size(); i++) {
+            var partialName = names.get(i);
+            var source = sources.get(partialName);
+            if (source == null) {
+                source = load(partialName, parents.get(partialName));
+                sources.put(partialName, source);
+            }
+            for (var nested : partialNames(partialName, source)) {
+                if (partials.add(nested)) {
+                    names.add(nested);
+                    parents.put(nested, partialName);
+                }
+            }
+        }
+        return new Bundle(sources, partials);
+    }
+
+    private List<String> partialNames(String templateName, String source) {
+        try {
+            return precompiler.partialNames(source);
+        } catch (IllegalArgumentException | UnsupportedOperationException e) {
+            throw new IllegalArgumentException(
+                    "Cannot discover partials in template '" + templateName + "': " + e.getMessage(), e);
+        }
+    }
+
+    private String load(String name, @Nullable String referencedBy) {
+        String source;
+        try {
+            source = loader.load(name);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot load template '" + name + "'", e);
+        }
+        if (source == null) {
+            throw new IllegalArgumentException(
+                    referencedBy == null
+                            ? "Template not found: " + name
+                            : "Partial not found: " + name + " (referenced by " + referencedBy + ")");
+        }
+        return source;
+    }
+
+    private static String safeSpec(String spec) {
+        // Template text ends up in JS string literals, where these sequences are valid escapes and harmless in HTML.
+        return spec.replace("</", "<\\/").replace("<!--", "<\\!--");
+    }
+
+    private record Bundle(LinkedHashMap<String, String> sources, LinkedHashSet<String> partials) {}
 
     private static void put(LinkedHashMap<String, Object> options, String name, @Nullable Boolean value) {
         if (value != null) {

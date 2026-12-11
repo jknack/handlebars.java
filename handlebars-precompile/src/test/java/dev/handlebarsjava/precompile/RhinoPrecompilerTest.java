@@ -57,6 +57,19 @@ class RhinoPrecompilerTest {
     }
 
     @Test
+    void discoversStaticAndBlockPartials() {
+        assertThat(precompiler().partialNames("{{> first}}{{#> \"layout\"}}body{{/layout}}"))
+                .containsExactly("first", "layout");
+    }
+
+    @Test
+    void rejectsDynamicPartialsDuringDiscovery() {
+        assertThatThrownBy(() -> precompiler().partialNames("{{> (lookup . \"which\")}}"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("dynamic partial");
+    }
+
+    @Test
     void reportsTemplateSyntaxErrors() {
         assertThatThrownBy(() -> precompiler().precompile("{{#if}}"))
                 .isInstanceOf(IllegalArgumentException.class)

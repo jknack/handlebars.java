@@ -14,12 +14,21 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PrecompileHelpersTest {
-    private static final Map<String, String> SOURCES = Map.of(
-            "greeting", "Hello {{name}}!",
-            "it's\\a\n</script>", "x",
-            "a\rb", "x",
-            "unsafe", "</script><!-- {{name}}",
-            "broken", "{{#if}}");
+    private static final Map<String, String> SOURCES = Map.ofEntries(
+            Map.entry("greeting", "Hello {{name}}!"),
+            Map.entry("it's\\a\n</script>", "x"),
+            Map.entry("a\rb", "x"),
+            Map.entry("unsafe", "</script><!-- {{name}}"),
+            Map.entry("broken", "{{#if}}"),
+            Map.entry("root", "<div>{{> first}}{{> second}}</div>"),
+            Map.entry("first", "A{{> nested}}"),
+            Map.entry("second", "B"),
+            Map.entry("nested", "N{{value}}"),
+            Map.entry("cycle-root", "{{> cycle-a}}"),
+            Map.entry("cycle-a", "{{> cycle-b}}"),
+            Map.entry("cycle-b", "{{> cycle-a}}"),
+            Map.entry("missing-reference", "{{> absent}}"),
+            Map.entry("dynamic-reference", "{{> (lookup . \"which\")}}"));
 
     private static String render(String template) {
         return render(template, Map.of());
@@ -41,6 +50,36 @@ class PrecompileHelpersTest {
         assertThat(js).startsWith("(function() {").contains("templates['greeting'] = template({");
         assertThat(RhinoPrecompilerTest.run(js, "Handlebars.templates['greeting']({name: 'World'})"))
                 .isEqualTo("Hello World!");
+    }
+
+    @Test
+    void recursivelyPrecompilesAndRegistersPartials() throws Exception {
+        var js = render("{{precompile \"root\" includePartials=true}}");
+
+        assertThat(js).contains("partials['first']", "partials['second']", "partials['nested']");
+        assertThat(RhinoPrecompilerTest.run(js, "Handlebars.templates['root']({value: '!'})"))
+                .isEqualTo("<div>AN!B</div>");
+    }
+
+    @Test
+    void handlesPartialCyclesWithoutDuplicatingTemplates() {
+        var js = render("{{precompile \"cycle-root\" includePartials=true}}");
+
+        assertThat(js).contains("partials['cycle-a']", "partials['cycle-b']");
+        assertThat(js.indexOf("partials['cycle-a']")).isEqualTo(js.lastIndexOf("partials['cycle-a']"));
+    }
+
+    @Test
+    void reportsUnbundleablePartials() {
+        assertThatThrownBy(() -> render("{{precompile \"missing-reference\" includePartials=true}}"))
+                .hasStackTraceContaining("Partial not found: absent");
+        assertThatThrownBy(() -> render("{{precompile \"dynamic-reference\" includePartials=true}}"))
+                .hasStackTraceContaining("template 'dynamic-reference'")
+                .hasStackTraceContaining("dynamic partial reference (name expression type: SubExpression)");
+        assertThatThrownBy(() -> render("{{precompile \"root\" includePartials=true wrapper=\"none\"}}"))
+                .hasStackTraceContaining("requires the default wrapper");
+        assertThatThrownBy(() -> render("{{precompile \"broken\"}}"))
+                .hasStackTraceContaining("Cannot precompile template 'broken'");
     }
 
     @Test
@@ -112,7 +151,7 @@ class PrecompileHelpersTest {
         };
         var helpers = new PrecompileHelpers(failing, RhinoPrecompilerTest.precompiler());
 
-        assertThatThrownBy(() -> helpers.precompile("x", null, null, null, null, null, null))
+        assertThatThrownBy(() -> helpers.precompile("x", null, null, null, null, null, null, null))
                 .isInstanceOf(java.io.UncheckedIOException.class);
     }
 }

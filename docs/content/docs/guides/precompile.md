@@ -77,6 +77,7 @@ Pass Handlebars.js compiler flags as hash arguments to `{{precompile}}`:
 | `noEscape` | `boolean` | Disables HTML escaping in the compiled JavaScript template |
 | `compat` | `boolean` | Enables recursive field lookup compatibility with Mustache |
 | `knownHelpersOnly` | `boolean` | Optimizes output assuming only declared known helpers are used |
+| `includePartials` | `boolean` | Recursively precompiles statically named partials and registers them in `Handlebars.partials`; requires the default wrapper |
 
 ```handlebars
 <script>
@@ -84,11 +85,23 @@ Pass Handlebars.js compiler flags as hash arguments to `{{precompile}}`:
 </script>
 ```
 
+For templates that reference other templates, enable partial bundling so the browser runtime has those partials registered:
+
+```handlebars
+<script>
+  {{precompile "user-card" includePartials=true}}
+</script>
+```
+
+The helper discovers references from the Handlebars.js AST and loads each partial through the configured `TemplateLoader`.
+This requires a full Handlebars.js compiler build with `Handlebars.parse`. Dynamic partial references cannot be bundled,
+and missing referenced partials are reported as errors. `includePartials=true` cannot be combined with `wrapper="none"`.
+
 ## Execution notes and custom JS engines
 
 - **Sandboxed Rhino execution:** `RhinoPrecompiler` runs `handlebars.js` inside Rhino's safe scope with no access to Java classes or host APIs.
 - **No built-in caching:** `{{precompile}}` invokes the JavaScript compiler on every render. In production, cache the rendered script output or serve it behind HTTP cache headers.
-- **Alternative JS engines (`JsPrecompiler`):** Implement the `JsPrecompiler` SPI to run precompilation on another JavaScript runtime, such as GraalJS.
+- **Alternative JS engines (`JsPrecompiler`):** Implement the `JsPrecompiler` SPI to run precompilation on another JavaScript runtime, such as GraalJS. To support `includePartials=true`, also implement `partialNames` using that runtime's Handlebars parser.
 
 ## See also
 

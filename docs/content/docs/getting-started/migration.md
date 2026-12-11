@@ -222,7 +222,7 @@ public static void repeat(Object context, int times, Options options) {
 
 The `handlebars-caffeine` and `handlebars-guava-cache` modules are removed. `RuntimeHandlebars` caches parsed templates through the single-method `dev.handlebarsjava.runtime.TemplateCache` interface:
 
-```java
+```javaa
 @FunctionalInterface
 public interface TemplateCache {
     @Nullable ExecutableTemplate<?> get(Key key, Function<Key, @Nullable ExecutableTemplate<?>> factory);
@@ -239,7 +239,7 @@ public interface TemplateCache {
 
 ## Browser precompilation and build plugins
 
-- **Browser precompilation (`handlebars-precompile`):** The `{{precompile}}` helper has been extracted from core into the optional `handlebars-precompile` module. Applications using it must provide a Rhino dependency and the `handlebars.js` compiler script (see [Precompiling for the browser]({{< ref "/docs/guides/precompile" >}})).
+- **Browser precompilation (`handlebars-precompile`):** `PrecompileHelper` is now `PrecompileHelpers` in the optional `handlebars-precompile` module. Register it with an explicit `TemplateLoader` and a `JsPrecompiler`; applications must also provide Rhino and the full `handlebars.js` compiler script (see [Precompiling for the browser]({{< ref "/docs/guides/precompile" >}})).
 - **Maven plugin goals:** The 4.x `precompile` and `i18nJs` Maven goals are removed. `handlebars-maven-plugin` now provides the `lint` goal for static template analysis (see [Template linter]({{< ref "/docs/reference/linter" >}})), while Java template compilation runs through `handlebars-processor`.
 
 ## See also
