@@ -304,9 +304,9 @@ class GeneratorCorpusTest {
             Set.of(CompilerOption.STRICT),
             Set.of(CompilerOption.KNOWN_HELPERS_ONLY),
             Set.of(CompilerOption.KNOWN_HELPERS_ONLY, CompilerOption.STRICT),
-            Set.of(CompilerOption.COMPAT_MODE, CompilerOption.KEEP_SOURCE, CompilerOption.EXPLICIT_PARTIAL_CONTEXT),
+            Set.of(CompilerOption.COMPAT, CompilerOption.KEEP_SOURCE, CompilerOption.EXPLICIT_PARTIAL_CONTEXT),
             Set.of(CompilerOption.IGNORE_STAND_ALONE, CompilerOption.PREVENT_INDENT, CompilerOption.GENERATE_AST),
-            Set.of(CompilerOption.COMPAT_MODE, CompilerOption.STRICT, CompilerOption.KNOWN_HELPERS_ONLY));
+            Set.of(CompilerOption.COMPAT, CompilerOption.STRICT, CompilerOption.KNOWN_HELPERS_ONLY));
 
     @Test
     void compilesTemplateCorpusUnderEveryOptionFamily() throws Exception {

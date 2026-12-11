@@ -18,7 +18,7 @@ public enum CompilerOption {
      * <em>Handlebars.js</em> ({@code compat}). Enables recursive field lookup: a single-segment path that
      * isn't found in the current context is looked up in the parent contexts, innermost first.
      */
-    COMPAT_MODE,
+    COMPAT,
 
     /**
      * <em>Handlebars.js</em> ({@code explicitPartialContext}). A partial called without a context argument

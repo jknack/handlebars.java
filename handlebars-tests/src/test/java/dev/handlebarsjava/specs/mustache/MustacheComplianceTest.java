@@ -52,7 +52,7 @@ class MustacheComplianceTest {
                             // just to check policy enforcement works as expected
                             .withPolicy(TemplatePolicy.mustache())
                             .withHelper("partialMissing", options -> null)
-                            .withOption(CompilerOption.COMPAT_MODE)
+                            .withOption(CompilerOption.COMPAT)
                             .withInput(lambdas ? lambdaData(testCase) : testCase.data());
                     if (testCase.partials() != null) {
                         testCase.partials().forEach(hbsAssert::withPartial);

@@ -115,7 +115,7 @@ Several mutable configuration flags on 4.x `Handlebars` have either moved to `Co
 | `stringParams` | Removed | Helper arguments and hash values are always evaluated; pass quoted string literals when a helper needs a literal string |
 | `infiniteLoops` | Removed | No longer configurable on the engine |
 | `deletePartialAfterMerge` | Removed | No longer supported |
-| `parentScopeResolution` | Removed | Unqualified paths resolve only in the current scope; update templates to use explicit `../` paths (avoid `COMPAT_MODE` where possible) |
+| `parentScopeResolution` | Removed | Unqualified paths resolve only in the current scope; update templates to use explicit `../` paths (avoid `COMPAT` where possible) |
 | `preEvaluatePartialBlocks` | Removed | Partial blocks are always evaluated lazily in the active render context |
 | `maxPartialDepth` | Removed | No partial nesting depth limit is enforced by the engine |
 
@@ -152,7 +152,7 @@ In 5.0, unqualified paths resolve **strictly against the current context frame**
 ```
 
 {{< callout type="warning" >}}
-**Avoid `CompilerOption.COMPAT_MODE`:** Although `CompilerOption.COMPAT_MODE` restores recursive parent-frame lookup for legacy templates, we strongly recommend updating templates to use explicit `../` paths instead. Recursive parent lookups obscure which model owns a property, can silently mask missing properties or typos on the current scope, and weaken compile-time type validation in `handlebars-processor`.
+**Avoid `CompilerOption.COMPAT`:** Although `CompilerOption.COMPAT` restores recursive parent-frame lookup for legacy templates, we strongly recommend updating templates to use explicit `../` paths instead. Recursive parent lookups obscure which model owns a property, can silently mask missing properties or typos on the current scope, and weaken compile-time type validation in `handlebars-processor`.
 {{< /callout >}}
 
 ## `Template` → `ExecutableTemplate`

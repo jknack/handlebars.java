@@ -44,7 +44,7 @@ See [Custom helpers]({{< ref "/docs/helpers/custom-helpers" >}}) for positional 
 
 ## Why aren't parent context properties resolved automatically inside blocks?
 
-In 5.0, unqualified paths resolve strictly against the current context frame rather than walking up parent context frames as 4.x and Mustache did—matching standard Handlebars.js semantics and preventing accidental parent-scope lookups. Reference parent frames explicitly with `../` (such as `{{../company}}`), or enable [`CompilerOption.COMPAT_MODE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}) to restore recursive parent-frame lookup.
+In 5.0, unqualified paths resolve strictly against the current context frame rather than walking up parent context frames as 4.x and Mustache did—matching standard Handlebars.js semantics and preventing accidental parent-scope lookups. Reference parent frames explicitly with `../` (such as `{{../company}}`), or enable [`CompilerOption.COMPAT`]({{< ref "/docs/reference/processor-options#compiler-options" >}}) to restore recursive parent-frame lookup.
 
 ## Why aren't `StringHelpers` or `{{log}}` registered by default?
 

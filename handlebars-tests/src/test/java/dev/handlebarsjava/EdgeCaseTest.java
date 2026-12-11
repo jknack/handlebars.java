@@ -607,7 +607,7 @@ public class EdgeCaseTest {
 
         expectTemplate("{{#with foo}}{{foo}}{{/with}}")
                 .withInput(Map.of("foo", "outer_value"))
-                .withOption(CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.COMPAT)
                 .rendersTo("outer_value");
     }
 

@@ -157,7 +157,7 @@ var handlebars = RuntimeHandlebars.builder()
 
 Most options match their counterparts in Handlebars.js:
 
-- **`COMPAT_MODE`**: Searches parent contexts when a variable isn't found in the current scope—useful inside `{{#each}}` loops that reference outer properties.
+- **`COMPAT`**: Searches parent contexts when a variable isn't found in the current scope—useful inside `{{#each}}` loops that reference outer properties.
 - **`EXPLICIT_PARTIAL_CONTEXT`**: Restricts partials so they only see data explicitly passed to them (like `{{> card user}}`). By default, `{{> card}}` inherits the caller's context.
 - **`GENERATE_AST`**: Retains the parsed AST on each template so tooling can inspect it (for example, to extract variable names). Leave this off unless you need it, as it uses extra memory.
 - **`IGNORE_STAND_ALONE`**: Preserves blank spaces and line breaks around standalone block tags (`{{#if}}`, `{{> partial}}`) instead of trimming the entire line.

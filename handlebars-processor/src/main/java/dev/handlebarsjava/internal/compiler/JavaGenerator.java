@@ -1443,8 +1443,7 @@ public class JavaGenerator {
 
         var segments = segments(remainingPath);
         var strictMode = options.contains(CompilerOption.STRICT) && !isStrictOnStack();
-        var lookupMethod =
-                (options.contains(CompilerOption.COMPAT_MODE) && depth == 0) ? "lookupCompat" : "lookupProperty";
+        var lookupMethod = (options.contains(CompilerOption.COMPAT) && depth == 0) ? "lookupCompat" : "lookupProperty";
         var lookupType = CodeBlock.of("$L", strictMode ? "STRICT" : "DEFAULT");
         if (strictMode && !isData) {
             requireModelProperties(path, pathDepth, segments);

@@ -36,7 +36,7 @@ class LambdaTest {
     void expandsInTheExistingContextWithParentsDataBlockParametersAndPartials() {
         Lambda value = () -> "{{user.name}}/{{../name}}/{{@index}}/{{@root.name}}/{{> card}}";
         expectTemplate("{{#each users as |user|}}{{{lambda}}};{{/each}}")
-                .withOption(CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.COMPAT)
                 .withPartial("card", "{{name}}")
                 .withInput(Map.of("name", "root", "users", List.of(Map.of("name", "Ada")), "lambda", value))
                 .rendersTo("Ada/root/0/root/Ada;");

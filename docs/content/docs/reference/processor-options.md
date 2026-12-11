@@ -76,7 +76,7 @@ var runtime = RuntimeHandlebars.builder()
 
 Each heading below lists the `CompilerOption` enum constant followed by its equivalent [Handlebars.js compile option](https://handlebarsjs.com/api-reference/compilation.html) in parentheses where one exists.
 
-#### `COMPAT_MODE` (`compat`)
+#### `COMPAT` (`compat`)
 
 Enables recursive field lookup: a single-segment path not found in the current context is searched in parent contexts, innermost first.
 

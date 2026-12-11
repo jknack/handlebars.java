@@ -129,7 +129,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         this.modelMethods = policy.allows(TemplatePolicy.Feature.MODEL_METHODS);
         this.options = Set.copyOf(options);
         this.strict = this.options.contains(CompilerOption.STRICT);
-        this.compat = this.options.contains(CompilerOption.COMPAT_MODE);
+        this.compat = this.options.contains(CompilerOption.COMPAT);
         this.knownHelpersOnly = this.options.contains(CompilerOption.KNOWN_HELPERS_ONLY);
         this.templateName = result.templateName();
         this.document = this.options.contains(CompilerOption.GENERATE_AST)

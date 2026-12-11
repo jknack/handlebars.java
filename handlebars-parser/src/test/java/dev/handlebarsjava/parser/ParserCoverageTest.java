@@ -392,7 +392,7 @@ class ParserCoverageTest {
                 Set.of(CompilerOption.IGNORE_STAND_ALONE),
                 Set.of(CompilerOption.PREVENT_INDENT),
                 Set.of(CompilerOption.KEEP_SOURCE, CompilerOption.GENERATE_AST),
-                Set.of(CompilerOption.COMPAT_MODE, CompilerOption.EXPLICIT_PARTIAL_CONTEXT, CompilerOption.STRICT));
+                Set.of(CompilerOption.COMPAT, CompilerOption.EXPLICIT_PARTIAL_CONTEXT, CompilerOption.STRICT));
         var parser = new HandlebarsParser();
         for (var options : optionSets) {
             for (var source : WHITESPACE_SOURCES) {

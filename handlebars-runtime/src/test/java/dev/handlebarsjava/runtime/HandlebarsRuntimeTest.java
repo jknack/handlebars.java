@@ -638,7 +638,7 @@ class HandlebarsRuntimeTest {
         var model = Map.of("name", "root", "user", Map.of("value", 1));
         var handlebars = Handlebars.builder().build();
         var compat = RuntimeHandlebars.builder()
-                .withOptions(Set.of(CompilerOption.COMPAT_MODE))
+                .withOptions(Set.of(CompilerOption.COMPAT))
                 .build();
         assertThat(render(compat.getInlineTemplate("{{#with user}}{{name}}/{{this.name}}{{/with}}"), handlebars, model))
                 .isEqualTo("root/");
@@ -659,7 +659,7 @@ class HandlebarsRuntimeTest {
     void supportsVarargCompilerOptions() throws Exception {
         var handlebars = Handlebars.builder().build();
         var standalone = RuntimeHandlebars.builder()
-                .withOptions(CompilerOption.IGNORE_STAND_ALONE, CompilerOption.COMPAT_MODE)
+                .withOptions(CompilerOption.IGNORE_STAND_ALONE, CompilerOption.COMPAT)
                 .build();
         assertThat(render(standalone.getInlineTemplate("a\n{{! x}}\nb"), handlebars, Map.of()))
                 .isEqualTo("a\n\nb");

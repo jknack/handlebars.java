@@ -232,42 +232,42 @@ public class StrictTest {
     @DisplayName("strict and compat mode")
     void strictandcompatmode() {
         expectTemplate("{{v}}")
-                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                 .withInput(mapOf("v", "a"))
                 .rendersTo("a");
 
         assertThat(assertThrows(
                         TemplateException.class,
                         () -> expectTemplate("{{v}}")
-                                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                                 .rendersTo("a")))
                 .hasMessageContaining("'v' not defined");
 
         expectTemplate("{{#foo}}Hello {{bar}}{{/foo}}")
-                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                 .withInput(mapOf("foo", true, "bar", "World"))
                 .rendersTo("Hello World");
 
         assertThat(assertThrows(
                         TemplateException.class,
                         () -> expectTemplate("{{#each items}}{{name}}{{/each}}")
-                                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                                 .withInput(mapOf("items", List.of(1, 2)))
                                 .rendersTo("")))
                 .hasMessageContaining("'name' not defined");
 
         expectTemplate("{{#each items}}{{name}}{{/each}}")
-                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                 .withInput(mapOf("name", "root", "items", List.of(mapOf())))
                 .rendersTo("root");
 
         expectTemplate("{{#with child}}{{name.first}}{{/with}}")
-                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                 .withInput(mapOf("name", mapOf("first", "root"), "child", mapOf("x", "y")))
                 .rendersTo("root");
 
         expectTemplate("{{#each items}}{{name}}{{/each}}")
-                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.STRICT, CompilerOption.COMPAT)
                 .withInput(mapOf("name", "root", "items", List.of(mapOf("name", null))))
                 .rendersTo("");
     }

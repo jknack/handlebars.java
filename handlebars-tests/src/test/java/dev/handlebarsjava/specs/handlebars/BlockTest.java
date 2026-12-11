@@ -270,7 +270,7 @@ public class BlockTest {
     @DisplayName("block with deep recursive lookup lookup")
     void blockwithdeeprecursivelookuplookup() {
         expectTemplate("{{#outer}}Goodbye {{#inner}}cruel {{omg}}{{/inner}}{{/outer}}")
-                .withOption(CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.COMPAT)
                 .withInput(mapOf("omg", "OMG!", "outer", List.of(mapOf("inner", List.of(mapOf("text", "goodbye"))))))
                 .rendersTo("Goodbye cruel OMG!");
     }
@@ -279,7 +279,7 @@ public class BlockTest {
     @DisplayName("block with deep recursive pathed lookup")
     void blockwithdeeprecursivepathedlookup() {
         expectTemplate("{{#outer}}Goodbye {{#inner}}cruel {{omg.yes}}{{/inner}}{{/outer}}")
-                .withOption(CompilerOption.COMPAT_MODE)
+                .withOption(CompilerOption.COMPAT)
                 .withInput(mapOf(
                         "omg", mapOf("yes", "OMG!"),
                         "outer", List.of(mapOf("inner", List.of(mapOf("yes", "no", "text", "goodbye"))))))
