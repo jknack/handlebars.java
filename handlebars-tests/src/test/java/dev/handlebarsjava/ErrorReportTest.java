@@ -7,12 +7,26 @@ package dev.handlebarsjava;
 
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.test.HandlebarsTest;
 
 public class ErrorReportTest {
+
+    @HandlebarsTest
+    void matchHandlebarjsErrors() {
+        assertThatThrownBy(() -> expectTemplate("{{if}}")
+                        .withOption(CompilerOption.KNOWN_HELPERS_ONLY)
+                        .preparesSuccessfully())
+                .isInstanceOf(TemplateException.class)
+                .hasMessage("""
+                        matchHandlebarjsErrors.hbs:[1,2]: '#if' requires exactly one argument:
+                           1 | {{if}}
+                             |   ^^\
+                        """);
+    }
 
     @HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)
     void extralineReporter() {
