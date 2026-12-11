@@ -3,7 +3,25 @@ title: What's new in 5.0
 weight: 1
 ---
 
-Handlebars.java 5.0 combines a zero-dependency Java 21+ core with build-time template compilation, type-safe model bindings, and built-in static analysis.
+Handlebars.java 5.0 combines a zero-dependency Java 21+ core, build-time template compilation, type-safe model bindings, and strict Handlebars.js semantics—replacing Mustache parent context lookups with current-scope resolution and preserving template whitespace.
+
+## Handlebars.js scoping (no Mustache lookups)
+
+By default, Handlebars.java 5.0 no longer performs Mustache-style context lookups. Unqualified paths resolve strictly against the current context frame rather than walking up enclosing scopes, matching standard Handlebars.js semantics and preventing accidental parent-scope matches. Use explicit `../` paths (or `@root`) to read outer scopes:
+
+```handlebars
+{{! 4.x (Mustache lookup): implicitly walked up to the parent context }}
+{{#each orders}}
+  Order #{{id}} for {{customerName}}
+{{/each}}
+
+{{! 5.0 (Handlebars.js scoping): explicitly navigates to the parent context }}
+{{#each orders}}
+  Order #{{id}} for {{../customerName}}
+{{/each}}
+```
+
+For backward-compatible parent lookup behavior, see [Context scoping and parent property lookup]({{< ref "/docs/getting-started/migration#context-scoping-and-parent-property-lookup" >}}) in the migration guide.
 
 ## Build-time compilation (`handlebars-processor`)
 
@@ -28,12 +46,6 @@ Render named `{{#fragment "name"}}` blocks independently (ideal for HTMX, Turbo,
 Template whitespace, indentation, and line breaks are preserved verbatim by default—eliminating long-standing 4.x formatting surprises from implicit whitespace stripping—while following standard Handlebars.js and Mustache standalone-line rules, explicit `{{~...~}}` tilde whitespace control, and [`IGNORE_STAND_ALONE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}).
 
 → [Template syntax]({{< ref "/docs/getting-started/template-syntax" >}})
-
-## Current-scope property resolution
-
-Unqualified paths resolve strictly against the current context frame rather than walking up parent context frames as 4.x and Mustache did—matching standard Handlebars.js semantics and preventing accidental parent-scope lookups. Use explicit `../` parent paths (such as `{{../company}}`), or enable [`COMPAT_MODE`]({{< ref "/docs/reference/processor-options#compiler-options" >}}) to restore recursive parent-frame lookup.
-
-→ [Processor options]({{< ref "/docs/reference/processor-options#compiler-options" >}})
 
 ## Security policies (`TemplatePolicy`)
 
