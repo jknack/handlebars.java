@@ -53,7 +53,7 @@ public abstract class HandlebarsLintTask extends DefaultTask {
     public abstract ListProperty<String> getKnownHelpers();
 
     /**
-     * Template capability policy name ({@code trusted}, {@code placeholders}, or {@code builtins}).
+     * Template capability policy name ({@code trusted}, {@code placeholders}, {@code mustache}, or {@code builtins}).
      *
      * @return policy name property
      */
@@ -208,9 +208,10 @@ public abstract class HandlebarsLintTask extends DefaultTask {
         return switch (getPolicy().get().toLowerCase(Locale.ROOT)) {
             case "trusted" -> TemplatePolicy.trusted();
             case "placeholders" -> TemplatePolicy.placeholders();
+            case "mustache" -> TemplatePolicy.mustache();
             case "builtins" -> TemplatePolicy.builtinsOnly();
             default -> throw new GradleException(
-                    "Unknown policy '" + getPolicy().get() + "'; use trusted, placeholders or builtins");
+                    "Unknown policy '" + getPolicy().get() + "'; use trusted, placeholders, mustache or builtins");
         };
     }
 }

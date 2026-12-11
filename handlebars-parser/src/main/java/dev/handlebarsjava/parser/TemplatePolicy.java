@@ -95,6 +95,24 @@ public final class TemplatePolicy {
     }
 
     /**
+     * Returns a policy permitting Mustache sections, partials, unescaped output, delimiter changes, and context
+     * output, without enabling helpers, subexpressions, inline partials, decorators, or fragments.
+     *
+     * @return the Mustache {@link TemplatePolicy}
+     */
+    public static TemplatePolicy mustache() {
+        return builder()
+                .allow(
+                        Feature.SECTIONS,
+                        Feature.PARTIALS,
+                        Feature.DYNAMIC_PARTIALS,
+                        Feature.UNESCAPED_OUTPUT,
+                        Feature.DELIMITER_CHANGES,
+                        Feature.CONTEXT_OUTPUT)
+                .build();
+    }
+
+    /**
      * Returns a policy permitting placeholders plus built-in helpers, sections, and subexpressions, without
      * partials or custom helpers.
      *

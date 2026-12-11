@@ -39,7 +39,7 @@ final class ProcessorTestCompiler {
             String sourceName,
             String source)
             throws IOException {
-        return compile(templates, helpers, compilerOptions, null, false, sourceName, source);
+        return compile(templates, helpers, compilerOptions, null, null, false, sourceName, source);
     }
 
     static Result compile(
@@ -47,6 +47,7 @@ final class ProcessorTestCompiler {
             Collection<Class<?>> helpers,
             Set<CompilerOption> compilerOptions,
             @Nullable String delimiters,
+            @Nullable String policy,
             boolean discoverHelpers,
             String sourceName,
             String source)
@@ -65,6 +66,9 @@ final class ProcessorTestCompiler {
         }
         if (delimiters != null) {
             options.add("-A" + HandlebarsProcessor.DELIMITERS + "=" + delimiters);
+        }
+        if (policy != null) {
+            options.add("-A" + HandlebarsProcessor.POLICY + "=" + policy);
         }
         var compilation = Compiler.javac()
                 .withProcessors(new InMemoryHandlebarsProcessor(ROOT, templates))

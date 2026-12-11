@@ -8,6 +8,7 @@ package dev.handlebarsjava.specs.mustache;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 
 import dev.handlebarsjava.parser.CompilerOption;
+import dev.handlebarsjava.parser.TemplatePolicy;
 import dev.handlebarsjava.runtime.Lambda;
 import dev.handlebarsjava.test.HandlebarsTest.Engine;
 import dev.handlebarsjava.test.HandlebarsTestFactory;
@@ -48,6 +49,8 @@ class MustacheComplianceTest {
         var nodes = specFile.tests().stream()
                 .map(testCase -> DynamicTest.dynamicTest(testCase.name() + ": " + testCase.desc(), () -> {
                     var hbsAssert = expectTemplate(testCase.template())
+                            // just to check policy enforcement works as expected
+                            .withPolicy(TemplatePolicy.mustache())
                             .withHelper("partialMissing", options -> null)
                             .withOption(CompilerOption.COMPAT_MODE)
                             .withInput(lambdas ? lambdaData(testCase) : testCase.data());

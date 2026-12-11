@@ -74,7 +74,7 @@ public class HandlebarsProcessor extends AbstractProcessor {
     public static final String DELIMITERS = "handlebars.delimiters";
     /** Comma-separated template file extensions; defaults to {@code .hbs,.hbs.html}. */
     public static final String EXTENSIONS = "handlebars.extensions";
-    /** One of {@code trusted} (default), {@code placeholders}, or {@code builtins}. */
+    /** One of {@code trusted} (default), {@code placeholders}, {@code mustache}, or {@code builtins}. */
     public static final String POLICY = "handlebars.policy";
     /** Annotation processor option enabling verbose diagnostic notes when present. */
     public static final String DEBUG = "handlebars.debug";
@@ -441,10 +441,12 @@ public class HandlebarsProcessor extends AbstractProcessor {
         return switch (configured.trim()) {
             case "trusted" -> TemplatePolicy.trusted();
             case "placeholders" -> TemplatePolicy.placeholders();
+            case "mustache" -> TemplatePolicy.mustache();
             case "builtins" -> TemplatePolicy.builtinsOnly();
             default ->
                 throw new ConfigurationError(
-                        POLICY, "Policy must be one of trusted, placeholders, builtins; got: '" + configured + "'");
+                        POLICY,
+                        "Policy must be one of trusted, placeholders, mustache, builtins; got: '" + configured + "'");
         };
     }
 

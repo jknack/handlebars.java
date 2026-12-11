@@ -101,6 +101,20 @@ class TemplatePolicyTest {
     }
 
     @Test
+    void mustacheOnly() {
+        var policy = TemplatePolicy.mustache();
+        assertThat(render(policy, "{{#feature}}yes{{/feature}}{{^missing}}!{{/missing}}", Map.of("feature", true)))
+                .isEqualTo("yes!");
+        assertThat(render(policy, "{{{name}}} {{this.name}}", Map.of("name", "<Ada>")))
+                .isEqualTo("<Ada> &lt;Ada&gt;");
+        rejected(policy, "{{#if feature}}x{{/if}}", "Helper 'if'");
+        rejected(policy, "{{#each items}}x{{/each}}", "Helper 'each'");
+        rejected(policy, "{{if feature}}", "Helper 'if'");
+        rejected(policy, "{{#*inline \"p\"}}x{{/inline}}", "Inline partials");
+        assertThatCode(() -> runtime(policy).getInlineTemplate("{{>*dynamic}}")).doesNotThrowAnyException();
+    }
+
+    @Test
     void allowsListedHelpersAndSubexpressions() {
         var policy = TemplatePolicy.builder().allowHelpers("shout").build();
         assertThat(render(policy, "{{shout name}}", Map.of("name", "a"))).isEqualTo("A");

@@ -44,7 +44,10 @@ public class LintMojo extends AbstractMojo {
     @Parameter
     private List<String> knownHelpers;
 
-    /** Policy restricting allowed template constructs: {@code trusted}, {@code placeholders}, or {@code builtins}. */
+    /**
+     * Policy restricting allowed template constructs: {@code trusted}, {@code placeholders}, {@code mustache}, or
+     * {@code builtins}.
+     */
     @Parameter(defaultValue = "trusted")
     private String policy;
 
@@ -158,10 +161,11 @@ public class LintMojo extends AbstractMojo {
         return switch (policy.toLowerCase(Locale.ROOT)) {
             case "trusted" -> TemplatePolicy.trusted();
             case "placeholders" -> TemplatePolicy.placeholders();
+            case "mustache" -> TemplatePolicy.mustache();
             case "builtins" -> TemplatePolicy.builtinsOnly();
             default ->
                 throw new MojoExecutionException(
-                        "Unknown policy '" + policy + "'; use trusted, placeholders or builtins");
+                        "Unknown policy '" + policy + "'; use trusted, placeholders, mustache or builtins");
         };
     }
 }

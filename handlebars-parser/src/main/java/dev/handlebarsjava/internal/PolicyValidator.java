@@ -167,10 +167,13 @@ public final class PolicyValidator {
                 throw denied("Dynamic partials are not allowed", name, tag);
             }
             var expression = dynamicNames.get(name);
-            if (!policy.allowsHelper(expression.call().name())) {
-                throw denied("Helper '" + expression.call().name() + "' is not allowed", name, tag);
+            var call = expression.call();
+            if (!call.positionalArgs().isEmpty() || !call.hashArgs().isEmpty()) {
+                if (!policy.allowsHelper(call.name())) {
+                    throw denied("Helper '" + call.name() + "' is not allowed", name, tag);
+                }
+                arguments(call.positionalArgs(), call.hashArgs(), tag);
             }
-            arguments(expression.call().positionalArgs(), expression.call().hashArgs(), tag);
         } else if (!name.equals(PARTIAL_BLOCK) && !inlinePartials.contains(name) && !policy.allowsPartial(name)) {
             throw denied("Partial '" + name + "' is not allowed", name, tag);
         }

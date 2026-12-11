@@ -13,6 +13,7 @@ import dev.handlebarsjava.buffer.OutputBufferFactory;
 import dev.handlebarsjava.compiler.HandlebarsCompiler;
 import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
+import dev.handlebarsjava.parser.TemplatePolicy;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest.Engine;
 import java.io.IOException;
@@ -45,6 +46,7 @@ public final class HandlebarsAssertions {
                 mode == Engine.RUNTIME ? RuntimeHandlebars.builder() : Handlebars.builder();
         private final String template;
         private final @Nullable String templateName;
+        private TemplatePolicy policy = TemplatePolicy.trusted();
         private @Nullable Object input;
         private UnaryOperator<Renderer<Object>> renderSettings = r -> r;
         private @Nullable String fragment;
@@ -71,6 +73,25 @@ public final class HandlebarsAssertions {
         public TemplateAssert withInput(@Nullable Object input) {
             this.input = input;
             return this;
+        }
+
+        /**
+         * Applies a template policy to runtime parsing and build-time compilation.
+         *
+         * @param policy template policy
+         * @return this assertion builder
+         */
+        public TemplateAssert withPolicy(TemplatePolicy policy) {
+            this.policy = Objects.requireNonNull(policy, "Template policy");
+            return this;
+        }
+
+        private @Nullable String processorPolicy() {
+            if (policy.equals(TemplatePolicy.trusted())) return null;
+            if (policy.equals(TemplatePolicy.placeholders())) return "placeholders";
+            if (policy.equals(TemplatePolicy.mustache())) return "mustache";
+            if (policy.equals(TemplatePolicy.builtinsOnly())) return "builtins";
+            throw new IllegalStateException("Build-time assertions support only named TemplatePolicy presets");
         }
 
         /**
@@ -159,6 +180,7 @@ public final class HandlebarsAssertions {
             runtimeOptions.addAll(options);
             if (inspect) runtimeOptions.add(CompilerOption.GENERATE_AST);
             return runtime.withOptions(runtimeOptions)
+                    .withPolicy(policy)
                     .withRegistry(registry)
                     .withLoader(partials::get)
                     .build();
@@ -254,6 +276,7 @@ public final class HandlebarsAssertions {
                         helperSources,
                         compilationOptions,
                         delimiters == null ? null : delimiters[0] + " " + delimiters[1],
+                        processorPolicy(),
                         discoverHelpers,
                         "generated.TestInput",
                         "package generated; public final class TestInput {}");

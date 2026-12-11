@@ -72,7 +72,7 @@ class HandlebarsProcessorOptionsTest {
     @Test
     void acceptsEveryPolicyAndDebugOutput() throws Exception {
         var root = templates("hello {{name}}");
-        for (var policy : List.of("trusted", "placeholders", "builtins", " ", "")) {
+        for (var policy : List.of("trusted", "placeholders", "mustache", "builtins", " ", "")) {
             var options = Map.of(
                     HandlebarsProcessor.POLICY,
                     policy,

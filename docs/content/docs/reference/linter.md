@@ -98,7 +98,7 @@ Configure the `lint` goal of `handlebars-maven-plugin` to validate templates dur
 - **Lifecycle binding:** Binds to `process-resources` by default.
 - **`templateDirectories`:** Directories to scan (defaults to `src/main/resources/templates`).
 - **`templateExtensions`:** File extensions to lint (defaults to `.hbs` and `.hbs.html`; override with `<templateExtensions><extension>.mustache</extension></templateExtensions>`).
-- **`knownHelpers` & `policy`:** Configures allowed helper names and the `TemplatePolicy` preset (`trusted`, `placeholders`, or `builtins`).
+- **`knownHelpers` & `policy`:** Configures allowed helper names and the `TemplatePolicy` preset (`trusted`, `placeholders`, `mustache`, or `builtins`).
 - **`disabledRules` & `severities`:** Disables specific rules or overrides rule severities (`ERROR`, `WARNING`, `INFO`).
 - **`failOnWarning`:** Fails the build when warnings are reported (defaults to `false`).
 - **`startDelimiter` & `endDelimiter`:** Custom tag delimiters when templates do not use `{{` and `}}`.

@@ -24,17 +24,18 @@ var engine = RuntimeHandlebars.builder()
 
 ## Presets
 
-`TemplatePolicy` provides three built-in presets, each available both in Java and via the `-Ahandlebars.policy` annotation processor flag:
+`TemplatePolicy` provides four built-in presets, each available both in Java and via the `-Ahandlebars.policy` annotation processor flag:
 
 - **`TemplatePolicy.trusted()`** (default; processor value `trusted`): No restrictions. Every feature, helper, and partial is allowed.
 - **`TemplatePolicy.placeholders()`** (processor value `placeholders`): Allows only member placeholders (such as `{{user.name}}`) and comments. Disables all helpers, partials, and [features](#features).
+- **`TemplatePolicy.mustache()`** (processor value `mustache`): Allows Mustache-style sections and inverted sections (for example `{{#feature}}...{{/feature}}`), static and dynamic partials, unescaped output, delimiter changes, and context output. No helpers are allowed, so Handlebars helper syntax such as `{{#if feature}}...{{/if}}` and `{{#each items}}...{{/each}}` is rejected. Subexpressions, inline partials, decorators, and fragments remain disabled.
 - **`TemplatePolicy.builtinsOnly()`** (processor value `builtins`): Allows placeholders plus the built-in logic and control-flow helpers (`if`, `unless`, `with`, `each`, `lookup`, `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `and`, `or`, `not`) and the `SECTIONS`, `SUBEXPRESSIONS`, `FRAGMENTS`, `DELIMITER_CHANGES`, and `CONTEXT_OUTPUT` features. Disables all partials and custom helpers.
 
 To configure a preset during build-time compilation:
 
 ```xml
 <compilerArgs>
-  <arg>-Ahandlebars.policy=builtins</arg>
+  <arg>-Ahandlebars.policy=mustache</arg>
 </compilerArgs>
 ```
 
@@ -63,7 +64,7 @@ Enable individual language constructs on `TemplatePolicy.Builder` using `Feature
 - **No helper shadowing:** A disallowed helper never shadows a context property—`{{shout}}` evaluates as a lookup for the `shout` property rather than failing as a disallowed helper call.
 - **Model method isolation:** Public methods on context objects cannot be called using helper syntax unless `MODEL_METHODS` is explicitly enabled.
 - **Runtime checks for dynamic content:** Dynamic partial names are validated against the partial allowlist at render time, and strings returned by lambda helpers are parsed under the same `TemplatePolicy`.
-- **Automatic `KNOWN_HELPERS_ONLY` at build time:** Setting `-Ahandlebars.policy` to `placeholders` or `builtins` automatically enables `KNOWN_HELPERS_ONLY` in the annotation processor.
+- **Automatic `KNOWN_HELPERS_ONLY` at build time:** Setting `-Ahandlebars.policy` to `placeholders`, `mustache`, or `builtins` automatically enables `KNOWN_HELPERS_ONLY` in the annotation processor.
 
 {{< callout type="warning" >}}
 **Security boundary:** `TemplatePolicy` restricts template syntax, not JVM execution. Registered helpers and model objects remain trusted Java code, zero-argument property lookups (such as `{{user.delete}}`) still execute through your configured `PropertyLookup`, and policies do not enforce resource limits on loop iterations, recursion depth, or output size.

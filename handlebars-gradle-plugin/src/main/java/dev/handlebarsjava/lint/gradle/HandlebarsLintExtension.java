@@ -23,7 +23,7 @@ public interface HandlebarsLintExtension {
     ListProperty<String> getKnownHelpers();
 
     /**
-     * Template capability policy name: {@code trusted}, {@code placeholders}, or {@code builtins}.
+     * Template capability policy name: {@code trusted}, {@code placeholders}, {@code mustache}, or {@code builtins}.
      *
      * @return policy name property
      */

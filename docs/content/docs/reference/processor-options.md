@@ -15,7 +15,7 @@ Configure the `handlebars-processor` annotation processor by passing `-A<name>=<
 **Helpers & security**
 - `-Ahandlebars.knownHelpers` — Comma-separated helper provider classes, qualified Java methods, or runtime helper names (for example, `com.example.MyHelpers,com.example.OtherHelpers.uppercase,markdown`).
 - `-Ahandlebars.discoverHelpers` — Set to `false` to ignore `META-INF/handlebars/helpers` service descriptors.
-- `-Ahandlebars.policy` — Template policy preset: `trusted` (default), `placeholders`, or `builtins`. See [Template policy]({{< ref "/docs/guides/template-policy" >}}).
+- `-Ahandlebars.policy` — Template policy preset: `trusted` (default), `placeholders`, `mustache`, or `builtins`. See [Template policy]({{< ref "/docs/guides/template-policy" >}}).
 
 **Compilation & diagnostics**
 - `-Ahandlebars.compilerOptions` — Comma-separated `CompilerOption` names, such as `STRICT,IGNORE_STAND_ALONE`.
