@@ -129,6 +129,10 @@ var template = Templates.invoice();
 String source = template.toString();
 ```
 
+#### `KEEP_BLOCK_SOURCE`
+
+Retains the block source only: `toString()` on blocks returns the source, while the executable template still returns its name. Implied by `KEEP_SOURCE`.
+
 #### `KNOWN_HELPERS_ONLY` (`knownHelpersOnly`)
 
 Rejects calls to unknown helpers instead of falling back to `helperMissing`; `{{foo}}` is treated strictly as a property lookup. Any non-`trusted` template policy enables this automatically.

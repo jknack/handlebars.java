@@ -54,6 +54,12 @@ public enum CompilerOption {
     KEEP_SOURCE,
 
     /**
+     * <em>Handlebars.java</em>. Retains source for block {@code toString()} only; executable templates keep
+     * returning the template name. Implied by {@link #KEEP_SOURCE}.
+     */
+    KEEP_BLOCK_SOURCE,
+
+    /**
      * <em>Handlebars.js</em> ({@code strict}). Reports paths that don't resolve, with template name, tag,
      * line and column, instead of rendering them as empty. For generated templates with a declared model
      * type, a path that doesn't resolve on the model fails the build; {@code Object}, {@code Map},

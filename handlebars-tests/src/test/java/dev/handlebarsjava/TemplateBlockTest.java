@@ -86,6 +86,17 @@ class TemplateBlockTest {
     }
 
     @HandlebarsTest
+    void keepsBlockSourceOnly() {
+        expectTemplate("{{#inspect}}a{{! comment}}b{{/inspect}}")
+                .withOption(CompilerOption.KEEP_BLOCK_SOURCE)
+                .withHelper("inspect", options -> {
+                    assertThat(options.fn.toString()).isEqualTo("a{{! comment}}b");
+                    return options.fn();
+                })
+                .rendersTo("ab");
+    }
+
+    @HandlebarsTest
     void indentsMultilineStaticBlocksInPartials() {
         expectTemplate("  {{> partial}}")
                 .withPartial("partial", "{{#choose}}one\ntwo\n{{else}}empty{{/choose}}")

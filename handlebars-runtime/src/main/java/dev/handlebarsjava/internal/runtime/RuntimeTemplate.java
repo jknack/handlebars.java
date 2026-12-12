@@ -350,7 +350,9 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             return new Block(
                     blockCount++,
                     staticText == null ? program(body, visible) : null,
-                    options.contains(CompilerOption.KEEP_SOURCE) ? source : templateName,
+                    options.contains(CompilerOption.KEEP_SOURCE) || options.contains(CompilerOption.KEEP_BLOCK_SOURCE)
+                            ? source
+                            : templateName,
                     names.toArray(String[]::new),
                     staticText);
         }

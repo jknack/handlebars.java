@@ -1164,7 +1164,10 @@ public class JavaGenerator {
 
     private CodeBlock compileTemplateBlock(
             List<TemplateOpCode> body, String source, MethodSpec.Builder method, List<String> blockParams) {
-        var blockSource = options.contains(CompilerOption.KEEP_SOURCE) ? source : templateName;
+        var blockSource =
+                options.contains(CompilerOption.KEEP_SOURCE) || options.contains(CompilerOption.KEEP_BLOCK_SOURCE)
+                        ? source
+                        : templateName;
         var text = TemplateOpCode.WriteStatic.fromProgram(body);
         if (text != null) {
             var field = compileStaticChunk(text.content(), "TEXT_");
