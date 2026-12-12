@@ -7,10 +7,10 @@ package dev.handlebarsjava.benchmarks;
 
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.helper.NumberHelpers;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.Set;

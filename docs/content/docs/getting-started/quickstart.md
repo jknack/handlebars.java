@@ -45,7 +45,7 @@ Point `RuntimeHandlebars` at your `/templates` folder and render:
 
 ```java
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 import java.util.Map;
 
 var handlebars = RuntimeHandlebars.builder()

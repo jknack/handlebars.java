@@ -80,7 +80,7 @@ Static helper utilities available to custom helpers and generated templates:
 ```java
 import dev.handlebarsjava.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 
 RuntimeHandlebars handlebars = RuntimeHandlebars.builder()
         .withLoader(TemplateLoader.classpath("templates", ".hbs"))

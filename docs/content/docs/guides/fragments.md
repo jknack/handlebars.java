@@ -49,7 +49,7 @@ Use `Renderer#fragment(String)` to render a single named fragment to a `String`,
 {{< tab name="Runtime" >}}
 ```java
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 
 var handlebars = RuntimeHandlebars.builder()
         .withLoader(TemplateLoader.classpath("templates", ".hbs"))

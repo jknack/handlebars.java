@@ -9,6 +9,7 @@ import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.ModelTemplate;
 import dev.handlebarsjava.TemplateException;
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.TemplateRegistry;
 import dev.handlebarsjava.internal.runtime.RuntimeTemplate;
 import dev.handlebarsjava.lookup.PropertyLookup;

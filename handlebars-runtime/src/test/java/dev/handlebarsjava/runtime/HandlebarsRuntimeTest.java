@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import dev.handlebarsjava.*;
 import dev.handlebarsjava.TemplateException;
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.parser.TemplateOpCode;

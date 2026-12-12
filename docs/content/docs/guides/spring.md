@@ -154,7 +154,7 @@ Configure `Handlebars` and `HandlebarsViewResolver` as Spring beans:
 ```java
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.spring.HandlebarsViewResolver;
 import dev.handlebarsjava.spring.SpringHelperFactory;
 import dev.handlebarsjava.spring.SpringMessages;

@@ -9,7 +9,7 @@ import static java.util.Objects.requireNonNull;
 
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.Helper;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;

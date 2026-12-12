@@ -45,7 +45,7 @@ Create a `RhinoPrecompiler` pointing to the full `handlebars.js` compiler script
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.precompile.PrecompileHelpers;
 import dev.handlebarsjava.precompile.RhinoPrecompiler;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 
 var loader = TemplateLoader.classpath("templates", ".hbs");
 var precompiler = RhinoPrecompiler.fromResource(loader, "handlebars.js"); // or RhinoPrecompiler.fromPath(...)

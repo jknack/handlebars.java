@@ -33,7 +33,7 @@ Here is a quick look at setting up an engine and rendering templates:
 
 ```java
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 import java.util.Map;
 
 var handlebars = RuntimeHandlebars.builder()
@@ -147,7 +147,7 @@ Compiler options tweak how Handlebars parses and evaluates your templates. Enabl
 ```java
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 
 var handlebars = RuntimeHandlebars.builder()
     .withOptions(CompilerOption.STRICT, CompilerOption.KEEP_SOURCE)

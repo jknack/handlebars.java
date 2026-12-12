@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.ModelTemplate;
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.TemplateRegistry;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.parser.TemplatePolicy;

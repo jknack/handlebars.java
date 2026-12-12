@@ -8,8 +8,8 @@ package dev.handlebarsjava.precompile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 

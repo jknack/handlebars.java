@@ -85,7 +85,7 @@ String output = template.apply(user);
 ```java
 import dev.handlebarsjava.helper.StringHelpers;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.runtime.TemplateLoader;
+import dev.handlebarsjava.TemplateLoader;
 
 RuntimeHandlebars handlebars = RuntimeHandlebars.builder()
         .withLoader(TemplateLoader.classpath("templates", ".hbs"))
@@ -99,7 +99,7 @@ String output = handlebars.render("greeting.hbs", user);
 
 {{< /tabs >}}
 
-- **`TemplateLoader` factories:** `ClassPathTemplateLoader`, `FileTemplateLoader`, `URLTemplateLoader`, and `CompositeTemplateLoader` are replaced by static factories on `dev.handlebarsjava.runtime.TemplateLoader` (`TemplateLoader.classpath(...)`, `TemplateLoader.directory(...)`, `TemplateLoader.composite(...)`).
+- **`TemplateLoader` factories:** `ClassPathTemplateLoader`, `FileTemplateLoader`, `URLTemplateLoader`, and `CompositeTemplateLoader` are replaced by static factories on `dev.handlebarsjava.TemplateLoader` (`TemplateLoader.classpath(...)`, `TemplateLoader.directory(...)`, `TemplateLoader.composite(...)`).
 - **Model wrapping (`Context`):** `Context.newBuilder(...)` is removed. Pass domain objects, records, or `Map`s directly to `render(name, model)`, and pass `@data` variables via `Builder#withData(...)` or `Renderer#data(...)`.
 - **Exceptions:** `HandlebarsException` is renamed to `dev.handlebarsjava.TemplateException`.
 
