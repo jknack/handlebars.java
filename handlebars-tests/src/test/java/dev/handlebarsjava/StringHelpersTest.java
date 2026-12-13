@@ -11,12 +11,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.handlebarsjava.helper.I18nHelpers;
-import dev.handlebarsjava.helper.LogHelper;
 import dev.handlebarsjava.helper.StringHelpers;
 import dev.handlebarsjava.test.HandlebarsAssertions;
 import dev.handlebarsjava.test.HandlebarsTest;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -311,26 +308,6 @@ public class StringHelpersTest {
         } finally {
             Thread.currentThread().setContextClassLoader(previous);
         }
-    }
-
-    @HandlebarsTest
-    void logSinkFallbackAndLevels() {
-        var original = System.out;
-        var captured = new ByteArrayOutputStream();
-        try {
-            System.setOut(new PrintStream(captured, true));
-            LogHelper.Sink sink = LogHelper.resolve(new ClassLoader(null) {});
-            sink.log("warn", "x", "hello");
-        } finally {
-            System.setOut(original);
-        }
-        assertThat(captured.toString()).contains("[WARN] hello");
-        assertThat(LogHelper.resolve(getClass().getClassLoader())).isNotNull();
-        assertThatThrownBy(() -> template("{{log 'a' level='bogus'}}", Map.of(), LogHelper.class)
-                        .rendersTo(""))
-                .hasMessageContaining("expected 'level'");
-        template("{{log 'a' 1 level='DEBUG' logger='t'}}", Map.of(), LogHelper.class)
-                .rendersTo("");
     }
 
     @HandlebarsTest

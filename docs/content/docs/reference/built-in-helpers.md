@@ -122,7 +122,7 @@ import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.helper.StringHelpers;
 
 var handlebars = Handlebars.builder()
-    .withHelpers("", StringHelpers.class) // or "$str." to namespace as {{$str.upper x}}
+    .withHelpers(StringHelpers.class) // or "$str." to namespace as {{$str.upper x}}
     .build();
 ```
 
@@ -303,7 +303,7 @@ All helpers in `NumberHelpers` work **both** as inline subexpressions returning 
 {{/positive}}
 ```
 
-## Logging helper (`LogHelper`)
+## LogHelper
 
 `dev.handlebarsjava.helper.LogHelper` is an optional helper provider that must be registered explicitly:
 
@@ -312,7 +312,7 @@ import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.helper.LogHelper;
 
 var handlebars = Handlebars.builder()
-        .withHelpers(LogHelper.class)
+        .withHelper("log", new LogHelper())
         .build();
 ```
 
@@ -327,6 +327,34 @@ var handlebars = Handlebars.builder()
 - **`level`:** `"trace"`, `"debug"`, `"info"` (default), `"warn"`, or `"error"` (case-insensitive).
 - **`logger`:** Logger category name (defaults to `"handlebars"`).
 - **SLF4J detection:** `LogHelper` has no hard dependency on SLF4J. If `org.slf4j.LoggerFactory` is available on the classloader, messages are dispatched to SLF4J; otherwise, they are printed to `System.out` as `[LEVEL] message`.
+
+### Custom sink
+
+Register `new LogHelper(sink)` with `withHelper` to bypass SLF4J detection and reflective dispatch entirely.
+`LogHelper.Sink` receives `(logger, level, message)`, with the normalized level and joined message;
+formatting and validation remain the same.
+
+The `create(BiConsumer<String, String>)` overload receives only `(level, message)` and ignores the
+`logger` hash parameter, letting the destination choose its own logger.
+For example, bridge directly to SLF4J (with Logback or another binding):
+
+```java
+import java.util.Locale;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+
+var handlebars = Handlebars.builder()
+        .withHelper("log", new LogHelper((level, message) -> {
+            var log = LoggerFactory.getLogger("templates");
+            log.atLevel(Level.valueOf(level.toUpperCase(Locale.ROOT)))
+                    .log(message);
+        }))
+        .build();
+```
+
+Each helper retains its own sink, so separate engines can use different destinations.
+The default sink is resolved lazily only when the default helper logs a message;
+`withHelper("log", new LogHelper())` continues to work unchanged.
 
 ## See also
 
