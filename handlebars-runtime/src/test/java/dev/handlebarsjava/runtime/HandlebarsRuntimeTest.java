@@ -43,7 +43,7 @@ class HandlebarsRuntimeTest {
                         .withOptions(Set.of(CompilerOption.KEEP_SOURCE))
                         .build()
                         .getInlineTemplate("memory.hbs", source)
-                        .toString())
+                        .getSource())
                 .isEqualTo(source);
     }
 

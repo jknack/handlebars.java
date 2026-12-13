@@ -122,11 +122,11 @@ Disables standalone line trimming so whitespace and line breaks around standalon
 
 #### `KEEP_SOURCE`
 
-Retains the original template text (excluding the `@model` directive) so `toString()` on templates and blocks returns the source instead of the template name.
+Retains the original template text (excluding the `@model` directive) so `getSource()` on templates returns it (otherwise `null`) and `toString()` on blocks returns the source. `toString()` on templates always returns the template name.
 
 ```java
 var template = Templates.invoice();
-String source = template.toString();
+String source = template.getSource();
 ```
 
 #### `KEEP_BLOCK_SOURCE`

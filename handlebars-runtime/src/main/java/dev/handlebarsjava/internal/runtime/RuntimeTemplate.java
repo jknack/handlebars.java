@@ -176,7 +176,17 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
 
     @Override
     public String toString() {
-        return options.contains(CompilerOption.KEEP_SOURCE) ? source : templateName;
+        return templateName;
+    }
+
+    @Override
+    public String getName() {
+        return templateName;
+    }
+
+    @Override
+    public @Nullable String getSource() {
+        return source;
     }
 
     /** Source structure retained with this executable only when GENERATE_AST is enabled. */

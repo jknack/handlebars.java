@@ -64,6 +64,7 @@ public class JavaGenerator {
     private final Map<String, CompilerHelper> knownHelpers = new HashMap<>();
     private final Map<String, List<CompilerHelper>> overloadHelpers = new HashMap<>();
     private final Set<String> runtimeHelperNames;
+    private final Set<String> instanceProviders = new java.util.TreeSet<>();
     private final Map<String, Map<String, CompilerHelper>> modelHelperCache = new HashMap<>();
 
     private final Deque<Set<String>> activeBlockParams = new ArrayDeque<>();
@@ -135,6 +136,15 @@ public class JavaGenerator {
         }
         var rootValue = declaredType.optionalValue();
         typeStack.push(rootValue == null ? declaredType : rootValue);
+    }
+
+    /**
+     * Returns the instance helper providers invoked by the generated code; valid after {@code generate}.
+     *
+     * @return qualified provider type names
+     */
+    public Set<String> instanceProviders() {
+        return instanceProviders;
     }
 
     public JavaFile generate(List<TemplateOpCode> opCodes) {
@@ -237,15 +247,14 @@ public class JavaGenerator {
         }
 
         if (options.contains(CompilerOption.KEEP_SOURCE)) {
-            generateToString(templateClass, errorReporter.getTemplateSource());
-        } else {
-            templateClass.addMethod(MethodSpec.methodBuilder("toString")
-                    .addAnnotation(Override.class)
-                    .addModifiers(Modifier.PUBLIC)
-                    .returns(String.class)
-                    .addStatement("return $S", templateName)
-                    .build());
+            generateSource(templateClass, errorReporter.getTemplateSource());
         }
+        templateClass.addMethod(MethodSpec.methodBuilder("toString")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(String.class)
+                .addStatement("return $S", templateName)
+                .build());
 
         return templateClass.build();
     }
@@ -483,6 +492,7 @@ public class JavaGenerator {
             } else if (knownHelper.isStatic()) {
                 receiver = CodeBlock.of("$T", knownHelper.sourceType().typeName());
             } else {
+                instanceProviders.add(knownHelper.sourceType().typeName().toString());
                 receiver = CodeBlock.of(
                         "engine.getHelperInstance($T.class)",
                         knownHelper.sourceType().typeName());
@@ -2038,13 +2048,13 @@ public class JavaGenerator {
                         accessor.name(), accessor.method(), accessor.owner(), accessor.type(), accessor.nullable());
     }
 
-    private void generateToString(TypeSpec.Builder templateClass, String source) {
+    private void generateSource(TypeSpec.Builder templateClass, String source) {
         templateClass.addField(FieldSpec.builder(String.class, "TEMPLATE_SOURCE")
                 .addModifiers(Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
                 .initializer("$L", escapeJavaString(source))
                 .build());
 
-        templateClass.addMethod(MethodSpec.methodBuilder("toString")
+        templateClass.addMethod(MethodSpec.methodBuilder("getSource")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
                 .returns(String.class)

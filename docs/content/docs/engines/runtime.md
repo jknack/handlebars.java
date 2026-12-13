@@ -161,7 +161,7 @@ Most options match their counterparts in Handlebars.js:
 - **`EXPLICIT_PARTIAL_CONTEXT`**: Restricts partials so they only see data explicitly passed to them (like `{{> card user}}`). By default, `{{> card}}` inherits the caller's context.
 - **`GENERATE_AST`**: Retains the parsed AST on each template so tooling can inspect it (for example, to extract variable names). Leave this off unless you need it, as it uses extra memory.
 - **`IGNORE_STAND_ALONE`**: Preserves blank spaces and line breaks around standalone block tags (`{{#if}}`, `{{> partial}}`) instead of trimming the entire line.
-- **`KEEP_SOURCE`**: Retains the original template text so `toString()` prints the template source rather than just its name—helpful when debugging.
+- **`KEEP_SOURCE`**: Retains the original template text so `getSource()` returns it (otherwise `null`); `toString()` and `getName()` always return the template name.
 - **`KNOWN_HELPERS_ONLY`**: At render time, throws on calls with arguments to helpers that aren't built-in or registered on the engine, and treats a bare `{{foo}}` as a plain property lookup, skipping `helperMissing`.
 - **`PREVENT_INDENT`**: Stops Handlebars from auto-indenting multi-line partials to match the indentation level where they were called.
 - **`STRICT`**: At render time, throws `'name' not defined` (with template name, tag, line, and column) when a path, block parameter, or `@data` variable can't be resolved, instead of rendering an empty string, and skips the `helperMissing` fallback.

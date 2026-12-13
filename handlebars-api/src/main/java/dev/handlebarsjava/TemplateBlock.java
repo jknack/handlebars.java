@@ -50,7 +50,7 @@ public class TemplateBlock {
         this(null, null, null, null);
     }
 
-    private TemplateBlock(RenderSession engine, String source, ExecutableBlock chunk, String[] blockParams) {
+    private TemplateBlock(RenderSession engine, String source, ExecutableBlock chunk, String @Nullable [] blockParams) {
         this.engine = engine;
         this.renderContext = (RenderContext) engine;
         this.source = source;
@@ -128,7 +128,7 @@ public class TemplateBlock {
 
     private void pushFrame(Object context, BlockScope scope) {
         renderContext.pushFrame(context);
-        if (blockParams != null) {
+        if (blockParams.length > 0) {
             var blockParamValues = scope.blockParams();
             var len = Math.min(blockParams.length, blockParamValues.length);
             for (int i = 0; i < len; i++) {
@@ -186,7 +186,8 @@ public class TemplateBlock {
      * @param blockParams declared block parameter names, or {@code null} for none
      * @return the created static template block
      */
-    public static TemplateBlock staticText(RenderSession ctx, String source, StaticText text, String[] blockParams) {
+    public static TemplateBlock staticText(
+            RenderSession ctx, String source, StaticText text, String @Nullable [] blockParams) {
         return new StaticTextBlock(ctx, source, text, blockParams);
     }
 
@@ -194,14 +195,14 @@ public class TemplateBlock {
         private final RenderContext output;
         private final StaticText text;
 
-        private StaticTextBlock(RenderSession ctx, String source, StaticText text, String[] blockParams) {
+        private StaticTextBlock(RenderSession ctx, String source, StaticText text, String @Nullable [] blockParams) {
             super(ctx, source, null, blockParams);
-            output = (RenderContext) Objects.requireNonNull(ctx, "ctx");
-            this.text = Objects.requireNonNull(text, "text");
+            output = (RenderContext) ctx;
+            this.text = text;
         }
 
         @Override
-        public void accept(Object context, BlockScope scope) {
+        public void accept(@Nullable Object context, BlockScope scope) {
             output.writeStatic(text, output.getIndent(), true);
         }
 
@@ -219,13 +220,13 @@ public class TemplateBlock {
         private ByteStaticTextBlock(
                 RenderSession ctx, String source, byte[] text, int[] lineEnds, String[] blockParams) {
             super(ctx, source, null, blockParams);
-            output = (RenderContext) Objects.requireNonNull(ctx, "ctx");
-            this.text = Objects.requireNonNull(text, "text");
-            this.lineEnds = Objects.requireNonNull(lineEnds, "lineEnds");
+            output = (RenderContext) ctx;
+            this.text = text;
+            this.lineEnds = lineEnds;
         }
 
         @Override
-        public void accept(Object context, BlockScope scope) {
+        public void accept(@Nullable Object context, BlockScope scope) {
             var indent = output.getIndent();
             output.writeStatic(text, lineEnds, indent == null ? null : indent.bytes(), true);
         }

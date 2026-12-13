@@ -135,7 +135,7 @@ public final class HandlebarsAssertions {
          */
         public TemplateAssert hasSource(String expected) {
             withOption(CompilerOption.KEEP_SOURCE);
-            var actual = prepareTemplate().template().toString();
+            var actual = prepareTemplate().template().getSource();
             if (!expected.equals(actual)) {
                 throw cleanStackTrace(new AssertionFailedError(failureMessage(expected, actual), expected, actual));
             }
@@ -613,7 +613,67 @@ public final class HandlebarsAssertions {
          * @return this assertion builder
          */
         public TemplateAssert withHelpers(Class<?> helperSource) {
-            helperSources.add(helperSource);
+            helperSources.add(Objects.requireNonNull(helperSource, "Helper source"));
+            return this;
+        }
+
+        /**
+         * Registers a {@link Helper.Provider} class or static helper holder for both runtime and build-time tests.
+         *
+         * @param helperSource helper provider class
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelper(Class<?> helperSource) {
+            return withHelpers(helperSource);
+        }
+
+        /**
+         * Registers helpers from a provider instance, enum constant, or {@link Class} provider.
+         *
+         * @param helperSource helper provider instance, enum constant, or {@link Class}
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelper(Object helperSource) {
+            if (helperSource instanceof Class<?> type) {
+                return withHelpers(type);
+            }
+            handlebars.withHelper(helperSource);
+            return this;
+        }
+
+        /**
+         * Registers public helper methods from a provider class under the given name prefix.
+         *
+         * @param prefix prefix prepended to each helper name
+         * @param helperSource helper provider class
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelpers(String prefix, Class<?> helperSource) {
+            handlebars.withHelpers(prefix, helperSource);
+            return this;
+        }
+
+        /**
+         * Registers public helper methods from a provider instance, enum constant, or {@link Class} under the given
+         * name prefix.
+         *
+         * @param prefix prefix prepended to each helper name
+         * @param helperSource helper provider instance, enum constant, or {@link Class}
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelpers(String prefix, Object helperSource) {
+            handlebars.withHelpers(prefix, helperSource);
+            return this;
+        }
+
+        /**
+         * Creates provider instances for instance helper methods.
+         *
+         * @param helperFactory the factory used to instantiate helper providers
+         * @return this assertion builder
+         */
+        public TemplateAssert withHelperFactory(HelperFactory helperFactory) {
+            handlebars.withHelperFactory(helperFactory);
             return this;
         }
 

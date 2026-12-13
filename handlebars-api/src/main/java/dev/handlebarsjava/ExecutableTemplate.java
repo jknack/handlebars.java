@@ -33,4 +33,22 @@ public interface ExecutableTemplate<T> {
     default void renderFragment(String fragment, RenderSession engine, @Nullable Object context) {
         throw TemplateException.fragmentNotFound(null, fragment);
     }
+
+    /**
+     * The template name. This is also the value returned by {@code toString()}.
+     *
+     * @return The template name.
+     */
+    default String getName() {
+        return toString();
+    }
+
+    /**
+     * The original template source.
+     *
+     * @return The template source, or {@code null} when the source was not retained (see {@code KEEP_SOURCE}).
+     */
+    default @Nullable String getSource() {
+        return null;
+    }
 }
