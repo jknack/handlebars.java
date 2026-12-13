@@ -11,9 +11,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
-class PrecompileHelpersTest {
+class PrecompileHelperTest {
     private static final Map<String, String> SOURCES = Map.ofEntries(
             Map.entry("greeting", "Hello {{name}}!"),
             Map.entry("it's\\a\n</script>", "x"),
@@ -38,7 +39,7 @@ class PrecompileHelpersTest {
         var loader = (TemplateLoader) SOURCES::get;
         var engine = RuntimeHandlebars.builder()
                 .withLoader(loader)
-                .withHelpers(new PrecompileHelpers(loader, RhinoPrecompilerTest.precompiler()))
+                .withHelpers(new PrecompileHelper(loader, RhinoPrecompilerTest.precompiler()))
                 .build();
         return engine.render(engine.getInlineTemplate(template), context);
     }
@@ -99,6 +100,33 @@ class PrecompileHelpersTest {
     }
 
     @Test
+    void passesAdditionalHandlebarsJsCompileOptions() {
+        var seenOptions = new AtomicReference<Map<String, Object>>();
+        var precompiler = new JsPrecompiler() {
+            @Override
+            public String precompile(String template, Map<String, Object> options) {
+                seenOptions.set(options);
+                return "{}";
+            }
+        };
+        var loader = (TemplateLoader) SOURCES::get;
+        var helpers = new PrecompileHelper(loader, precompiler);
+        var engine = RuntimeHandlebars.builder().withHelpers(helpers).build();
+
+        engine.render(
+                engine.getInlineTemplate(
+                        "{{precompile \"greeting\" wrapper=\"none\" data=false explicitPartialContext=true"
+                                + " ignoreStandalone=true preventIndent=true}}"),
+                Map.of());
+
+        assertThat(seenOptions.get())
+                .containsEntry("data", false)
+                .containsEntry("explicitPartialContext", true)
+                .containsEntry("ignoreStandalone", true)
+                .containsEntry("preventIndent", true);
+    }
+
+    @Test
     void outputIsNotHtmlEscapedButCannotBreakOutOfScripts() throws Exception {
         var js = render("{{precompile \"unsafe\"}}");
 
@@ -127,9 +155,9 @@ class PrecompileHelpersTest {
 
     @Test
     void requiresCollaborators() {
-        assertThatThrownBy(() -> new PrecompileHelpers(null, RhinoPrecompilerTest.precompiler()))
+        assertThatThrownBy(() -> new PrecompileHelper(null, RhinoPrecompilerTest.precompiler()))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new PrecompileHelpers(SOURCES::get, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new PrecompileHelper(SOURCES::get, null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -149,7 +177,7 @@ class PrecompileHelpersTest {
         TemplateLoader failing = name -> {
             throw new java.io.IOException("boom");
         };
-        var helpers = new PrecompileHelpers(failing, RhinoPrecompilerTest.precompiler());
+        var helpers = new PrecompileHelper(failing, RhinoPrecompilerTest.precompiler());
 
         assertThatThrownBy(() -> helpers.precompile("x", null, null, null, null, null, null, null))
                 .isInstanceOf(java.io.UncheckedIOException.class);

@@ -3,7 +3,7 @@ title: Built-in helpers
 weight: 2
 ---
 
-Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`), collections and maps (`CollectionHelpers`), numeric predicates (`NumberHelpers`), and logging (`LogHelpers`).
+Handlebars.java registers core control-flow, iteration, and conditional helpers automatically on every engine, and ships optional helper providers for string, date, and number formatting (`StringHelpers`), collections and maps (`CollectionHelpers`), numeric predicates (`NumberHelpers`), and logging (`LogHelper`).
 
 ## Core helpers
 
@@ -303,16 +303,16 @@ All helpers in `NumberHelpers` work **both** as inline subexpressions returning 
 {{/positive}}
 ```
 
-## Logging helper (`LogHelpers`)
+## Logging helper (`LogHelper`)
 
-`dev.handlebarsjava.helper.LogHelpers` is an optional helper provider that must be registered explicitly:
+`dev.handlebarsjava.helper.LogHelper` is an optional helper provider that must be registered explicitly:
 
 ```java
 import dev.handlebarsjava.Handlebars;
-import dev.handlebarsjava.helper.LogHelpers;
+import dev.handlebarsjava.helper.LogHelper;
 
 var handlebars = Handlebars.builder()
-        .withHelpers(LogHelpers.class)
+        .withHelpers(LogHelper.class)
         .build();
 ```
 
@@ -326,7 +326,7 @@ var handlebars = Handlebars.builder()
 - **Output:** Joins all positional arguments with a single space and renders nothing (`""`) into the template output.
 - **`level`:** `"trace"`, `"debug"`, `"info"` (default), `"warn"`, or `"error"` (case-insensitive).
 - **`logger`:** Logger category name (defaults to `"handlebars"`).
-- **SLF4J detection:** `LogHelpers` has no hard dependency on SLF4J. If `org.slf4j.LoggerFactory` is available on the classloader, messages are dispatched to SLF4J; otherwise, they are printed to `System.out` as `[LEVEL] message`.
+- **SLF4J detection:** `LogHelper` has no hard dependency on SLF4J. If `org.slf4j.LoggerFactory` is available on the classloader, messages are dispatched to SLF4J; otherwise, they are printed to `System.out` as `[LEVEL] message`.
 
 ## See also
 

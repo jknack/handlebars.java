@@ -9,14 +9,14 @@ import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.handlebarsjava.helper.LogHelpers;
+import dev.handlebarsjava.helper.LogHelper;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import org.junit.jupiter.api.Test;
 
 /** slf4j-simple (a real SLF4J binding writing to System.err) is on the test class path. */
-public class LogHelpersTest {
+public class LogHelperTest {
 
     private static String capture(boolean err, Runnable action) {
         var original = err ? System.err : System.out;
@@ -34,7 +34,7 @@ public class LogHelpersTest {
     }
 
     private static void render(String template, Object input, String expected) {
-        expectTemplate(template).withHelpers(LogHelpers.class).withInput(input).rendersTo(expected);
+        expectTemplate(template).withHelpers(LogHelper.class).withInput(input).rendersTo(expected);
     }
 
     @HandlebarsTest
@@ -63,14 +63,14 @@ public class LogHelpersTest {
 
     @Test
     void fallsBackToSystemOutWithoutSlf4j() {
-        var sink = LogHelpers.resolve(ClassLoader.getPlatformClassLoader());
+        var sink = LogHelper.resolve(ClassLoader.getPlatformClassLoader());
         var out = capture(false, () -> sink.log("warn", "app", "hello"));
         assertThat(out).isEqualTo("[WARN] hello\n");
     }
 
     @Test
     void resolvesSlf4jFromTheClassPath() {
-        var sink = LogHelpers.resolve(getClass().getClassLoader());
+        var sink = LogHelper.resolve(getClass().getClassLoader());
         var out = capture(true, () -> sink.log("error", "app", "boom"));
         assertThat(out).contains("ERROR app - boom\n");
     }

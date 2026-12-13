@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.handlebarsjava.helper.I18nHelpers;
-import dev.handlebarsjava.helper.LogHelpers;
+import dev.handlebarsjava.helper.LogHelper;
 import dev.handlebarsjava.helper.StringHelpers;
 import dev.handlebarsjava.test.HandlebarsAssertions;
 import dev.handlebarsjava.test.HandlebarsTest;
@@ -319,17 +319,17 @@ public class StringHelpersTest {
         var captured = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(captured, true));
-            LogHelpers.Sink sink = LogHelpers.resolve(new ClassLoader(null) {});
+            LogHelper.Sink sink = LogHelper.resolve(new ClassLoader(null) {});
             sink.log("warn", "x", "hello");
         } finally {
             System.setOut(original);
         }
         assertThat(captured.toString()).contains("[WARN] hello");
-        assertThat(LogHelpers.resolve(getClass().getClassLoader())).isNotNull();
-        assertThatThrownBy(() -> template("{{log 'a' level='bogus'}}", Map.of(), LogHelpers.class)
+        assertThat(LogHelper.resolve(getClass().getClassLoader())).isNotNull();
+        assertThatThrownBy(() -> template("{{log 'a' level='bogus'}}", Map.of(), LogHelper.class)
                         .rendersTo(""))
                 .hasMessageContaining("expected 'level'");
-        template("{{log 'a' 1 level='DEBUG' logger='t'}}", Map.of(), LogHelpers.class)
+        template("{{log 'a' 1 level='DEBUG' logger='t'}}", Map.of(), LogHelper.class)
                 .rendersTo("");
     }
 

@@ -7,30 +7,30 @@ package dev.handlebarsjava;
 
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 
-import dev.handlebarsjava.helper.EmbeddedHelpers;
+import dev.handlebarsjava.helper.EmbeddedHelper;
 import dev.handlebarsjava.test.HandlebarsTest;
 
-class EmbeddedHelpersTest {
+class EmbeddedHelperTest {
 
     private static final TemplateLoader loader = name -> name.equals("user/profile.hbs") ? "Hello {{name}}" : null;
 
-    final EmbeddedHelpers embeddedHelpers = new EmbeddedHelpers(loader);
+    final EmbeddedHelper embeddedHelper = new EmbeddedHelper(loader);
 
     @HandlebarsTest
     void defaultId() {
         expectTemplate("{{embedded \"user/profile.hbs\"}}")
-                .withHelpers(embeddedHelpers)
+                .withHelpers(embeddedHelper)
                 .rendersTo("<script id=\"user-profile-hbs\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 
     @HandlebarsTest
     void customId() {
         expectTemplate("{{embedded \"user/profile.hbs\" \"x\"}}")
-                .withHelpers(embeddedHelpers)
+                .withHelpers(embeddedHelper)
                 .rendersTo("<script id=\"x\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
 
         expectTemplate("{{embedded \"user/profile.hbs\" \"x&b\"}}")
-                .withHelpers(embeddedHelpers)
+                .withHelpers(embeddedHelper)
                 .rendersTo("<script id=\"x&amp;b\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 }

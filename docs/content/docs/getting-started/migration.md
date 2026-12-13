@@ -215,7 +215,7 @@ public static void repeat(Object context, int times, Options options) {
 
 - **Registered automatically:** Core control-flow (`if`, `unless`, `with`, `each`, `lookup`, `blockHelperMissing`) and conditional helpers (`eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `and`, `or`, `not`) are registered automatically on every engine.
 - **`StringHelpers`:** `StringHelpers.register(handlebars)` is replaced by `builder.withHelpers(StringHelpers.class)` (see [Built-in helpers]({{< ref "/docs/reference/built-in-helpers" >}})).
-- **`LogHelpers`:** `{{log}}` is no longer registered by default; register `builder.withHelpers(LogHelpers.class)` explicitly. SLF4J is detected reflectively without a hard dependency.
+- **`LogHelper`:** `{{log}}` is no longer registered by default; register `builder.withHelpers(LogHelper.class)` explicitly. SLF4J is detected reflectively without a hard dependency.
 - **`i18n` & `i18nJs`:** `{{i18n}}` requires configuring a `MessageSource` via `builder.withMessages(...)` (see [Internationalization (i18n)]({{< ref "/docs/guides/i18n" >}})). `{{i18nJs}}` is removed.
 
 ## Caching (`TemplateCache`)
@@ -239,7 +239,7 @@ public interface TemplateCache {
 
 ## Browser precompilation and build plugins
 
-- **Browser precompilation (`handlebars-precompile`):** `PrecompileHelper` is now `PrecompileHelpers` in the optional `handlebars-precompile` module. Register it with an explicit `TemplateLoader` and a `JsPrecompiler`; applications must also provide Rhino and the full `handlebars.js` compiler script (see [Precompiling for the browser]({{< ref "/docs/guides/precompile" >}})).
+- **Browser precompilation (`handlebars-precompile`):** `PrecompileHelper` in the optional `handlebars-precompile` module registers the `{{precompile}}` helper. Register it with an explicit `TemplateLoader` and a `JsPrecompiler`; applications must also provide Rhino and the full `handlebars.js` compiler script (see [Precompiling for the browser]({{< ref "/docs/guides/precompile" >}})).
 - **Maven plugin goals:** The 4.x `precompile` and `i18nJs` Maven goals are removed. `handlebars-maven-plugin` now provides the `lint` goal for static template analysis (see [Template linter]({{< ref "/docs/reference/linter" >}})), while Java template compilation runs through `handlebars-processor`.
 
 ## See also

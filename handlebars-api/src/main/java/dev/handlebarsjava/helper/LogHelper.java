@@ -23,11 +23,11 @@ import org.jspecify.annotations.Nullable;
  * they are printed to {@code System.out} as {@code [LEVEL] message}. The helper renders nothing.
  */
 @Helper.Provider
-public final class LogHelpers {
+public final class LogHelper {
     private static final String DEFAULT_LOGGER = "handlebars";
-    private static final Sink SINK = resolve(LogHelpers.class.getClassLoader());
+    private static final Sink SINK = resolve(LogHelper.class.getClassLoader());
 
-    private LogHelpers() {}
+    private LogHelper() {}
 
     /** Destination of log messages. */
     @FunctionalInterface

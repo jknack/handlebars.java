@@ -24,10 +24,10 @@ import org.jspecify.annotations.Nullable;
  * HTML-escaped.
  *
  * <pre>{@code
- * Handlebars.builder().withHelpers(new EmbeddedHelpers(loader));
+ * Handlebars.builder().withHelpers(new EmbeddedHelper(loader));
  * }</pre>
  */
-public class EmbeddedHelpers {
+public class EmbeddedHelper {
 
     private final TemplateLoader loader;
 
@@ -36,7 +36,7 @@ public class EmbeddedHelpers {
      *
      * @param loader template loader used to resolve template sources by name
      */
-    public EmbeddedHelpers(TemplateLoader loader) {
+    public EmbeddedHelper(TemplateLoader loader) {
         this.loader = requireNonNull(loader, "The template loader is required.");
     }
 

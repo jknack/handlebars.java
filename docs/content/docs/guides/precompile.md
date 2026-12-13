@@ -39,11 +39,11 @@ dependencies {
 
 ## Setup and usage
 
-Create a `RhinoPrecompiler` pointing to the full `handlebars.js` compiler script, then register `PrecompileHelpers` with the `TemplateLoader` that resolves your templates:
+Create a `RhinoPrecompiler` pointing to the full `handlebars.js` compiler script, then register `PrecompileHelper` with the `TemplateLoader` that resolves your templates:
 
 ```java
 import dev.handlebarsjava.Handlebars;
-import dev.handlebarsjava.precompile.PrecompileHelpers;
+import dev.handlebarsjava.precompile.PrecompileHelper;
 import dev.handlebarsjava.precompile.RhinoPrecompiler;
 import dev.handlebarsjava.TemplateLoader;
 
@@ -51,7 +51,7 @@ var loader = TemplateLoader.classpath("templates", ".hbs");
 var precompiler = RhinoPrecompiler.fromResource(loader, "handlebars.js"); // or RhinoPrecompiler.fromPath(...)
 
 var handlebars = Handlebars.builder()
-    .withHelpers(new PrecompileHelpers(loader, precompiler))
+    .withHelpers(new PrecompileHelper(loader, precompiler))
     .build();
 ```
 
@@ -78,6 +78,10 @@ Pass Handlebars.js compiler flags as hash arguments to `{{precompile}}`:
 | `compat` | `boolean` | Enables recursive field lookup compatibility with Mustache |
 | `knownHelpersOnly` | `boolean` | Optimizes output assuming only declared known helpers are used |
 | `includePartials` | `boolean` | Recursively precompiles statically named partials and registers them in `Handlebars.partials`; requires the default wrapper |
+| `data` | `boolean` | Enables or disables data variables such as `@index` |
+| `explicitPartialContext` | `boolean` | Makes partials without an explicit context use an empty context |
+| `ignoreStandalone` | `boolean` | Disables standalone-line whitespace handling |
+| `preventIndent` | `boolean` | Disables indentation of standalone partials |
 
 ```handlebars
 <script>
