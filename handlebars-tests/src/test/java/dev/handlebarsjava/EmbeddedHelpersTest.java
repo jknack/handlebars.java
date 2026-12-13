@@ -5,32 +5,32 @@
  */
 package dev.handlebarsjava;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 
 import dev.handlebarsjava.helper.EmbeddedHelpers;
-import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import org.junit.jupiter.api.Test;
+import dev.handlebarsjava.test.HandlebarsTest;
 
 class EmbeddedHelpersTest {
 
-    private static String render(String template) {
-        var loader = (TemplateLoader) name -> name.equals("user/profile.hbs") ? "Hello {{name}}" : null;
-        var hbs = RuntimeHandlebars.builder()
-                .withLoader(loader)
-                .withHelper(new EmbeddedHelpers(loader))
-                .build();
-        return hbs.render(hbs.getInlineTemplate(template), java.util.Map.of());
-    }
+    private static final TemplateLoader loader = name -> name.equals("user/profile.hbs") ? "Hello {{name}}" : null;
 
-    @Test
+    final EmbeddedHelpers embeddedHelpers = new EmbeddedHelpers(loader);
+
+    @HandlebarsTest
     void defaultId() {
-        assertThat(render("{{embedded \"user/profile.hbs\"}}"))
-                .isEqualTo("<script id=\"user-profile-hbs\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
+        expectTemplate("{{embedded \"user/profile.hbs\"}}")
+                .withHelper(embeddedHelpers)
+                .rendersTo("<script id=\"user-profile-hbs\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 
-    @Test
+    @HandlebarsTest
     void customId() {
-        assertThat(render("{{embedded \"user/profile.hbs\" \"x\"}}"))
-                .isEqualTo("<script id=\"x\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
+        expectTemplate("{{embedded \"user/profile.hbs\" \"x\"}}")
+                .withHelper(embeddedHelpers)
+                .rendersTo("<script id=\"x\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
+
+        expectTemplate("{{embedded \"user/profile.hbs\" \"x&b\"}}")
+                .withHelper(embeddedHelpers)
+                .rendersTo("<script id=\"x&amp;b\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 }

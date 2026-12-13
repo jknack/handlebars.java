@@ -189,8 +189,14 @@ public class HandlebarsCompiler {
     }
 
     private String compile(ClassName className, ParsedTemplate parseResult) {
+        var generator = generator(className, parseResult);
+        var javaFile = generator.generate(className.packageName(), parseResult.instructions());
+        return javaFile.toString();
+    }
+
+    private JavaGenerator generator(ClassName className, ParsedTemplate parseResult) {
         var declaredType = modelType(parseResult);
-        var generator = new JavaGenerator(
+        return new JavaGenerator(
                 parseResult.errorReporter(),
                 className.simpleName(),
                 parseResult.templateName(),
@@ -201,8 +207,18 @@ public class HandlebarsCompiler {
                 runtimeHelperNames,
                 parseResult.dynamicNames(),
                 parseResult.fragments());
-        var javaFile = generator.generate(className.packageName(), parseResult.instructions());
-        return javaFile.toString();
+    }
+
+    private Set<String> usedInstanceProviders(
+            Collection<ParsedTemplate> templates, Function<ParsedTemplate, ClassName> implementationName) {
+        var used = new HashSet<String>();
+        for (var template : templates) {
+            var className = implementationName.apply(template);
+            var generator = generator(className, template);
+            generator.generate(className.packageName(), template.instructions());
+            used.addAll(generator.instanceProviders());
+        }
+        return used;
     }
 
     /**
@@ -344,9 +360,11 @@ public class HandlebarsCompiler {
         lookup.addStatement("default: return null");
         lookup.endControlFlow();
         registry.addMethod(lookup.build());
+        var used = usedInstanceProviders(templates, implementationName);
         var providers = knownHelpers().stream()
                 .filter(h -> !h.isStatic() && h.enumConstant() == null)
                 .map(h -> h.sourceType().typeName())
+                .filter(type -> used.contains(type.toString()))
                 .distinct()
                 .toList();
         if (!providers.isEmpty()) {

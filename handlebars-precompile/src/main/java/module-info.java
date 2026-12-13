@@ -6,7 +6,6 @@
 /** Precompilation helper and JavaScript engine integrations for Handlebars templates. */
 module dev.handlebarsjava.precompile {
     requires transitive dev.handlebarsjava.api;
-    requires transitive dev.handlebarsjava.runtime;
     requires transitive org.jspecify;
     // Only RhinoPrecompiler needs Rhino; other JsPrecompiler implementations don't.
     requires static org.mozilla.rhino;

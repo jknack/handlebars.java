@@ -102,10 +102,13 @@ class HandlebarsCompilerApiTest {
             var first = PARSER.parse("a/home.hbs", "{{shout title}}", AST);
             var second = PARSER.parse("b.hbs", "{{@model sample.Item}}\n{{title}}", AST);
             var multi = HandlebarsCompiler.forProcessing(environment, List.of("sample.Helpers", "sample.Other"), AST);
-            assertThat(multi.compileRegistry(root, List.of(first))).contains("List.of(Helpers.class, Other.class)");
+            assertThat(multi.compileRegistry(root, List.of(PARSER.parse("i.hbs", "{{inst title}}", AST))))
+                    .contains("List.of(Helpers.class)")
+                    .doesNotContain("Other.class");
+            assertThat(multi.compileRegistry(root, List.of(first))).doesNotContain("helperProviders");
             assertThat(compiler.compile(root, first)).contains("package views.a;", "class HomeTemplate");
             assertThat(compiler.compileRegistry(root, List.of(first, second)))
-                    .contains("package views;", "class ViewsTemplates", "aHomeTree", "helperProviders");
+                    .contains("package views;", "class ViewsTemplates", "aHomeTree");
             assertThat(compiler.compileRegistry("Reg", List.of(first, second)))
                     .contains("dev.handlebarsjava.generated", "class Reg");
             assertThat(compiler.compileRegistry("a.b.Reg", List.of(first))).contains("package a.b;");

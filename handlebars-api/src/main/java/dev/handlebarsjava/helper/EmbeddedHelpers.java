@@ -7,11 +7,9 @@ package dev.handlebarsjava.helper;
 
 import static java.util.Objects.requireNonNull;
 
-import dev.handlebarsjava.Handlebars;
-import dev.handlebarsjava.Helper;
-import dev.handlebarsjava.Options;
-import dev.handlebarsjava.TemplateLoader;
+import dev.handlebarsjava.*;
 import java.io.IOException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The {@code embedded} helper: embeds a template's source in a {@code <script type="text/x-handlebars">} tag, so it
@@ -29,7 +27,6 @@ import java.io.IOException;
  * Handlebars.builder().withHelper(new EmbeddedHelpers(loader));
  * }</pre>
  */
-@Helper.Provider
 public class EmbeddedHelpers {
 
     private final TemplateLoader loader;
@@ -51,7 +48,7 @@ public class EmbeddedHelpers {
      * @return {@link Handlebars.SafeString} containing the script tag
      */
     @Helper.Method("embedded")
-    public Object embedded(String path, Options options) {
+    public Object embedded(@Nullable String path, Options options) {
         if (path == null || path.isEmpty()) {
             throw new IllegalArgumentException("found '" + path + "', expected 'partial's name'");
         }
@@ -62,21 +59,16 @@ public class EmbeddedHelpers {
             throw Handlebars.Utils.sneakyThrow(e);
         }
         if (content == null) {
-            throw new IllegalArgumentException("Template not found: " + path);
+            throw TemplateException.notFound(path, null);
         }
-        var defaultId = path.replace('/', '-').replace('.', '-');
-        Object id = options.arguments != null && options.arguments.length > 1 ? options.arguments[1] : null;
-        var scriptId = id == null ? defaultId : id.toString();
+        var id = options.arguments != null && options.arguments.length > 1 ? options.arguments[1] : null;
+        var scriptId = id == null ? path.replace('/', '-').replace('.', '-') : id.toString();
         var script = new StringBuilder()
                 .append("<script id=\"")
-                .append(escapeAttribute(scriptId))
+                .append(StandardEscapingStrategy.HTML.escape(scriptId))
                 .append("\" type=\"text/x-handlebars\">\n")
                 .append(content)
                 .append("\n</script>");
         return new Handlebars.SafeString(script);
-    }
-
-    private static String escapeAttribute(String value) {
-        return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
     }
 }

@@ -5,6 +5,8 @@
  */
 package dev.handlebarsjava.helper;
 
+import static java.util.Arrays.*;
+
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.Helper;
 import dev.handlebarsjava.MessageSource;
@@ -18,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * The {@code i18n} helper: {@code {{i18n "key" arg0 arg1 [default="text"] [locale="es"]}}}.
  *
  * <p>Messages come from {@link Handlebars.Builder#withMessages(MessageSource)}. The locale is the {@code locale} hash,
- * then the one given to the render call ({@link Renderer#locale}), then {@link Handlebars.Builder#withLocale(Locale)},
+ * then the one given to the render call ({@link Renderer#locale(Locale)}), then {@link Handlebars.Builder#withLocale(Locale)},
  * then {@link Locale#getDefault()}. Arguments are applied with {@link MessageFormat}, and only when there are any.
  * A missing message renders {@code default}, or {@code ???key???} without it.
  */
@@ -48,6 +50,6 @@ public final class I18nHelpers {
         if (pattern == null) return "???" + name + "???";
         return args.length == 1
                 ? pattern
-                : new MessageFormat(pattern, resolved).format(java.util.Arrays.copyOfRange(args, 1, args.length));
+                : new MessageFormat(pattern, resolved).format(copyOfRange(args, 1, args.length));
     }
 }

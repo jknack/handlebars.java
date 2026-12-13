@@ -19,17 +19,18 @@
       <groupId>${project.groupId}</groupId>
       <artifactId>handlebars-api</artifactId>
     </dependency>
-    <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>handlebars-runtime</artifactId>
-      <version>${project.version}</version>
-    </dependency>
     <!-- Provided: applications bring their own Rhino version and their own handlebars.js. -->
     <dependency>
       <groupId>org.mozilla</groupId>
       <artifactId>rhino</artifactId>
       <version>1.9.2</version>
       <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>handlebars-runtime</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.webjars.npm</groupId>

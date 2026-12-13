@@ -24,7 +24,8 @@ public interface TemplateRegistry {
 
     /**
      * Helper provider types whose instance methods are called by this registry's templates. Handlebars builders
-     * require a {@link HelperFactory}, or a public no-argument constructor, for each of them.
+     * require a {@link HelperFactory}, or a public no-argument constructor, for each of them. Providers that are
+     * known but not used by any template are not listed.
      *
      * @return the helper provider classes referenced by this registry
      */

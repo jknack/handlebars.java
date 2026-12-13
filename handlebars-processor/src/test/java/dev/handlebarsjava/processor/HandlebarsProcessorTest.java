@@ -909,14 +909,14 @@ class HandlebarsProcessorTest {
                 import templates.Templates;
                 public class Client {
                     public static String render() {
-                        return Templates.hello().toString();
+                        return Templates.hello().getName() + "|" + Templates.hello().getSource();
                     }
                 }
                 """);
         for (var options : List.of(Set.<String>of(), Set.of("KEEP_SOURCE"))) {
             var result = compile("Hello {{name}}", client, "", options);
             assertThat(result.success()).as(result.messages()).isTrue();
-            assertThat(render(result)).isEqualTo(options.isEmpty() ? "hello.hbs" : "Hello {{name}}");
+            assertThat(render(result)).isEqualTo(options.isEmpty() ? "hello.hbs|null" : "hello.hbs|Hello {{name}}");
             var generated = Files.readString(result.generated().resolve("templates/HelloTemplate.java"));
             if (options.isEmpty()) {
                 assertThat(generated).doesNotContain("TEMPLATE_SOURCE");
