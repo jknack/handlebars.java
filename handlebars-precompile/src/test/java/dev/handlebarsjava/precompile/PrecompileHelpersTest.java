@@ -38,7 +38,7 @@ class PrecompileHelpersTest {
         var loader = (TemplateLoader) SOURCES::get;
         var engine = RuntimeHandlebars.builder()
                 .withLoader(loader)
-                .withHelper(new PrecompileHelpers(loader, RhinoPrecompilerTest.precompiler()))
+                .withHelpers(new PrecompileHelpers(loader, RhinoPrecompilerTest.precompiler()))
                 .build();
         return engine.render(engine.getInlineTemplate(template), context);
     }

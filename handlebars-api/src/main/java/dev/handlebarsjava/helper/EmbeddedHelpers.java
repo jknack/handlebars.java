@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  * HTML-escaped.
  *
  * <pre>{@code
- * Handlebars.builder().withHelper(new EmbeddedHelpers(loader));
+ * Handlebars.builder().withHelpers(new EmbeddedHelpers(loader));
  * }</pre>
  */
 public class EmbeddedHelpers {

@@ -17,7 +17,7 @@ import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
  * <pre>{@code
  * RuntimeHandlebars.builder()
  *     .withHelperFactory(new SpringHelperFactory(applicationContext.getAutowireCapableBeanFactory()))
- *     .withHelper(MyHelpers.class);
+ *     .withHelpers(MyHelpers.class);
  * }</pre>
  */
 public final class SpringHelperFactory implements HelperFactory {

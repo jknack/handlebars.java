@@ -48,7 +48,7 @@ In 5.0, unqualified paths resolve strictly against the current context frame rat
 
 ## Why aren't `StringHelpers` or `{{log}}` registered by default?
 
-Keeping `StringHelpers` and `LogHelpers` opt-in keeps the default engine lean, avoids unexpected helper-name collisions with your domain model's properties, and ensures SLF4J remains completely optional. Register them explicitly via `withHelpers("", StringHelpers.class)` or `withHelper(LogHelpers.class)`. See [Built-in helpers]({{< ref "/docs/reference/built-in-helpers" >}}).
+Keeping `StringHelpers` and `LogHelpers` opt-in keeps the default engine lean, avoids unexpected helper-name collisions with your domain model's properties, and ensures SLF4J remains completely optional. Register them explicitly via `withHelpers(StringHelpers.class)` or `withHelpers(LogHelpers.class)`. See [Built-in helpers]({{< ref "/docs/reference/built-in-helpers" >}}).
 
 ## How do I render JSON, CSV, or plain text instead of HTML?
 

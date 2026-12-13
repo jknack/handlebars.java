@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 public class ApiIntegrationTest {
     private static String render(Object provider, String template, Object model) {
         var builder = RuntimeHandlebars.builder();
-        if (provider instanceof Class<?> type) builder.withHelper(type);
-        else builder.withHelper(provider);
+        if (provider instanceof Class<?> type) builder.withHelpers(type);
+        else builder.withHelpers(provider);
         var handlebars = builder.build();
         return handlebars.render(handlebars.getInlineTemplate(template), model);
     }
@@ -191,7 +191,7 @@ public class ApiIntegrationTest {
     @Test
     void abstractProviderIsRejected() {
         assertThatThrownBy(() -> RuntimeHandlebars.builder()
-                        .withHelper(AbstractProvider.class)
+                        .withHelpers(AbstractProvider.class)
                         .build())
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("public no-argument constructor");
@@ -245,7 +245,7 @@ public class ApiIntegrationTest {
                 .withHelpers("p_", new Direct())
                 .withHelpers("q_", Direct.class)
                 .withHelpers("r_", (Object) Direct.class)
-                .withHelper((Object) Direct.class)
+                .withHelpers((Object) Direct.class)
                 .withDecorator("d", options -> {});
         var handlebars = builder.build();
         assertThatThrownBy(() -> handlebars.getTemplate("zzz"))
@@ -503,7 +503,7 @@ public class ApiIntegrationTest {
                 .hasMessageContaining("No applicable overload");
         assertThat(render(Ties.class, "{{only s s}}", model)).isEqualTo("only2");
         assertThat(render(Ties.class, "{{only s}}", model)).isEqualTo("only1");
-        assertThat(RuntimeHandlebars.builder().withHelper(Ties.class)).isNotNull();
+        assertThat(RuntimeHandlebars.builder().withHelpers(Ties.class)).isNotNull();
     }
 
     @Test

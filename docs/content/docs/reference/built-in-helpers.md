@@ -236,7 +236,7 @@ import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.helper.CollectionHelpers;
 
 var handlebars = Handlebars.builder()
-    .withHelper(CollectionHelpers.class)
+    .withHelpers(CollectionHelpers.class)
     .build();
 ```
 
@@ -273,7 +273,7 @@ import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.helper.NumberHelpers;
 
 var handlebars = Handlebars.builder()
-    .withHelper(NumberHelpers.class)
+    .withHelpers(NumberHelpers.class)
     .build();
 ```
 
@@ -312,7 +312,7 @@ import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.helper.LogHelpers;
 
 var handlebars = Handlebars.builder()
-        .withHelper(LogHelpers.class)
+        .withHelpers(LogHelpers.class)
         .build();
 ```
 

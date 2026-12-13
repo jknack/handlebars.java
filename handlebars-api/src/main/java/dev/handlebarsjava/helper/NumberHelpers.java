@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * Optional number helpers. They are not registered by default:
  *
  * <pre>{@code
- * Handlebars.builder().withHelper(NumberHelpers.class);
+ * Handlebars.builder().withHelpers(NumberHelpers.class);
  * }</pre>
  *
  * <p>Each helper works as a subexpression (returns {@code true}/{@code false}) or as a block helper (renders the main

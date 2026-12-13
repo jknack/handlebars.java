@@ -13,8 +13,8 @@ Register a provider class (for `static` methods or classes with instance methods
 import dev.handlebarsjava.Handlebars;
 
 var handlebars = Handlebars.builder()
-    .withHelper(StringHelpers.class)
-    .withHelper(new FormattingHelpers(locale))
+    .withHelpers(StringHelpers.class)
+    .withHelpers(new FormattingHelpers(locale))
     .withHelpers("$math.", MathHelpers.class)
     .build();
 ```
@@ -122,7 +122,7 @@ Parameters can appear in any order in the Java method signature:
 
 ## Dependency injection and `HelperFactory`
 
-When you register a provider by `Class<?>` (`withHelper(DIHelper.class)`) that defines instance methods, the engine uses a `HelperFactory` to obtain an instance at render time:
+When you register a provider by `Class<?>` (`withHelpers(DIHelper.class)`) that defines instance methods, the engine uses a `HelperFactory` to obtain an instance at render time:
 
 ```java
 @FunctionalInterface
@@ -149,7 +149,7 @@ public class DIHelper {
 
 var handlebars = Handlebars.builder()
     .withHelperFactory(applicationContext::getBean)
-    .withHelper(DIHelper.class)
+    .withHelpers(DIHelper.class)
     .build();
 ```
 
@@ -169,7 +169,7 @@ If two overloads match equally well, rendering fails with an `IllegalArgumentExc
 
 ## Enum helpers
 
-An `enum` implementing `Helper` can be registered by class (`withHelper(TextTransform.class)`) or by individual constant (`withHelper(TextTransform.UPPER)`). Each constant registers under its lowercased constant name (`UPPER` → `{{upper}}`) unless overridden with `@Helper.Method("customName")`:
+An `enum` implementing `Helper` can be registered by class (`withHelpers(TextTransform.class)`) or by individual constant (`withHelpers(TextTransform.UPPER)`). Each constant registers under its lowercased constant name (`UPPER` → `{{upper}}`) unless overridden with `@Helper.Method("customName")`:
 
 ```java
 import dev.handlebarsjava.Helper;

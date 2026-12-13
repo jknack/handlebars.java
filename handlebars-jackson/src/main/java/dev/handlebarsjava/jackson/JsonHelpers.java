@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
  * ObjectMapper}. To share the application's mapper, register an instance:
  *
  * <pre>{@code
- * Handlebars.builder().withHelper(new JsonHelpers(objectMapper));
+ * Handlebars.builder().withHelpers(new JsonHelpers(objectMapper));
  * }</pre>
  *
  * <p>A {@code null} model renders the {@code default} option, or an empty string. The engine does not HTML-escape the

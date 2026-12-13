@@ -107,7 +107,7 @@ public class FeatureTest {
                     return requiredRole.equals(userRole) ? options.fn() : options.inverse();
                 });
         expectTemplate(template)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(Map.of("name", "Stembars", "role", "ADMIN"))
                 .rendersTo("""
               <p>Admin Alert for Stembars!</p>
@@ -116,7 +116,7 @@ public class FeatureTest {
             """);
 
         expectTemplate(template)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(Map.of("name", "Alex", "role", "GUEST"))
                 .rendersTo("  <p>Access Denied</p>\n");
     }

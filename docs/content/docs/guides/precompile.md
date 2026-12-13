@@ -51,7 +51,7 @@ var loader = TemplateLoader.classpath("templates", ".hbs");
 var precompiler = RhinoPrecompiler.fromResource(loader, "handlebars.js"); // or RhinoPrecompiler.fromPath(...)
 
 var handlebars = Handlebars.builder()
-    .withHelper(new PrecompileHelpers(loader, precompiler))
+    .withHelpers(new PrecompileHelpers(loader, precompiler))
     .build();
 ```
 

@@ -349,7 +349,7 @@ public class Handlebars {
          * @param source the helper provider class
          * @return this builder
          */
-        public Builder withHelper(Class<?> source) {
+        public Builder withHelpers(Class<?> source) {
             if (HelperSources.register(helpers, Objects.requireNonNull(source, "Helper source"))) {
                 instanceProviders.add(source);
             }
@@ -388,10 +388,10 @@ public class Handlebars {
          * @param source a helper provider instance, enum constant, or {@link Class}
          * @return this builder
          */
-        public Builder withHelper(Object source) {
+        public Builder withHelpers(Object source) {
             Objects.requireNonNull(source, "Helper source");
             if (source instanceof Class<?> type) {
-                return withHelper(type);
+                return withHelpers(type);
             }
             if (HelperSources.register(helpers, source)) {
                 helperInstances.put(source.getClass(), source);

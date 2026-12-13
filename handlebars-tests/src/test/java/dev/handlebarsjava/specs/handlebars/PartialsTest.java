@@ -50,7 +50,7 @@ public class PartialsTest {
         expectTemplate(string)
                 .withInput(hash)
                 .withPartial("dude", partial)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("Dudes: Yehuda (http://yehuda) Alan (http://alan) ");
     }
 
@@ -69,7 +69,7 @@ public class PartialsTest {
                 () -> expectTemplate(string)
                         .withInput(hash)
                         .withPartial("dude", partial)
-                        .withHelper(helpers)
+                        .withHelpers(helpers)
                         .rendersTo((String) null));
     }
 
@@ -86,7 +86,7 @@ public class PartialsTest {
         expectTemplate(string)
                 .withInput(hash)
                 .withPartial("dude", partial)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("Dudes: Yehuda (http://yehuda) Alan (http://alan) ");
     }
 
@@ -104,14 +104,14 @@ public class PartialsTest {
                 .withInput(hash)
                 .withPartial("dude", partial)
                 .withOption(CompilerOption.EXPLICIT_PARTIAL_CONTEXT)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("Dudes:  ()  () ");
 
         expectTemplate("Dudes: {{#dudes}}{{>dude name=\"foo\"}}{{/dudes}}")
                 .withInput(hash)
                 .withPartial("dude", partial)
                 .withOption(CompilerOption.EXPLICIT_PARTIAL_CONTEXT)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("Dudes: foo () foo () ");
     }
 

@@ -168,7 +168,7 @@ public class AotHelperBindingTest {
     @HandlebarsTest(Engine.RUNTIME)
     void shouldReportAmbiguousHelperOverloads() {
         var handlebars = RuntimeHandlebars.builder()
-                .withHelper(AmbiguousOverloadedHelpers.class)
+                .withHelpers(AmbiguousOverloadedHelpers.class)
                 .build();
         var template = handlebars.getInlineTemplate("{{ $ambiguous.choose value }}");
 

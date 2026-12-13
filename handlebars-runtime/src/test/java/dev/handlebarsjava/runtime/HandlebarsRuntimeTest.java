@@ -251,17 +251,17 @@ class HandlebarsRuntimeTest {
     @Test
     void registersClassInstanceAndEnumHelperSources() {
         var selected =
-                RuntimeHandlebars.builder().withHelper(SelectedHelpers.class).build();
+                RuntimeHandlebars.builder().withHelpers(SelectedHelpers.class).build();
         assertThat(selected.render(selected.getInlineTemplate("{{selected}}/{{ignored}}"), Map.of()))
                 .isEqualTo("selected/");
 
         var instance = RuntimeHandlebars.builder()
-                .withHelper(new InstanceHelpers("hello"))
+                .withHelpers(new InstanceHelpers("hello"))
                 .build();
         assertThat(instance.render(instance.getInlineTemplate("{{greet 'Ada'}}"), Map.of()))
                 .isEqualTo("hello Ada");
 
-        var enums = RuntimeHandlebars.builder().withHelper(EnumHelpers.class).build();
+        var enums = RuntimeHandlebars.builder().withHelpers(EnumHelpers.class).build();
         assertThat(enums.render(enums.getInlineTemplate("{{first}}/{{second}}"), Map.of()))
                 .isEqualTo("one/two");
     }
@@ -277,7 +277,7 @@ class HandlebarsRuntimeTest {
                         return type.cast(new NoDefaultConstructorHelpers("di"));
                     }
                 })
-                .withHelper(NoDefaultConstructorHelpers.class)
+                .withHelpers(NoDefaultConstructorHelpers.class)
                 .build();
         var template = runtime.getInlineTemplate("{{greet 'Ada'}}/{{greet 'Bob'}}");
         assertThat(runtime.render(template, Map.of())).isEqualTo("di Ada/di Bob");
@@ -288,7 +288,7 @@ class HandlebarsRuntimeTest {
 
     @Test
     void failsWithoutFactoryWhenInstanceProviderHasNoDefaultConstructor() {
-        var builder = RuntimeHandlebars.builder().withHelper(NoDefaultConstructorHelpers.class);
+        var builder = RuntimeHandlebars.builder().withHelpers(NoDefaultConstructorHelpers.class);
         assertThatThrownBy(builder::build)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("public no-argument constructor");
@@ -332,7 +332,7 @@ class HandlebarsRuntimeTest {
                         throw new AssertionError("Factory must not be used");
                     }
                 })
-                .withHelper(new InstanceHelpers("hello"))
+                .withHelpers(new InstanceHelpers("hello"))
                 .build();
         assertThat(runtime.render(runtime.getInlineTemplate("{{greet 'Ada'}}"), Map.of()))
                 .isEqualTo("hello Ada");
@@ -341,7 +341,7 @@ class HandlebarsRuntimeTest {
     @Test
     void registersAllPublicMethodsWhenProviderHasNoMarkedMethods() {
         var runtime =
-                RuntimeHandlebars.builder().withHelper(new InstanceHelpers()).build();
+                RuntimeHandlebars.builder().withHelpers(new InstanceHelpers()).build();
         assertThat(runtime.render(runtime.getInlineTemplate("{{greet 'Ada'}}"), Map.of()))
                 .isEqualTo("instance Ada");
     }
@@ -349,7 +349,7 @@ class HandlebarsRuntimeTest {
     @Test
     void createsClassProviderInstancesPerRender() {
         var runtime =
-                RuntimeHandlebars.builder().withHelper(PerRenderHelpers.class).build();
+                RuntimeHandlebars.builder().withHelpers(PerRenderHelpers.class).build();
         var template = runtime.getInlineTemplate("{{instance}}");
         assertThat(runtime.render(template, Map.of())).isNotEqualTo(runtime.render(template, Map.of()));
     }

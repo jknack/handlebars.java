@@ -285,7 +285,7 @@ class HandlebarsAutoConfigurationTest {
 
         @Bean
         HandlebarsBuilderCustomizer providers() {
-            return builder -> builder.withHelper(AutowiredHelpers.class).withHelper(BeanHelpers.class);
+            return builder -> builder.withHelpers(AutowiredHelpers.class).withHelpers(BeanHelpers.class);
         }
     }
 

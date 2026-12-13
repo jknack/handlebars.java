@@ -41,7 +41,7 @@ public class StockBenchmark {
         buildtime = Handlebars.builder().withRegistry(new Templates()).build();
         buildtimeTemplate = Templates.stocks();
         runtime = RuntimeHandlebars.builder()
-                .withHelper(NumberHelpers.class)
+                .withHelpers(NumberHelpers.class)
                 .withLoader(TemplateLoader.filesystem(Paths.get("src/main/templates"), ""))
                 .withOptions(Set.of(CompilerOption.KNOWN_HELPERS_ONLY))
                 .build();

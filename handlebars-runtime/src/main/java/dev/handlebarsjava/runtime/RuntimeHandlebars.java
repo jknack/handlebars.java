@@ -373,8 +373,8 @@ public class RuntimeHandlebars extends Handlebars {
         }
 
         @Override
-        public Builder withHelper(Class<?> source) {
-            super.withHelper(source);
+        public Builder withHelpers(Class<?> source) {
+            super.withHelpers(source);
             return this;
         }
 
@@ -391,8 +391,8 @@ public class RuntimeHandlebars extends Handlebars {
         }
 
         @Override
-        public Builder withHelper(Object source) {
-            super.withHelper(source);
+        public Builder withHelpers(Object source) {
+            super.withHelpers(source);
             return this;
         }
 

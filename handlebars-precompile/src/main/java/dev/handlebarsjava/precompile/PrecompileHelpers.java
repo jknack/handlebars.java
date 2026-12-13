@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
  * are given to handlebars.js as compile options. The output is not HTML-escaped.
  *
  * <pre>{@code
- * Handlebars.builder().withHelper(new PrecompileHelpers(loader, RhinoPrecompiler.fromPath(handlebarsJs)));
+ * Handlebars.builder().withHelpers(new PrecompileHelpers(loader, RhinoPrecompiler.fromPath(handlebarsJs)));
  * }</pre>
  */
 @Helper.Provider

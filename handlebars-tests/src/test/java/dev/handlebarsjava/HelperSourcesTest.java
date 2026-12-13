@@ -17,8 +17,8 @@ import java.util.Map;
 public class HelperSourcesTest {
     private static String render(Object provider, String template, Object model) {
         var builder = RuntimeHandlebars.builder();
-        if (provider instanceof Class<?> type) builder.withHelper(type);
-        else builder.withHelper(provider);
+        if (provider instanceof Class<?> type) builder.withHelpers(type);
+        else builder.withHelpers(provider);
         var handlebars = builder.build();
         return handlebars.render(handlebars.getInlineTemplate(template), model);
     }

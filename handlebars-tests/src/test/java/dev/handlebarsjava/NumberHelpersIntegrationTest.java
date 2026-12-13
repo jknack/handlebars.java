@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class NumberHelpersIntegrationTest {
     private static String render(String template, Object model) {
         var handlebars =
-                RuntimeHandlebars.builder().withHelper(NumberHelpers.class).build();
+                RuntimeHandlebars.builder().withHelpers(NumberHelpers.class).build();
         return handlebars.render(handlebars.getInlineTemplate(template), model);
     }
 

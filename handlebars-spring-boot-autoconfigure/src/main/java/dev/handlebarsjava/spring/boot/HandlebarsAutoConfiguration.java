@@ -221,7 +221,7 @@ public class HandlebarsAutoConfiguration {
         @ConditionalOnBean(ObjectMapper.class)
         @ConditionalOnMissingBean(name = "jsonHelpersCustomizer")
         HandlebarsEngineCustomizer jsonHelpersCustomizer(ObjectMapper mapper) {
-            return builder -> builder.withHelper(new JsonHelpers(mapper));
+            return builder -> builder.withHelpers(new JsonHelpers(mapper));
         }
     }
 }

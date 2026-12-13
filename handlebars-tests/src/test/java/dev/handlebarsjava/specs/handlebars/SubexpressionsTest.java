@@ -141,28 +141,28 @@ public class SubexpressionsTest {
                 "dash", (options) -> options.argument(0) + "-" + options.argument(1),
                 "concat", (options) -> options.argument(0).toString() + options.argument(1));
         expectTemplate("{{dash 'abc' (concat a b)}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(context)
                 .rendersTo("abc-ab");
 
         expectTemplate("{{dash d (concat a b)}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(context)
                 .rendersTo("d-ab");
 
         expectTemplate("{{dash c.c (concat a b)}}")
                 .withInput(context)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("c-ab");
 
         expectTemplate("{{dash (concat a b) c.c}}")
                 .withInput(context)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("ab-c");
 
         expectTemplate("{{dash (concat a e.e) c.c}}")
                 .withInput(context)
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("ae-c");
     }
 

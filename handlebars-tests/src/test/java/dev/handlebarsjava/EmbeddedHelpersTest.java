@@ -19,18 +19,18 @@ class EmbeddedHelpersTest {
     @HandlebarsTest
     void defaultId() {
         expectTemplate("{{embedded \"user/profile.hbs\"}}")
-                .withHelper(embeddedHelpers)
+                .withHelpers(embeddedHelpers)
                 .rendersTo("<script id=\"user-profile-hbs\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 
     @HandlebarsTest
     void customId() {
         expectTemplate("{{embedded \"user/profile.hbs\" \"x\"}}")
-                .withHelper(embeddedHelpers)
+                .withHelpers(embeddedHelpers)
                 .rendersTo("<script id=\"x\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
 
         expectTemplate("{{embedded \"user/profile.hbs\" \"x&b\"}}")
-                .withHelper(embeddedHelpers)
+                .withHelpers(embeddedHelpers)
                 .rendersTo("<script id=\"x&amp;b\" type=\"text/x-handlebars\">\nHello {{name}}\n</script>");
     }
 }

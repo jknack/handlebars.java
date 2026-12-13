@@ -215,7 +215,7 @@ public static void repeat(Object context, int times, Options options) {
 
 - **Registered automatically:** Core control-flow (`if`, `unless`, `with`, `each`, `lookup`, `blockHelperMissing`) and conditional helpers (`eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `and`, `or`, `not`) are registered automatically on every engine.
 - **`StringHelpers`:** `StringHelpers.register(handlebars)` is replaced by `builder.withHelpers(StringHelpers.class)` (see [Built-in helpers]({{< ref "/docs/reference/built-in-helpers" >}})).
-- **`LogHelpers`:** `{{log}}` is no longer registered by default; register `builder.withHelper(LogHelpers.class)` explicitly. SLF4J is detected reflectively without a hard dependency.
+- **`LogHelpers`:** `{{log}}` is no longer registered by default; register `builder.withHelpers(LogHelpers.class)` explicitly. SLF4J is detected reflectively without a hard dependency.
 - **`i18n` & `i18nJs`:** `{{i18n}}` requires configuring a `MessageSource` via `builder.withMessages(...)` (see [Internationalization (i18n)]({{< ref "/docs/guides/i18n" >}})). `{{i18nJs}}` is removed.
 
 ## Caching (`TemplateCache`)

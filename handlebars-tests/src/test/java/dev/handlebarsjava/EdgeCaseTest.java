@@ -58,12 +58,12 @@ public class EdgeCaseTest {
         var echo = Map.<String, Helper>of("echo", options -> options.arguments[0]);
 
         expectTemplate("{{echo degrees}}")
-                .withHelper(echo)
+                .withHelpers(echo)
                 .withInput(Map.of("degrees", 1))
                 .rendersTo("1");
 
         expectTemplate("{{echo (degrees)}}")
-                .withHelper(echo)
+                .withHelpers(echo)
                 .withInput(Map.of("degrees", 1))
                 .rendersTo("1");
 
@@ -71,25 +71,25 @@ public class EdgeCaseTest {
         // a function is callable. In Java a Map value or accessor is already the "function on the context", so a
         // property that exists resolves.
         expectTemplate("{{echo (bar)}}!")
-                .withHelper(Map.of("echo", options -> options.argument(0).toString() + options.argument(0)))
+                .withHelpers(Map.of("echo", options -> options.argument(0).toString() + options.argument(0)))
                 .withInput(Map.of("bar", "LOL"))
                 .rendersTo("LOLLOL!");
 
         // A property that exists but is null is a valid (empty) result, not a missing helper.
         expectTemplate("[{{echo (bar)}}]")
-                .withHelper(echo)
+                .withHelpers(echo)
                 .withInput(mapOf("bar", null))
                 .rendersTo("[]");
 
         expectTemplate("{{echo (degrees)}}")
-                .withHelper(Map.of("echo", options -> options.arguments[0], "degrees", options -> 2))
+                .withHelpers(Map.of("echo", options -> options.arguments[0], "degrees", options -> 2))
                 .withInput(Map.of())
                 .rendersTo("2");
 
         var missing = assertThrows(
                 TemplateException.class,
                 () -> expectTemplate("{{echo (degrees)}}")
-                        .withHelper(echo)
+                        .withHelpers(echo)
                         .withInput(Map.of())
                         .rendersTo(""));
         assertThat(missing.getMessage())
@@ -108,20 +108,20 @@ public class EdgeCaseTest {
                     LocalDateTime.parse(options.arguments[1].toString(), formatter)));
         });
 
-        expectTemplate("a {{$now}} b").withHelper(helpers).rendersTo("a " + NOW + " b");
+        expectTemplate("a {{$now}} b").withHelpers(helpers).rendersTo("a " + NOW + " b");
 
         expectTemplate("{{#with 'x' as |d|~}} {{d}} {{$now}} {{/with}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("x " + NOW + " ");
 
         expectTemplate("{{#with ($timeBetween ($now) \"2024-03-05 08:00:00\") as |days|~}}There are {{days}}"
                         + " between {{$now}} and 2024-03-05.{{/with}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("There are 999 between 2026-11-29 08:00:00 and 2024-03-05.");
 
         expectTemplate("{{#with ($timeBetween ($now) \"2024-03-05 08:00:00\") as |days|~}}There are {{days}}"
                         + " between {{$now what}} and 2024-03-05.{{/with}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("There are 999 between 2026-11-29 08:00:00 and 2024-03-05.");
     }
 

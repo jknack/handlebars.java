@@ -643,13 +643,13 @@ public class HelpersTest {
                     return new Handlebars.SafeString("Block Missing: " + options.name + args);
                 });
 
-        expectTemplate("{{#foo}}{{/foo}}").withHelper(helpers).rendersTo("Block Missing: foo(Missing: foo())");
+        expectTemplate("{{#foo}}{{/foo}}").withHelpers(helpers).rendersTo("Block Missing: foo(Missing: foo())");
 
-        expectTemplate("{{foo}}").withHelper(helpers).rendersTo("Missing: foo()");
+        expectTemplate("{{foo}}").withHelpers(helpers).rendersTo("Missing: foo()");
 
-        expectTemplate("{{foo true}}").withHelper(helpers).rendersTo("Missing: foo(true)");
+        expectTemplate("{{foo true}}").withHelpers(helpers).rendersTo("Missing: foo(true)");
 
-        expectTemplate("{{foo 2 true}}").withHelper(helpers).rendersTo("Missing: foo(2,true)");
+        expectTemplate("{{foo 2 true}}").withHelpers(helpers).rendersTo("Missing: foo(2,true)");
 
         expectTemplate("""
             some_{{foo}}mustache
@@ -682,23 +682,23 @@ public class HelpersTest {
                 "helper",
                 (options) -> new Handlebars.SafeString("ran: " + options.name));
 
-        expectTemplate("{{helper}}").withHelper(helpers).rendersTo("ran: helper");
+        expectTemplate("{{helper}}").withHelpers(helpers).rendersTo("ran: helper");
 
-        expectTemplate("{{helper 1}}").withHelper(helpers).rendersTo("ran: helper");
+        expectTemplate("{{helper 1}}").withHelpers(helpers).rendersTo("ran: helper");
 
-        expectTemplate("{{#helper}}{{/helper}}").withHelper(helpers).rendersTo("ran: helper");
+        expectTemplate("{{#helper}}{{/helper}}").withHelpers(helpers).rendersTo("ran: helper");
 
-        expectTemplate("{{#./helper}}{{/./helper}}").withHelper(helpers).rendersTo("missing: ./helper");
+        expectTemplate("{{#./helper}}{{/./helper}}").withHelpers(helpers).rendersTo("missing: ./helper");
 
-        expectTemplate("{{#helper 1}}{{/helper}}").withHelper(helpers).rendersTo("ran: helper");
+        expectTemplate("{{#helper 1}}{{/helper}}").withHelpers(helpers).rendersTo("ran: helper");
 
         expectTemplate("{{#foo.helper}}{{/foo.helper}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(mapOf("foo", Map.of()))
                 .rendersTo("missing: foo.helper");
 
         expectTemplate("{{#foo.helper bar=baz}}{{/foo.helper}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .withInput(mapOf("foo", Map.of()))
                 .rendersTo("helper missing: foo.helper");
     }

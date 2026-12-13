@@ -112,7 +112,7 @@ var jsonHelpers = new JsonHelpers(objectMapper)
     .viewAlias("admin", Views.Admin.class);
 
 var handlebars = Handlebars.builder()
-    .withHelper(jsonHelpers)
+    .withHelpers(jsonHelpers)
     .build();
 ```
 

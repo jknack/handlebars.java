@@ -157,12 +157,12 @@ public class RegressionsTest {
                 "inverse", Options::inverse);
         expectTemplate("{{#inverse}} {{#blk}} Unexpected {{/blk}} {{else}}  {{#blk}} Expected {{/blk}}"
                         + " {{/inverse}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("   Expected  ");
 
         expectTemplate("{{#inverse}} {{#blk}} Unexpected {{/blk}} {{else}} {{#blk}} Expected {{/blk}}"
                         + " {{/inverse}}")
-                .withHelper(helpers)
+                .withHelpers(helpers)
                 .rendersTo("  Expected  ");
     }
 

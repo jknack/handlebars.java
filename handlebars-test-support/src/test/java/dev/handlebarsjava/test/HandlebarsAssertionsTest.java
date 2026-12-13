@@ -289,7 +289,7 @@ public class HandlebarsAssertionsTest {
     void supportsHelpersDecoratorsAndGlobalData() {
         expectTemplate("{{@global}}/{{@local}}/{{wrap name}}{{*setup}}")
                 .withInput(Map.of("name", "Ada"))
-                .withHelper(Map.of("wrap", options -> "[" + options.argument(0) + "]"))
+                .withHelpers(Map.of("wrap", options -> "[" + options.argument(0) + "]"))
                 .withDecorator("setup", options -> options.setData("local", "decorated"))
                 .withData(Map.of("global", "before"))
                 .withData("global", "global")

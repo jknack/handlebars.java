@@ -172,7 +172,7 @@ public final class HandlebarsAssertions {
         }
 
         private RuntimeHandlebars prepareRuntime(RuntimeHandlebars.Builder runtime, boolean inspect) {
-            helperSources.forEach(runtime::withHelper);
+            helperSources.forEach(runtime::withHelpers);
             if (delimiters != null) {
                 runtime.withDelimiters(delimiters[0], delimiters[1]);
             }
@@ -618,26 +618,16 @@ public final class HandlebarsAssertions {
         }
 
         /**
-         * Registers a {@link Helper.Provider} class or static helper holder for both runtime and build-time tests.
-         *
-         * @param helperSource helper provider class
-         * @return this assertion builder
-         */
-        public TemplateAssert withHelper(Class<?> helperSource) {
-            return withHelpers(helperSource);
-        }
-
-        /**
          * Registers helpers from a provider instance, enum constant, or {@link Class} provider.
          *
          * @param helperSource helper provider instance, enum constant, or {@link Class}
          * @return this assertion builder
          */
-        public TemplateAssert withHelper(Object helperSource) {
+        public TemplateAssert withHelpers(Object helperSource) {
             if (helperSource instanceof Class<?> type) {
                 return withHelpers(type);
             }
-            handlebars.withHelper(helperSource);
+            handlebars.withHelpers(helperSource);
             return this;
         }
 
@@ -683,7 +673,7 @@ public final class HandlebarsAssertions {
          * @param helpers map of helper names to implementations
          * @return this assertion builder
          */
-        public TemplateAssert withHelper(Map<String, Helper> helpers) {
+        public TemplateAssert withHelpers(Map<String, Helper> helpers) {
             helpers.forEach(handlebars::withHelper);
             return this;
         }
