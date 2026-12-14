@@ -13,10 +13,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.annotation.JsonView;
 import dev.handlebarsjava.jackson.JsonHelpers;
 import dev.handlebarsjava.parser.CompilerOption;
+import dev.handlebarsjava.processor.HandlebarsProcessor;
 import dev.handlebarsjava.test.HandlebarsTest;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -117,12 +121,50 @@ public class JsonHelperTest {
     }
 
     @HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)
-    void helperIsKnownFromTheDescriptor() {
+    void helperIsKnownFromExplicitProvider() {
         expectTemplate("{{json model pretty=true}}")
-                .withHelperDiscovery()
+                .withHelpers(JsonHelpers.class)
                 .withOption(CompilerOption.KNOWN_HELPERS_ONLY)
                 .withInput(mapOf("model", mapOf("a", 1)))
                 .rendersTo("{\n  \"a\" : 1\n}".replace("\n", System.lineSeparator()));
+    }
+
+    @Test
+    void processorResolvesJsonAliasFromCompileClasspath(@TempDir Path directory) throws Exception {
+        var templates = Files.createDirectories(directory.resolve("templates"));
+        Files.writeString(
+                templates.resolve("hello.hbs"),
+                "{{json this}}|{{parseJson this}}|{{jsonPath this \"/name\"}}|{{jsonKeys this}}");
+        var source = directory.resolve("Unused.java");
+        Files.writeString(source, "package example; public class Unused {}");
+        var output = Files.createDirectories(directory.resolve("target/classes"));
+        var generated = Files.createDirectories(directory.resolve("generated"));
+        var compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+        var diagnostics = new java.io.StringWriter();
+        try (var manager = compiler.getStandardFileManager(null, null, null)) {
+            var task = compiler.getTask(
+                    diagnostics,
+                    manager,
+                    null,
+                    List.of(
+                            "--release",
+                            "21",
+                            "-classpath",
+                            System.getProperty("java.class.path"),
+                            "-d",
+                            output.toString(),
+                            "-s",
+                            generated.toString(),
+                            "-A" + HandlebarsProcessor.INPUT_DIRECTORIES + "=" + templates,
+                            "-A" + HandlebarsProcessor.KNOWN_HELPERS + "=@json",
+                            "-A" + HandlebarsProcessor.COMPILER_OPTIONS + "=KNOWN_HELPERS_ONLY"),
+                    null,
+                    manager.getJavaFileObjects(source));
+            task.setProcessors(List.of(new HandlebarsProcessor()));
+            assertThat(task.call()).as(diagnostics.toString()).isTrue();
+        }
+        assertThat(Files.readString(generated.resolve("templates/HelloTemplate.java")))
+                .contains("JsonHelpers.class", ".json(", ".parseJson(", ".jsonPath(", ".jsonKeys(");
     }
 
     @Test

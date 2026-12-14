@@ -20,8 +20,6 @@ import dev.handlebarsjava.parser.TemplateExtensions;
 import dev.handlebarsjava.parser.TemplatePolicy;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -52,7 +50,6 @@ import org.jspecify.annotations.Nullable;
 @SupportedOptions({
     HandlebarsProcessor.INPUT_DIRECTORIES,
     HandlebarsProcessor.KNOWN_HELPERS,
-    HandlebarsProcessor.DISCOVER_HELPERS,
     HandlebarsProcessor.COMPILER_OPTIONS,
     HandlebarsProcessor.DELIMITERS,
     HandlebarsProcessor.EXTENSIONS,
@@ -62,12 +59,8 @@ import org.jspecify.annotations.Nullable;
 public class HandlebarsProcessor extends AbstractProcessor {
     /** Annotation processor option specifying template root directories separated by {@link File#pathSeparator}. */
     public static final String INPUT_DIRECTORIES = "handlebars.inputDirectories";
-    /** Annotation processor option listing known helper classes, methods, or names. */
+    /** Annotation processor option listing known helper classes, methods, provider aliases, or runtime names. */
     public static final String KNOWN_HELPERS = "handlebars.knownHelpers";
-    /** Annotation processor option controlling automatic discovery of {@link #HELPERS_DESCRIPTOR} resources. */
-    public static final String DISCOVER_HELPERS = "handlebars.discoverHelpers";
-    /** Classpath descriptor resource listing helper provider classes or method references. */
-    public static final String HELPERS_DESCRIPTOR = "META-INF/handlebars/helpers";
     /** Annotation processor option specifying comma-separated {@link CompilerOption} names. */
     public static final String COMPILER_OPTIONS = "handlebars.compilerOptions";
     /** Annotation processor option specifying default opening and closing delimiters as {@code "<start> <end>"}. */
@@ -80,6 +73,16 @@ public class HandlebarsProcessor extends AbstractProcessor {
     public static final String DEBUG = "handlebars.debug";
     /** Output resource path listing generated Java source files produced during compilation. */
     public static final String GENERATED_FILES = "META-INF/handlebars/generated-files.txt";
+
+    private static final Map<String, String> HELPER_ALIASES = Map.of(
+            "@json", "dev.handlebarsjava.jackson.JsonHelpers",
+            "@string", "dev.handlebarsjava.helper.StringHelpers",
+            "@collection", "dev.handlebarsjava.helper.CollectionHelpers",
+            "@number", "dev.handlebarsjava.helper.NumberHelpers",
+            "@log", "dev.handlebarsjava.helper.LogHelper",
+            "@i18n", "dev.handlebarsjava.helper.I18nHelpers",
+            "@embedded", "dev.handlebarsjava.helper.EmbeddedHelper",
+            "@precompile", "dev.handlebarsjava.precompile.PrecompileHelper");
 
     /** Creates the Handlebars annotation processor. */
     public HandlebarsProcessor() {}
@@ -345,48 +348,30 @@ public class HandlebarsProcessor extends AbstractProcessor {
             Arrays.stream(value.split(","))
                     .map(String::trim)
                     .filter(s -> !s.isEmpty())
+                    .map(this::expandHelperAlias)
                     .forEach(helpers::add);
-        }
-        if (!"false".equalsIgnoreCase(processingEnv.getOptions().get(DISCOVER_HELPERS))) {
-            helpers.addAll(descriptorHelpers());
         }
         return helpers;
     }
 
-    /**
-     * Reads {@value #HELPERS_DESCRIPTOR} descriptors from dependencies. Entries are separated by commas or line breaks
-     * and use the same forms as {@code handlebars.knownHelpers}. Descriptors are read as text; nothing is loaded.
-     */
-    private Collection<String> descriptorHelpers() {
-        var contents = new ArrayList<String>();
-        try {
-            var resources = getClass().getClassLoader().getResources(HELPERS_DESCRIPTOR);
-            while (resources.hasMoreElements()) {
-                try (InputStream in = resources.nextElement().openStream()) {
-                    contents.add(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                }
-            }
-        } catch (IOException e) {
-            debug("unable to read " + HELPERS_DESCRIPTOR + " from the processor class loader: " + e.getMessage());
+    private String expandHelperAlias(String name) {
+        if (!name.startsWith("@")) {
+            return name;
         }
-        // The compile classpath is not visible to the processor class loader when a processor path is used.
-        try {
-            var file = processingEnv.getFiler().getResource(StandardLocation.CLASS_PATH, "", HELPERS_DESCRIPTOR);
-            contents.add(file.getCharContent(true).toString());
-        } catch (IOException | RuntimeException e) {
-            debug("no " + HELPERS_DESCRIPTOR + " on the compile classpath");
+        var provider = HELPER_ALIASES.get(name);
+        if (provider == null) {
+            throw new ConfigurationError(
+                    KNOWN_HELPERS,
+                    "Unknown helper provider alias '" + name + "'. Expected one of "
+                            + new TreeSet<>(HELPER_ALIASES.keySet()));
         }
-        var helpers = new TreeSet<String>();
-        for (var content : contents) {
-            content.lines()
-                    .map(line -> line.startsWith("#") ? "" : line)
-                    .flatMap(line -> Arrays.stream(line.split(",")))
-                    .map(String::trim)
-                    .filter(entry -> !entry.isEmpty())
-                    .forEach(helpers::add);
+        if (processingEnv.getElementUtils().getTypeElement(provider) == null) {
+            throw new ConfigurationError(
+                    KNOWN_HELPERS,
+                    "Helper provider alias '" + name + "' requires '" + provider
+                            + "' on the compile classpath. Add the provider's dependency.");
         }
-        debug("helpers discovered from " + HELPERS_DESCRIPTOR + "=" + helpers);
-        return helpers;
+        return provider;
     }
 
     private Set<CompilerOption> compilerOptions() {

@@ -189,14 +189,16 @@ With this setup:
 
 ## Helper discovery
 
-To validate helper calls during compilation (especially when `KNOWN_HELPERS_ONLY` is enabled), the processor discovers helpers from three sources:
+To validate helper calls during compilation (especially when `KNOWN_HELPERS_ONLY` is enabled), the processor uses two sources:
 
 1. **In the current module:** Any class annotated with `@Helper.Provider` or method/enum constant annotated with `@Helper.Method` in the same compilation unit is detected automatically. Use `@Helper.Provider(prefix = "$math.")` to assign a namespace.
 2. **In external dependencies:** The processor does not scan dependency JARs. Declare helpers from external libraries with `-Ahandlebars.knownHelpers` using any of these formats:
    - A qualified provider class: `com.example.MyHelpers`
    - A single qualified method: `com.example.MyHelpers.uppercase`
+   - A shipped provider alias: `@json` or `@string`
    - A runtime helper name: `markdown`
-3. **Via library descriptors:** Third-party libraries can ship a `META-INF/handlebars/helpers` resource file (comma- or line-separated entries in the same formats, with `#` for comments). The processor automatically merges every descriptor it finds on the classpath. Pass `-Ahandlebars.discoverHelpers=false` to ignore these descriptors.
+
+For example, to use all Jackson helpers, add `handlebars-jackson` as a normal dependency and pass `-Ahandlebars.knownHelpers=@json` (equivalent to `dev.handlebarsjava.jackson.JsonHelpers`). For multiple providers or runtime helper names, separate entries with commas, such as `@json,@string,helper`. Bare `json` remains a runtime helper name. See [provider aliases]({{< ref "/docs/reference/processor-options#helper-provider-aliases" >}}) for the complete list.
 
 > **Important:** Helper discovery and `-Ahandlebars.knownHelpers` only inform the compiler that those helpers exist at build time—you still need to register the helper instances on `Handlebars.builder()` before rendering.
 

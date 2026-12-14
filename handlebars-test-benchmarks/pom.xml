@@ -73,6 +73,7 @@
           <compilerArgs>
             <arg>-Ahandlebars.inputDirectories=${project.basedir}/src/main/templates</arg>
             <arg>-Ahandlebars.compilerOptions=KNOWN_HELPERS_ONLY</arg>
+            <arg>-Ahandlebars.knownHelpers=@number</arg>
           </compilerArgs>
         </configuration>
         <executions>

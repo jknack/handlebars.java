@@ -39,7 +39,7 @@ final class ProcessorTestCompiler {
             String sourceName,
             String source)
             throws IOException {
-        return compile(templates, helpers, compilerOptions, null, null, false, sourceName, source);
+        return compile(templates, helpers, compilerOptions, null, null, sourceName, source);
     }
 
     static Result compile(
@@ -48,14 +48,11 @@ final class ProcessorTestCompiler {
             Set<CompilerOption> compilerOptions,
             @Nullable String delimiters,
             @Nullable String policy,
-            boolean discoverHelpers,
             String sourceName,
             String source)
             throws IOException {
         // A valueless option makes the processor run; the in-memory processor supplies the templates.
         var options = new ArrayList<>(List.of("--release", "21", "-A" + HandlebarsProcessor.INPUT_DIRECTORIES));
-        // The runtime engine only sees explicitly registered helpers, so build time must not discover more.
-        if (!discoverHelpers) options.add("-A" + HandlebarsProcessor.DISCOVER_HELPERS + "=false");
         if (!helpers.isEmpty()) {
             options.add("-A" + HandlebarsProcessor.KNOWN_HELPERS + "="
                     + helpers.stream().map(Class::getName).collect(java.util.stream.Collectors.joining(",")));

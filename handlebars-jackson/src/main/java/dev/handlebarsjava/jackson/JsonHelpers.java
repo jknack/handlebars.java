@@ -77,7 +77,7 @@ public class JsonHelpers {
 
     /** Creates a helper provider backed by a default {@link ObjectMapper}. */
     public JsonHelpers() {
-        this(JsonMapper.builder().build());
+        this(JsonMapper.shared());
     }
 
     /**

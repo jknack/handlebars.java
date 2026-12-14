@@ -28,7 +28,6 @@ import org.jspecify.annotations.Nullable;
 @SupportedOptions({
     HandlebarsProcessor.INPUT_DIRECTORIES,
     HandlebarsProcessor.KNOWN_HELPERS,
-    HandlebarsProcessor.DISCOVER_HELPERS,
     HandlebarsProcessor.COMPILER_OPTIONS,
     HandlebarsProcessor.DELIMITERS,
     HandlebarsProcessor.EXTENSIONS,

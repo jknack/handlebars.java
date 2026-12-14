@@ -48,6 +48,19 @@ class HandlebarsProcessorOptionsTest {
     }
 
     @Test
+    void reportsUnknownAliasesAndMissingProviderDependencies() throws Exception {
+        var root = templates("hello");
+        assertThat(errors(root, Map.of(HandlebarsProcessor.KNOWN_HELPERS, "@unknown")))
+                .contains("Unknown helper provider alias '@unknown'", "@json", "@string")
+                .endsWith("(set with -Ahandlebars.knownHelpers)");
+        for (var alias : List.of("@json", "@precompile")) {
+            assertThat(errors(root, Map.of(HandlebarsProcessor.KNOWN_HELPERS, alias)))
+                    .contains("Helper provider alias '" + alias + "' requires", "on the compile classpath")
+                    .endsWith("(set with -Ahandlebars.knownHelpers)");
+        }
+    }
+
+    @Test
     void readsTemplatesWithConfiguredExtensions() throws Exception {
         var root = Files.createDirectories(directory.resolve("views"));
         Files.writeString(root.resolve("page.mustache"), "page {{name}}");
@@ -86,8 +99,7 @@ class HandlebarsProcessorOptionsTest {
                     "  ");
             assertThat(errors(root, options)).as(policy).isEmpty();
         }
-        assertThat(errors(root, Map.of(HandlebarsProcessor.DISCOVER_HELPERS, "false", HandlebarsProcessor.DEBUG, "1")))
-                .isEmpty();
+        assertThat(errors(root, Map.of(HandlebarsProcessor.DEBUG, "1"))).isEmpty();
     }
 
     @Test

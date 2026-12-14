@@ -194,14 +194,14 @@ public enum TextTransform implements Helper {
 
 ## Build-time discovery
 
-When using the [build-time engine]({{< ref "/docs/engines/build-time" >}})—especially with `KNOWN_HELPERS_ONLY` enabled—the annotation processor needs to know which helpers exist during compilation. It discovers helpers from three sources:
+When using the [build-time engine]({{< ref "/docs/engines/build-time" >}})—especially with `KNOWN_HELPERS_ONLY` enabled—the annotation processor needs to know which helpers exist during compilation. It uses two sources:
 
 1. **Current compilation unit:** Annotate provider classes with `@Helper.Provider` (optionally specifying `@Helper.Provider(prefix = "$math.")`) or individual methods and enum constants with `@Helper.Method`.
 2. **External dependencies (`-Ahandlebars.knownHelpers`):** The processor does not scan dependency JARs. Declare helpers from external libraries via compiler arguments using any of these formats:
    - A qualified provider class: `com.example.MyHelpers`
    - A single qualified method: `com.example.MyHelpers.uppercase`
+   - A shipped provider alias: `@json` or `@string` (see [provider aliases]({{< ref "/docs/reference/processor-options#helper-provider-aliases" >}}))
    - A runtime helper name: `markdown`
-3. **Library descriptors (`META-INF/handlebars/helpers`):** Libraries can bundle a `META-INF/handlebars/helpers` file containing comma- or newline-separated entries in the same formats (with `#` for comments). The processor merges every descriptor on the classpath unless `-Ahandlebars.discoverHelpers=false` is set.
 
 {{< callout type="warning" >}}
 Build-time discovery and `-Ahandlebars.knownHelpers` only inform `javac` that those helpers exist for compile-time validation—you still need to register the helper providers on `Handlebars.builder()` before rendering.
@@ -210,4 +210,4 @@ Build-time discovery and `-Ahandlebars.knownHelpers` only inform `javac` that th
 ## See also
 
 - [Custom helpers]({{< ref "custom-helpers" >}}) — Write inline and block helpers with `Options` and `RenderSequence`
-- [Processor options]({{< ref "/docs/reference/processor-options" >}}) — Configure `-Ahandlebars.knownHelpers` and `-Ahandlebars.discoverHelpers`
+- [Processor options]({{< ref "/docs/reference/processor-options" >}}) — Configure `-Ahandlebars.knownHelpers`

@@ -326,21 +326,50 @@ class HandlebarsProcessorTest {
     }
 
     @Test
-    void mergesHelpersFromDependencyDescriptorsUnlessDiscoveryIsDisabled() throws Exception {
-        var root = Files.createDirectories(directory.resolve("templates"));
-        Files.writeString(root.resolve("hello.hbs"), "{{descriptorGreet}}|{{descriptorEcho 1}}");
+    void dependencyHelpersRequireExplicitKnownHelpers() throws Exception {
         var sources = Map.of("Unused", "package example; public class Unused {}");
         var options = Set.of("KNOWN_HELPERS_ONLY");
+        var missing = compile("{{upper \"hello\"}}", sources, "", options);
+        assertThat(missing.success()).isFalse();
+        assertThat(missing.messages()).contains("unknown helper", "upper");
 
-        var discovered = compile(List.of(root), sources, "", options, true);
-        assertThat(discovered.success()).as(discovered.messages()).isTrue();
-        assertThat(Files.readString(discovered.generated().resolve("templates/HelloTemplate.java")))
-                .contains("engine.invokeHelper(\"descriptorGreet\"", "engine.invokeHelper(\"descriptorEcho\"");
+        var explicit = compile("{{upper \"hello\"}}", sources, "dev.handlebarsjava.helper.StringHelpers", options);
+        assertThat(explicit.success()).as(explicit.messages()).isTrue();
+        assertThat(Files.readString(explicit.generated().resolve("templates/HelloTemplate.java")))
+                .contains("StringHelpers.upper(");
+    }
 
-        var disabled = compile(
-                List.of(root), sources, "", options, true, Map.of(HandlebarsProcessor.DISCOVER_HELPERS, "false"));
-        assertThat(disabled.success()).isFalse();
-        assertThat(disabled.messages()).contains("descriptorGreet");
+    @Test
+    void expandsProviderAliasesAndPreservesBareRuntimeHelperNames() throws Exception {
+        var result = compile(
+                "{{upper \"hello\"}}|{{first \"abc\"}}|{{json}}",
+                Map.of("Client", """
+                    package example;
+                    import dev.handlebarsjava.*;
+                    import templates.Templates;
+                    public class Client {
+                        public static String render() {
+                            return Handlebars.builder().withHelper("json", options -> "runtime")
+                                .build().render(Templates.hello(), null);
+                        }
+                    }
+                    """),
+                " @string, @collection, json, dev.handlebarsjava.helper.StringHelpers, @string ",
+                Set.of("KNOWN_HELPERS_ONLY"));
+        assertThat(result.success()).as(result.messages()).isTrue();
+        assertThat(render(result)).isEqualTo("HELLO|a|runtime");
+        assertThat(Files.readString(result.generated().resolve("templates/HelloTemplate.java")))
+                .contains("StringHelpers.upper(", "CollectionHelpers.class,\"first\"", "engine.invokeHelper(\"json\"");
+    }
+
+    @Test
+    void resolvesEveryCoreProviderAlias() throws Exception {
+        var result = compile(
+                "hello",
+                Map.of("Unused", "package example; public class Unused {}"),
+                "@string,@collection,@number,@log,@i18n,@embedded",
+                Set.of("KNOWN_HELPERS_ONLY"));
+        assertThat(result.success()).as(result.messages()).isTrue();
     }
 
     @Test

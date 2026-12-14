@@ -13,13 +13,29 @@ Configure the `handlebars-processor` annotation processor by passing `-A<name>=<
 - `-Ahandlebars.delimiters` — Initial tag delimiters formatted as `<start> <end>`, such as `<% %>`; defaults to `{{ }}`.
 
 **Helpers & security**
-- `-Ahandlebars.knownHelpers` — Comma-separated helper provider classes, qualified Java methods, or runtime helper names (for example, `com.example.MyHelpers,com.example.OtherHelpers.uppercase,markdown`).
-- `-Ahandlebars.discoverHelpers` — Set to `false` to ignore `META-INF/handlebars/helpers` service descriptors.
+- `-Ahandlebars.knownHelpers` — Comma-separated helper provider classes, qualified Java methods, provider aliases, or runtime helper names (for example, `@json,@string,com.example.MyHelpers,com.example.OtherHelpers.uppercase,markdown`).
 - `-Ahandlebars.policy` — Template policy preset: `trusted` (default), `placeholders`, `mustache`, or `builtins`. See [Template policy]({{< ref "/docs/guides/template-policy" >}}).
 
 **Compilation & diagnostics**
 - `-Ahandlebars.compilerOptions` — Comma-separated `CompilerOption` names, such as `STRICT,IGNORE_STAND_ALONE`.
 - `-Ahandlebars.debug` — Prints processor state (rounds, discovered templates, helper classes, and registered helpers) as compiler notes when enabled.
+
+### Helper provider aliases
+
+Aliases expand to provider classes and expose all their helper methods through javac type inspection, without loading the classes. The provider's module must be a normal compile dependency; it does not need to be on the annotation processor path.
+
+| Alias | Provider class | Module |
+|---|---|---|
+| `@json` | `dev.handlebarsjava.jackson.JsonHelpers` | `handlebars-jackson` |
+| `@string` | `dev.handlebarsjava.helper.StringHelpers` | `handlebars-api` |
+| `@collection` | `dev.handlebarsjava.helper.CollectionHelpers` | `handlebars-api` |
+| `@number` | `dev.handlebarsjava.helper.NumberHelpers` | `handlebars-api` |
+| `@log` | `dev.handlebarsjava.helper.LogHelper` | `handlebars-api` |
+| `@i18n` | `dev.handlebarsjava.helper.I18nHelpers` | `handlebars-api` |
+| `@embedded` | `dev.handlebarsjava.helper.EmbeddedHelper` | `handlebars-api` |
+| `@precompile` | `dev.handlebarsjava.precompile.PrecompileHelper` | `handlebars-precompile` |
+
+Use `-Ahandlebars.knownHelpers=@json` to declare all Jackson helpers. Bare `json` still declares only a runtime helper named `json`. Aliases are case-sensitive; unknown aliases and missing provider dependencies fail compilation. Fully qualified classes and individual methods remain supported. Aliases only affect the compiler, not runtime helper registration.
 
 ### Build tool configuration
 
