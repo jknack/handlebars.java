@@ -565,7 +565,7 @@ public final class RenderContext extends RenderSession {
      * @param provider the helper provider class
      * @return the provider instance for this render session
      */
-    public <T> T getHelperInstance(Class<T> provider) {
+    public <T> T getHelper(Class<T> provider) {
         var instance = helperInstances.get(provider);
         if (instance == null) {
             instance = handlebars.helperFactory.create(provider);

@@ -455,7 +455,17 @@ public class JavaGenerator {
                         if (!bound) astArg = defaultFalsyValue(param.type());
 
                         var argumentType = knownArgumentType(boundArg);
-                        if (param.type().is("java.lang.Object")
+                        if (bound
+                                && boundArg instanceof TemplateOpCode.Arg.Literal lit
+                                && lit.value() instanceof Boolean flag
+                                && param.type().is("java.lang.Boolean")) {
+                            argsBuilder.add(flag ? "$T.TRUE" : "$T.FALSE", Boolean.class);
+                        } else if (bound
+                                && boundArg instanceof TemplateOpCode.Arg.Literal lit
+                                && lit.value() instanceof Boolean
+                                && param.type().is("boolean")) {
+                            argsBuilder.add("$L", astArg);
+                        } else if (param.type().is("java.lang.Object")
                                 || param.type().isArray()
                                 || !bound
                                 || argumentType != null && isAssignable(argumentType, param.type())) {
@@ -496,8 +506,7 @@ public class JavaGenerator {
             } else {
                 instanceProviders.add(knownHelper.sourceType().typeName().toString());
                 receiver = CodeBlock.of(
-                        "engine.getHelperInstance($T.class)",
-                        knownHelper.sourceType().typeName());
+                        "engine.getHelper($T.class)", knownHelper.sourceType().typeName());
             }
 
             var invocation = CodeBlock.of("$L.$N($L)", receiver, knownHelper.methodName(), argsBuilder.build());

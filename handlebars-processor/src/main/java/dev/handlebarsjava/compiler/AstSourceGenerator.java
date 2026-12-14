@@ -18,16 +18,16 @@ import java.util.List;
 import javax.lang.model.element.Modifier;
 
 /** Emits constructor calls, not source parsing, in a lazy nested registry holder. */
-final class DocumentSourceGenerator {
+final class AstSourceGenerator {
     private final TypeSpec.Builder holder;
     private int nextMethod;
 
-    private DocumentSourceGenerator(String name) {
+    private AstSourceGenerator(String name) {
         holder = TypeSpec.classBuilder(name).addModifiers(Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL);
     }
 
     static TypeSpec generate(String name, TemplateNode document) {
-        var generator = new DocumentSourceGenerator(name);
+        var generator = new AstSourceGenerator(name);
         var nodes = generator.list(document.nodes());
         generator.holder.addField(
                 FieldSpec.builder(TemplateNode.class, "INSTANCE", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)

@@ -337,7 +337,7 @@ public class HandlebarsCompiler {
                             "Template ast missing for " + name + ": parse with GENERATE_AST enabled");
                 }
                 var holderName = registryType.simpleName() + "_Document_" + (names.size() - 1);
-                registry.addType(DocumentSourceGenerator.generate(holderName, document));
+                registry.addType(AstSourceGenerator.generate(holderName, document));
                 registry.addMethod(MethodSpec.methodBuilder(documentAccessor)
                         .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
                         .returns(TemplateNode.class)

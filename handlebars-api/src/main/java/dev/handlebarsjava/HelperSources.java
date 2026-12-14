@@ -527,7 +527,7 @@ final class HelperSources {
 
     private static Object invoke(HelperMethod helper, Class<?> source, Options options, Object[] args) {
         try {
-            var target = helper.isStatic() ? null : options.renderContext.getHelperInstance(source);
+            var target = helper.isStatic() ? null : options.renderContext.getHelper(source);
             var invoker = helper.invoker();
             if (invoker != null) return invoker.invokeExact(target, args);
             return helper.method().invoke(target, args);

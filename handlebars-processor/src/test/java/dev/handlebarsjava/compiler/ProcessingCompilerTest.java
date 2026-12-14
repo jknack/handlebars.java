@@ -479,7 +479,7 @@ class ProcessingCompilerTest {
                     var parser = new HandlebarsParser();
                     var helpers = HandlebarsCompiler.forProcessing(environment, List.of("sample.Helpers"), OPTIONS);
                     assertThat(helpers.compile(parser.parse("helpers", "{{hello}}", OPTIONS)))
-                            .contains("engine.getHelperInstance(Helpers.class)");
+                            .contains("engine.getHelper(Helpers.class)");
                     assertThat(helpers.compileRegistry(List.of(parser.parse("helpers", "{{hello}}", OPTIONS))))
                             .contains("helperProviders()", "Helpers.class");
                     var compiler = HandlebarsCompiler.forProcessing(environment, List.of(), OPTIONS);
