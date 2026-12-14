@@ -119,12 +119,17 @@ public interface TemplateLoader {
      * @param root classpath base directory (e.g., {@code "/templates"})
      * @param extension file extension appended when resolving names (for example {@code ".hbs"})
      * @return classpath template loader
+     * @throws IllegalArgumentException if both {@code root} and {@code extension} are empty
      */
     static TemplateLoader classpath(ClassLoader classLoader, String root, String extension) {
         Objects.requireNonNull(classLoader, "Class loader");
         Objects.requireNonNull(root, "Template root");
         Objects.requireNonNull(extension, "Template extension");
         var base = root.replace('\\', '/').replaceAll("^/+", "").replaceAll("/+$", "");
+        if (base.isEmpty() && extension.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "A classpath template loader requires a root or an extension to scope resources");
+        }
         return name -> {
             var rawName = withoutExtension(name.replace('\\', '/'), extension);
             var relative = Path.of(rawName).normalize();
