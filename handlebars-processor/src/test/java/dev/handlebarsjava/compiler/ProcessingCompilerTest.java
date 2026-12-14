@@ -428,6 +428,44 @@ class ProcessingCompilerTest {
     }
 
     @Test
+    void diagnosesUnknownHelperOptionsAndInvalidLiteralValues() throws Exception {
+        javac(
+                Map.of("sample.Helpers", """
+                        package sample;
+                        import dev.handlebarsjava.Helper;
+                        public class Helpers {
+                          @Helper.Method("over")
+                          public static String over(String v, @Helper.Hash("a") Boolean a) { return ""; }
+                          @Helper.Method("over")
+                          public static String over(Number v, @Helper.Hash("b") Boolean b) { return ""; }
+                          @Helper.Method("json")
+                          public static String json(Object value, @Helper.Hash("pretty") Boolean pretty,
+                              @Helper.Hash("limit") int limit, @Helper.Hash("view") String view) { return ""; }
+                        }
+                        """),
+                environment -> {
+                    var compiler = HandlebarsCompiler.forProcessing(environment, List.of("sample.Helpers"), OPTIONS);
+                    var parser = new HandlebarsParser();
+                    assertThat(compiler.compile(
+                                    parser.parse("ok", "{{json this pretty=true limit=2 view=\"v\"}}", OPTIONS)))
+                            .isNotNull();
+                    assertThatThrownBy(() -> compiler.compile(parser.parse("over", "{{over 1 c=true}}", OPTIONS)))
+                            .hasMessageContaining("Unknown option 'c'");
+                    assertThatThrownBy(() ->
+                                    compiler.compile(parser.parse("unknown", "{{json this prettier=true}}", OPTIONS)))
+                            .hasMessageContaining("Unknown option 'prettier'")
+                            .hasMessageContaining("pretty");
+                    assertThatThrownBy(() ->
+                                    compiler.compile(parser.parse("bool", "{{json this pretty=\"yes\"}}", OPTIONS)))
+                            .hasMessageContaining("Invalid value")
+                            .hasMessageContaining("expected boolean");
+                    assertThatThrownBy(() -> compiler.compile(parser.parse("int", "{{json this limit=true}}", OPTIONS)))
+                            .hasMessageContaining("expected integer");
+                },
+                new LinkedHashMap<>());
+    }
+
+    @Test
     void validatesInstanceHelperProvidersAndModelBounds() throws Exception {
         javac(
                 Map.of(

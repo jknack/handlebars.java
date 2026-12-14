@@ -342,6 +342,7 @@ public class JavaGenerator {
 
         var overloads = overloadHelpers.get(name);
         if (overloads != null && overloads.size() > 1) {
+            validateHelperArguments(overloads, name, posArgs, hashArgs);
             return CodeBlock.of(
                     "engine.invokeProviderHelper($T.class,$S,$L)",
                     overloads.getFirst().sourceType().typeName(),
@@ -401,6 +402,7 @@ public class JavaGenerator {
 
             // 2. Known Helper Compilation (e.g., {{uppercase "foo"}} or {{user.address.formatCity}})
             var knownHelper = target.helper();
+            validateHelperArguments(List.of(knownHelper), name, posArgs, hashArgs);
             var argsBuilder = CodeBlock.builder();
             var first = true;
 
@@ -1360,6 +1362,102 @@ public class JavaGenerator {
                 yield CodeBlock.of("$L", result);
             }
         };
+    }
+
+    /**
+     * Reports hash options no overload declares, and literal values no declaring overload accepts. Helpers receiving
+     * {@code Options} read the hash themselves and are not checked.
+     */
+    private void validateHelperArguments(
+            List<CompilerHelper> overloads,
+            String name,
+            @Nullable List<TemplateOpCode.Arg> posArgs,
+            @Nullable Map<String, TemplateOpCode.Arg> hashArgs) {
+        var declared = new LinkedHashMap<String, List<CompilerHelper.Parameter>>();
+        for (var helper : overloads) {
+            for (var param : helper.parameters()) {
+                if (param.role() == CompilerHelper.Role.OPTIONS) return;
+                if (param.role() == CompilerHelper.Role.ARGUMENT && param.name() != null) {
+                    declared.computeIfAbsent(param.name(), ignored -> new ArrayList<>())
+                            .add(param);
+                }
+            }
+        }
+        if (hashArgs != null) {
+            for (var entry : hashArgs.entrySet()) {
+                var key = entry.getKey();
+                var candidates = declared.get(key);
+                if (candidates == null) {
+                    throw errorReporter.createHashKeyException(
+                            "Unknown option '" + key + "' for helper '" + name + "'. Supported options: "
+                                    + declared.keySet(),
+                            key,
+                            entry.getValue().symbol());
+                }
+                TemplateException firstProblem = null;
+                var accepted = false;
+                for (var candidate : candidates) {
+                    try {
+                        validateLiteral(name, key, candidate.type(), entry.getValue());
+                        accepted = true;
+                        break;
+                    } catch (TemplateException e) {
+                        if (firstProblem == null) firstProblem = e;
+                    }
+                }
+                if (!accepted && firstProblem != null) throw firstProblem;
+            }
+        }
+        // Positional literals are only checked when the helper has a single overload.
+        if (posArgs != null && overloads.size() == 1) {
+            for (var param : overloads.getFirst().parameters()) {
+                if (param.role() != CompilerHelper.Role.ARGUMENT
+                        || !param.isPositional()
+                        || param.type().isArray()
+                        || (hashArgs != null && hashArgs.containsKey(param.name()))) continue;
+                if (param.positionalIndex() < posArgs.size()) {
+                    validateLiteral(name, param.name(), param.type(), posArgs.get(param.positionalIndex()));
+                }
+            }
+        }
+    }
+
+    private void validateLiteral(String helper, String argument, CompilerType type, TemplateOpCode.Arg arg) {
+        if (!(arg instanceof TemplateOpCode.Arg.Literal literal)) return;
+        var expected = switch (type.typeName().toString()) {
+            case "boolean", "java.lang.Boolean" -> "boolean";
+            case "byte",
+                    "short",
+                    "int",
+                    "long",
+                    "java.lang.Byte",
+                    "java.lang.Short",
+                    "java.lang.Integer",
+                    "java.lang.Long",
+                    "java.math.BigInteger" -> "integer";
+            case "float", "double", "java.lang.Float", "java.lang.Double", "java.math.BigDecimal" -> "number";
+            case "java.lang.String" -> "string";
+            default -> null;
+        };
+        if (expected == null) return;
+        var value = literal.value();
+        var valid = switch (expected) {
+            case "boolean" -> value instanceof Boolean;
+            case "integer" ->
+                value instanceof Number number
+                        && !(number instanceof Double
+                                || number instanceof Float
+                                || number instanceof java.math.BigDecimal);
+            case "number" -> value instanceof Number;
+            default -> value instanceof String;
+        };
+        if (value == null && !type.isPrimitive()) valid = true;
+        if (!valid) {
+            throw errorReporter.createSourceException(
+                    "Invalid value " + literal.symbol().text() + " for '" + argument + "' of helper '" + helper
+                            + "': expected " + expected,
+                    literal.symbol());
+        }
     }
 
     private @Nullable CompilerType knownArgumentType(TemplateOpCode.@Nullable Arg arg) {

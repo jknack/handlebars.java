@@ -118,6 +118,28 @@ public class HandlebarsErrorReporter {
     }
 
     /**
+     * Builds a {@link TemplateException} positioned at a hash key, found on the source line right before its value.
+     * Falls back to the value position when the key is not on the value's line.
+     *
+     * @param message error description
+     * @param key hash key name
+     * @param value symbol of the hash value
+     * @return the constructed exception
+     */
+    public TemplateException createHashKeyException(String message, String key, Symbol value) {
+        var lines = templateSource.split("\r?\n", -1);
+        if (value.line() >= 1 && value.line() <= lines.length) {
+            var text = lines[value.line() - 1];
+            var index = text.lastIndexOf(key, Math.max(0, value.column() - 1));
+            if (index >= 0) {
+                // Symbol columns are one less than the source column, see createSourceException
+                return createSourceException(message, key, value.line(), Math.max(0, index - 1));
+            }
+        }
+        return createSourceException(message, value);
+    }
+
+    /**
      * Builds a {@link TemplateException} from a 1-based line and 0-based column, reporting a 1-based column.
      *
      * @param message error description

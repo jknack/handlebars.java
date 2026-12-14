@@ -23,6 +23,41 @@ public class HelperSourcesTest {
         return handlebars.render(handlebars.getInlineTemplate(template), model);
     }
 
+    public static class Typed {
+        @Helper.Method("typed")
+        public static String typed(
+                Object value, @Helper.Hash("pretty") Boolean pretty, @Helper.Hash("limit") int limit) {
+            return value + ":" + pretty + ":" + limit;
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void rejectsUnknownOptions() {
+        assertThat(render(Typed.class, "{{typed this pretty=true limit=2}}", "x"))
+                .isEqualTo("x:true:2");
+        assertThatThrownBy(() -> render(Typed.class, "{{typed this prettier=true}}", "x"))
+                .hasMessageContaining("Unknown option 'prettier'")
+                .hasMessageContaining("pretty");
+    }
+
+    public static class Overloaded {
+        public static String over(String value, @Helper.Hash("a") Boolean a) {
+            return "s";
+        }
+
+        public static String over(Number value, @Helper.Hash("b") Boolean b) {
+            return "n";
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void checksOptionsOfOverloadedHelpers() {
+        assertThat(render(Overloaded.class, "{{over \"x\" a=true}}{{over 1 b=true}}", "x"))
+                .isEqualTo("sn");
+        assertThatThrownBy(() -> render(Overloaded.class, "{{over \"x\" c=true}}", "x"))
+                .hasMessageContaining("Unknown option 'c'");
+    }
+
     public static class Numbers {
         public static String n(byte v) {
             return "byte";

@@ -16,10 +16,12 @@ import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
@@ -46,7 +48,8 @@ final class HelperSources {
             List<ParameterDef> parameters,
             @Nullable MethodHandle invoker,
             Class<?>[] invocationTypes,
-            boolean handlesBlock) {}
+            boolean handlesBlock,
+            @Nullable Set<String> hashNames) {}
 
     private record ScoredMethod(HelperMethod method, Object[] arguments) {}
 
@@ -124,6 +127,7 @@ final class HelperSources {
                 method = selection.method();
                 arguments = selection.arguments();
             }
+            validateHash(name, method, options);
             var result = invoke(method, source, options, arguments);
             if (!options.isBlockHelper || method.handlesBlock()) {
                 return result;
@@ -140,6 +144,7 @@ final class HelperSources {
             throw new IllegalArgumentException("No helper '" + name + "' found in '" + source.getName() + "'.");
         }
         var selection = select(name, matching, options);
+        validateHash(name, selection.method(), options);
         return invoke(selection.method(), source, options, selection.arguments());
     }
 
@@ -243,7 +248,8 @@ final class HelperSources {
                     parameters.stream()
                             .anyMatch(parameter -> parameter.role() == Role.OPTIONS
                                     || parameter.role() == Role.FN
-                                    || parameter.role() == Role.INVERSE)));
+                                    || parameter.role() == Role.INVERSE),
+                    hashNames(parameters)));
         }
         return result;
     }
@@ -305,6 +311,28 @@ final class HelperSources {
         }
         var selected = mostSpecific.getFirst();
         return new Selection(selected.method(), arguments(selected.method(), options));
+    }
+
+    /** Names of the declared hash options, or {@code null} when the helper reads the hash itself via Options. */
+    private static @Nullable Set<String> hashNames(List<ParameterDef> parameters) {
+        var names = new LinkedHashSet<String>();
+        for (var parameter : parameters) {
+            if (parameter.role() == Role.OPTIONS) return null;
+            if (parameter.role() == Role.ARGUMENT && parameter.name() != null) names.add(parameter.name());
+        }
+        return java.util.Collections.unmodifiableSet(names);
+    }
+
+    /** Rejects hash options that the helper does not declare. Values are left to fail on invocation. */
+    private static void validateHash(String name, HelperMethod method, Options options) {
+        var declared = method.hashNames();
+        if (declared == null || options.hash.isEmpty()) return;
+        for (var key : options.hash.keySet()) {
+            if (!declared.contains(key)) {
+                throw new IllegalArgumentException(
+                        "Unknown option '" + key + "' for helper '" + name + "'. Supported options: " + declared);
+            }
+        }
     }
 
     private static Object[] arguments(HelperMethod method, Options options) {

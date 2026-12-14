@@ -121,6 +121,42 @@ public class JsonHelperTest {
     }
 
     @HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)
+    void badOptionCheckOnCompileTime() {
+        assertThatThrownBy(() -> expectTemplate("{{json this prettier=true}}")
+                        .withHelpers(JsonHelpers.class)
+                        .withInput(new Object())
+                        .preparesSuccessfully())
+                .isInstanceOf(TemplateException.class)
+                .hasMessage("""
+                        badOptionCheckOnCompileTime.hbs:[1,12]: Unknown option 'prettier' for helper 'json'. Supported options: [value, default, view, htmlSafe, pretty]:
+                           1 | {{json this prettier=true}}
+                             |             ^^^^^^^^\
+                        """);
+
+        assertThatThrownBy(() -> expectTemplate("{{json this pretty='yes'}}")
+                        .withHelpers(JsonHelpers.class)
+                        .withInput(new Object())
+                        .preparesSuccessfully())
+                .isInstanceOf(TemplateException.class)
+                .hasMessage("""
+                        badOptionCheckOnCompileTime.hbs:[1,19]: Invalid value 'yes' for 'pretty' of helper 'json': expected boolean:
+                           1 | {{json this pretty='yes'}}
+                             |                    ^^^^^\
+                        """);
+    }
+
+    @HandlebarsTest(HandlebarsTest.Engine.RUNTIME)
+    void badOptionCheckOnRuntime() {
+        assertThatThrownBy(() -> expectTemplate("{{json this prettier=true}}")
+                        .withHelpers(JsonHelpers.class)
+                        .withInput(new Object())
+                        .rendersTo(""))
+                .isInstanceOf(TemplateException.class)
+                .hasMessage(
+                        "badOptionCheckOnRuntime.hbs:[1,1] {{json this prettier=true}}: Unknown option 'prettier' for helper 'json'. Supported options: [value, default, view, htmlSafe, pretty]");
+    }
+
+    @HandlebarsTest
     void helperIsKnownFromExplicitProvider() {
         expectTemplate("{{json model pretty=true}}")
                 .withHelpers(JsonHelpers.class)
