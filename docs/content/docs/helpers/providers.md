@@ -31,7 +31,7 @@ Templates invoke namespaced helpers using standard space-separated Handlebars ar
 ```
 
 {{< callout type="info" >}}
-**Handlebars.java extension:** Helper prefixing is specific to Handlebars.java and is not supported by Handlebars.js. Always pass arguments separated by spaces (`{{$math.max a b}}`), not parentheses (`{{$math.max(a b)}}`).
+**Handlebars.java extension:** Helper prefixing is specific to Handlebars.java and is not supported by Handlebars.js. Always pass arguments separated by spaces `{{$math.max a b}}`, not parentheses `{{$math.max(a b)}}`.
 {{< /callout >}}
 
 ## Parameter binding and annotations
@@ -138,6 +138,7 @@ By default (`HelperFactory.DEFAULT`), Handlebars invokes the class's public no-a
 public class DIHelper {
     private final TranslationService translations;
 
+    @Inject
     public DIHelper(TranslationService translations) {
         this.translations = translations;
     }
@@ -146,9 +147,9 @@ public class DIHelper {
         return translations.get(key, options.locale());
     }
 }
-
+// Jooby example
 var handlebars = Handlebars.builder()
-    .withHelperFactory(applicationContext::getBean)
+    .withHelperFactory(this::require)
     .withHelpers(DIHelper.class)
     .build();
 ```

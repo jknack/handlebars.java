@@ -11,7 +11,7 @@ theme = 'hextra'
 
 [menu]
   [[menu.main]]
-    name = "Get Started"
+    name = "Getting Started"
     pageRef = '/docs/getting-started'
     weight = 1
   [[menu.main]]

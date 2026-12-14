@@ -9,6 +9,7 @@ import dev.handlebarsjava.Decorator;
 import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.Helper;
 import dev.handlebarsjava.HelperFactory;
+import dev.handlebarsjava.MessageSource;
 import dev.handlebarsjava.TemplateLoader;
 import dev.handlebarsjava.TemplateRegistry;
 import dev.handlebarsjava.jackson.JsonHelpers;
@@ -45,7 +46,7 @@ import tools.jackson.databind.ObjectMapper;
  * Autoconfigures a {@link Handlebars} engine and a view resolver for Spring WebMVC or Spring WebFlux.
  *
  * <p>The engine loads {@code *.hbs} templates from {@code classpath:/templates}, resolves {@code {{i18n}}} keys
- * through the application's message source and registers every {@link Helper} and {@link Decorator} bean under its
+ * through a {@link MessageSource} bean, or else the application's Spring message source and registers every {@link Helper} and {@link Decorator} bean under its
  * bean name. Helper provider classes are created through Spring ({@link SpringHelperFactory}) unless the
  * application defines its own {@link HelperFactory}. Every property lives under {@code spring.handlebars}.
  */
@@ -83,6 +84,7 @@ public class HandlebarsAutoConfiguration {
                 ApplicationContext context,
                 ListableBeanFactory beanFactory,
                 HelperFactory helperFactory,
+                ObjectProvider<MessageSource> messages,
                 ObjectProvider<TemplateRegistry> registries,
                 ObjectProvider<TemplateCache> cache,
                 ObjectProvider<TemplatePolicy> policy,
@@ -91,7 +93,7 @@ public class HandlebarsAutoConfiguration {
             var builder = RuntimeHandlebars.builder()
                     .withLoader(TemplateLoader.classpath(properties.getPath(), properties.getSuffix()));
             registries.orderedStream().forEach(builder::withRegistry);
-            configure(builder, context, beanFactory, helperFactory);
+            configure(builder, context, beanFactory, helperFactory, messages);
             if (properties.isCache()) {
                 cache.ifUnique(builder::withCache);
             } else {
@@ -120,11 +122,12 @@ public class HandlebarsAutoConfiguration {
                 ApplicationContext context,
                 ListableBeanFactory beanFactory,
                 HelperFactory helperFactory,
+                ObjectProvider<MessageSource> messages,
                 ObjectProvider<TemplateRegistry> registries,
                 ObjectProvider<HandlebarsEngineCustomizer> customizers) {
             var builder = Handlebars.builder();
             registries.orderedStream().forEach(builder::withRegistry);
-            configure(builder, context, beanFactory, helperFactory);
+            configure(builder, context, beanFactory, helperFactory, messages);
             customizers.orderedStream().forEach(customizer -> customizer.customize(builder));
             return builder.build();
         }
@@ -134,8 +137,9 @@ public class HandlebarsAutoConfiguration {
             Handlebars.Builder builder,
             ApplicationContext context,
             ListableBeanFactory beanFactory,
-            HelperFactory helperFactory) {
-        builder.withMessages(SpringMessages.of(context));
+            HelperFactory helperFactory,
+            ObjectProvider<MessageSource> messages) {
+        builder.withMessages(messages.getIfAvailable(() -> SpringMessages.of(context)));
         builder.withHelperFactory(helperFactory);
         beanFactory.getBeansOfType(Helper.class).forEach(builder::withHelper);
         beanFactory.getBeansOfType(Decorator.class).forEach(builder::withDecorator);

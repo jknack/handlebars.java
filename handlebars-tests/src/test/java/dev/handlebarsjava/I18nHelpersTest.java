@@ -36,6 +36,32 @@ public class I18nHelpersTest {
     }
 
     @HandlebarsTest
+    void exportsI18next() {
+        render(
+                "{{i18njs 'es' wrap=false}}",
+                Locale.ROOT,
+                null,
+                "  i18next.addResourceBundle(\"es\", \"translation\", {\n"
+                        + "    \"hello\": \"¡Hola {{arg0}}!\",\n"
+                        + "    \"plain\": \"It's plain\",\n"
+                        + "    \"total\": \"Total: {{arg0, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}}\"\n"
+                        + "  }, true, true);\n");
+    }
+
+    @HandlebarsTest
+    void exportsJson() {
+        render(
+                "{{i18njs 'es' format='json'}}",
+                Locale.ROOT,
+                null,
+                "{\n"
+                        + "  \"hello\": \"¡Hola {{arg0}}!\",\n"
+                        + "  \"plain\": \"It's plain\",\n"
+                        + "  \"total\": \"Total: {{arg0, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}}\"\n"
+                        + "}");
+    }
+
+    @HandlebarsTest
     void formatsWithArguments() {
         render("{{i18n 'hello' name}}", Locale.ROOT, null, "Hello Ana!");
     }

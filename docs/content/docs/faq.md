@@ -56,4 +56,4 @@ Configure an alternative `StandardEscapingStrategy` on the engine builder—such
 
 ## How do I render Jackson `JsonNode` objects in 5.0?
 
-`JsonNodeValueResolver` was removed in 5.0. Convert JSON payloads into standard Java `Map` and `List` structures before rendering, or use the `handlebars-jackson3` integration module. See [JSON support]({{< ref "/docs/guides/json" >}}).
+`JsonNodeValueResolver` was removed in 5.0. Convert JSON payloads into standard Java `Map` and `List` structures before rendering. See [JSON support]({{< ref "/docs/guides/json" >}}).
