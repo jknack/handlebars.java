@@ -16,8 +16,8 @@ import java.util.Map;
 // Render to a String:
 String html = handlebars.render("greeting.hbs", Map.of("name", "Ada"));
 
-// Render to a caller-owned UTF-8 byte[]:
-byte[] utf8 = handlebars.renderBytes("greeting.hbs", Map.of("name", "Ada"));
+// Render to a caller-owned byte[]:
+byte[] bytes = handlebars.renderBytes("greeting.hbs", Map.of("name", "Ada"));
 
 // With a type-safe build-time accessor:
 String typed = handlebars.render(Templates.greeting(), new Greeting("Ada"));

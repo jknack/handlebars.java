@@ -63,7 +63,7 @@ import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import java.util.Set;
 
 var runtime = RuntimeHandlebars.builder()
-    .withOptions(Set.of(CompilerOption.GENERATE_AST))
+    .withOptions(CompilerOption.GENERATE_AST)
     .withLoader(loader)
     .build();
 

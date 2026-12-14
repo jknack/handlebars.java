@@ -160,7 +160,7 @@ In 5.0, unqualified paths resolve **strictly against the current context frame**
 The 4.x `Template` interface combined rendering, source inspection, AST traversal, and JavaScript compilation. In 5.x, compiled templates implement `dev.handlebarsjava.ExecutableTemplate<T>`, which is strictly an execution contract:
 
 - **Rendering:** Render via `handlebars.render(template, model)`, `handlebars.renderBytes(template, model)`, or `handlebars.renderer(template)` (see [Rendering & output APIs]({{< ref "/docs/guides/rendering" >}})).
-- **Source retention (`KEEP_SOURCE`):** 4.x always retained template source (`template.text()`). In 5.x, source is discarded by default to reduce memory usage; enable `CompilerOption.KEEP_SOURCE` if you need `template.getSource()` to return the original source.
+- **Source retention (`KEEP_SOURCE` / `KEEP_BLOCK_SOURCE`):** 4.x always retained template source (`template.text()`). In 5.x, source is discarded by default to reduce memory usage—enable `CompilerOption.KEEP_SOURCE` if you need `template.getSource()` to return the full original source (which automatically enables `KEEP_BLOCK_SOURCE` as well), or enable `CompilerOption.KEEP_BLOCK_SOURCE` alone to retain only the source chunks for `TemplateBlock` instances.
 - **AST & metadata analysis (`GENERATE_AST`):** 4.x exposed tag and variable collection directly on `Template` (`collect(...)`, `collectReferenceParameters()`). In 5.x, AST retention is disabled by default; enable `CompilerOption.GENERATE_AST` and query `TemplateNode` via `handlebars-ast` (see [Template analysis]({{< ref "/docs/guides/template-analysis" >}})).
 
 ## Helpers and `Options`
@@ -222,7 +222,7 @@ public static void repeat(Object context, int times, Options options) {
 
 The `handlebars-caffeine` and `handlebars-guava-cache` modules are removed. `RuntimeHandlebars` caches parsed templates through the single-method `dev.handlebarsjava.runtime.TemplateCache` interface:
 
-```javaa
+```java
 @FunctionalInterface
 public interface TemplateCache {
     @Nullable ExecutableTemplate<?> get(Key key, Function<Key, @Nullable ExecutableTemplate<?>> factory);
@@ -235,7 +235,7 @@ public interface TemplateCache {
 ## Property lookup and JSON
 
 - **`ValueResolver` → `PropertyLookup`:** `ValueResolver` (`MapValueResolver`, `JavaBeanValueResolver`, `FieldValueResolver`, `MethodValueResolver`) is replaced by `dev.handlebarsjava.lookup.PropertyLookup`. `DefaultPropertyLookup` handles records, JavaBeans, public fields, `Map`s, lists, and arrays out of the box; register custom lookups via `builder.withPropertyLookup(...)`.
-- **`JsonNodeValueResolver` removed:** There is no direct `PropertyLookup` replacement for Jackson `JsonNode`. Convert JSON payloads to `Map` / `List` structures before rendering, or use `handlebars-jackson3` (see [JSON support]({{< ref "/docs/guides/json" >}})).
+- **`JsonNodeValueResolver` removed:** There is no direct `PropertyLookup` replacement for Jackson `JsonNode`. Convert JSON payloads to `Map` / `List` structures before rendering (see [JSON support]({{< ref "/docs/guides/json" >}})).
 
 ## Browser precompilation and build plugins
 
