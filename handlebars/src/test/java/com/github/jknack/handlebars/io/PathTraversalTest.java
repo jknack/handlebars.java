@@ -173,6 +173,14 @@ public class PathTraversalTest {
   }
 
   @Test
+  public void shouldBlockEncodedAndBackslashTraversal() {
+    ClassPathTemplateLoader loader = new ClassPathTemplateLoader("/templates/", ".hbs");
+    for (String name : new String[] {"%2e%2e/x", ".%2e/x", "..%2fx", "%2e%2e%2fx", "..\\x"}) {
+      assertThrows(IllegalArgumentException.class, () -> loader.sourceAt(name), name);
+    }
+  }
+
+  @Test
   public void shouldNotRootWithEmptySuffix() {
     assertThrows(IllegalArgumentException.class, () -> new ClassPathTemplateLoader("/", ""));
     assertThrows(IllegalArgumentException.class, () -> new ClassPathTemplateLoader("/", null));

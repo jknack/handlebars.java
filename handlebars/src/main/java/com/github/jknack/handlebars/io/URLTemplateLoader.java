@@ -73,6 +73,12 @@ public abstract class URLTemplateLoader extends AbstractTemplateLoader {
    * @return Safe path.
    */
   protected final String classpathResource(String location) {
+    // Resource APIs (e.g. Jetty 12 ServletContext.getResource) may percent-decode the location
+    // after our check, turning %2e%2e into '..'. Fail closed on ambiguous representations.
+    if (location.indexOf('%') >= 0 || location.indexOf('\\') >= 0) {
+      throw new IllegalArgumentException(
+          "Path traversal attempt detected. Encoded or backslash path: " + location);
+    }
     // Convert the separator back to '/' because ClassLoader expects forward slashes,
     // even if Paths.get() runs on a Windows host.
     String resolvedPath =
