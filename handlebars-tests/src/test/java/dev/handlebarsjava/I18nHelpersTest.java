@@ -24,63 +24,132 @@ import org.junit.jupiter.api.Test;
 public class I18nHelpersTest {
     private static final MessageSource MESSAGES = MessageSource.bundle("i18n/messages");
 
-    private static void render(String template, Locale builderLocale, Locale renderLocale, String expected) {
-        var assertion = expectTemplate(template)
+    @HandlebarsTest
+    void formatsWithArguments() {
+        expectTemplate("{{i18n 'hello' name}}")
                 .withHelpers(I18nHelpers.class)
                 .withHelpers(StringHelpers.class)
                 .withMessages(MESSAGES)
-                .withInput(mapOf("name", "Ana", "amount", 1234.5));
-        if (builderLocale != null) assertion.withLocale(builderLocale);
-        if (renderLocale != null) assertion.withRenderLocale(renderLocale);
-        assertion.rendersTo(expected);
-    }
-
-    @HandlebarsTest
-    void formatsWithArguments() {
-        render("{{i18n 'hello' name}}", Locale.ROOT, null, "Hello Ana!");
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .rendersTo("Hello Ana!");
     }
 
     @HandlebarsTest
     void usesBuilderLocale() {
-        render("{{i18n 'hello' name}}", Locale.of("es"), null, "¡Hola Ana!");
+        expectTemplate("{{i18n 'hello' name}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.of("es"))
+                .rendersTo("¡Hola Ana!");
     }
 
     @HandlebarsTest
     void renderLocaleOverridesBuilderLocale() {
-        render("{{i18n 'hello' name}}", Locale.ROOT, Locale.of("es"), "¡Hola Ana!");
+        expectTemplate("{{i18n 'hello' name}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.of("es"))
+                .rendersTo("¡Hola Ana!");
     }
 
     @HandlebarsTest
     void localeHashOverridesRenderLocale() {
-        render("{{i18n 'hello' name locale='en'}}", Locale.of("es"), Locale.of("es"), "Hello Ana!");
+        expectTemplate("{{i18n 'hello' name locale='en'}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.of("es"))
+                .withRenderLocale(Locale.of("es"))
+                .rendersTo("Hello Ana!");
     }
 
     @HandlebarsTest
     void fallsBackToDefaultBundle() {
-        render("{{i18n 'plain'}}", Locale.ROOT, Locale.of("es"), "It&#x27;s plain");
+        expectTemplate("{{i18n 'plain'}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.of("es"))
+                .rendersTo("It&#x27;s plain");
     }
 
     @HandlebarsTest
     void formatsNumbersWithTheLocale() {
-        render("{{i18n 'total' amount}}", Locale.ROOT, Locale.GERMANY, "Total: 1.234,50");
-        render("{{i18n 'total' amount}}", Locale.ROOT, Locale.US, "Total: 1,234.50");
+        expectTemplate("{{i18n 'total' amount}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.GERMANY)
+                .rendersTo("Total: 1.234,50");
+        expectTemplate("{{i18n 'total' amount}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.US)
+                .rendersTo("Total: 1,234.50");
     }
 
     @HandlebarsTest
     void missingMessage() {
-        render("{{i18n 'nope'}}", Locale.ROOT, null, "???nope???");
-        render("{{i18n 'nope' default='Fallback'}}", Locale.ROOT, null, "Fallback");
+        expectTemplate("{{i18n 'nope'}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .rendersTo("???nope???");
+        expectTemplate("{{i18n 'nope' default='Fallback'}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .rendersTo("Fallback");
     }
 
     @HandlebarsTest
     void exposesTheLocaleAsData() {
-        render("{{@locale}}", Locale.ROOT, Locale.CANADA_FRENCH, "fr-CA");
+        expectTemplate("{{@locale}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.CANADA_FRENCH)
+                .rendersTo("fr-CA");
     }
 
     @HandlebarsTest
     void numberFormatUsesTheRenderLocale() {
-        render("{{numberFormat amount}}", Locale.ROOT, Locale.GERMANY, "1.234,5");
-        render("{{numberFormat amount locale='en'}}", Locale.ROOT, Locale.GERMANY, "1,234.5");
+        expectTemplate("{{numberFormat amount}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.GERMANY)
+                .rendersTo("1.234,5");
+        expectTemplate("{{numberFormat amount locale='en'}}")
+                .withHelpers(I18nHelpers.class)
+                .withHelpers(StringHelpers.class)
+                .withMessages(MESSAGES)
+                .withInput(mapOf("name", "Ana", "amount", 1234.5))
+                .withLocale(Locale.ROOT)
+                .withRenderLocale(Locale.GERMANY)
+                .rendersTo("1,234.5");
     }
 
     @Test

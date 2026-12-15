@@ -44,13 +44,6 @@ class TemplatePolicyTest {
         return runtime.render(runtime.getInlineTemplate(source), model);
     }
 
-    private static void rejected(TemplatePolicy policy, String source, String message) {
-        assertThatThrownBy(() -> runtime(policy).getInlineTemplate(source))
-                .isInstanceOf(TemplateException.class)
-                .hasMessageContaining(message)
-                .hasMessageContaining("template policy");
-    }
-
     @Test
     void trustedAllowsEverything() {
         assertThat(render(TemplatePolicy.trusted(), "{{{shout name}}}", Map.of("name", "a")))
@@ -63,17 +56,50 @@ class TemplatePolicyTest {
         assertThat(render(
                         policy, "{{name}} {{user.email}} {{!c}}", Map.of("name", "Ada", "user", Map.of("email", "e"))))
                 .isEqualTo("Ada e ");
-        rejected(policy, "{{shout name}}", "Helper 'shout'");
-        rejected(policy, "{{#if name}}x{{/if}}", "Helper 'if'");
-        rejected(policy, "{{#items}}x{{/items}}", "Sections");
-        rejected(policy, "{{{name}}}", "Unescaped");
-        rejected(policy, "{{&name}}", "Unescaped");
-        rejected(policy, "{{> p}}", "Partials");
-        rejected(policy, "{{this}}", "Printing the context");
-        rejected(policy, "{{.}}", "Printing the context");
-        rejected(policy, "{{=<% %>=}}<%name%>", "Delimiter changes");
-        rejected(policy, "{{#fragment \"f\"}}x{{/fragment}}", "Fragments");
-        rejected(policy, "{{#*inline \"p\"}}x{{/inline}}", "Inline partials");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{shout name}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'shout'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#if name}}x{{/if}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'if'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#items}}x{{/items}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Sections")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{{name}}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Unescaped")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{&name}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Unescaped")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{> p}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Partials")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{this}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Printing the context")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{.}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Printing the context")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{=<% %>=}}<%name%>"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Delimiter changes")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#fragment \"f\"}}x{{/fragment}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Fragments")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#*inline \"p\"}}x{{/inline}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Inline partials")
+                .hasMessageContaining("template policy");
     }
 
     @Test
@@ -95,9 +121,18 @@ class TemplatePolicyTest {
                 .isEqualTo("yes12");
         assertThat(render(policy, "{{#items}}{{.}}{{/items}}", Map.of("items", List.of(1, 2))))
                 .isEqualTo("12");
-        rejected(policy, "{{shout name}}", "Helper 'shout'");
-        rejected(policy, "{{#if (shout a)}}x{{/if}}", "Helper 'shout'");
-        rejected(policy, "{{> p}}", "Partials");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{shout name}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'shout'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#if (shout a)}}x{{/if}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'shout'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{> p}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Partials")
+                .hasMessageContaining("template policy");
     }
 
     @Test
@@ -107,10 +142,22 @@ class TemplatePolicyTest {
                 .isEqualTo("yes!");
         assertThat(render(policy, "{{{name}}} {{this.name}}", Map.of("name", "<Ada>")))
                 .isEqualTo("<Ada> &lt;Ada&gt;");
-        rejected(policy, "{{#if feature}}x{{/if}}", "Helper 'if'");
-        rejected(policy, "{{#each items}}x{{/each}}", "Helper 'each'");
-        rejected(policy, "{{if feature}}", "Helper 'if'");
-        rejected(policy, "{{#*inline \"p\"}}x{{/inline}}", "Inline partials");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#if feature}}x{{/if}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'if'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#each items}}x{{/each}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'each'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{if feature}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'if'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#*inline \"p\"}}x{{/inline}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Inline partials")
+                .hasMessageContaining("template policy");
         assertThatCode(() -> runtime(policy).getInlineTemplate("{{>*dynamic}}")).doesNotThrowAnyException();
     }
 
@@ -118,8 +165,14 @@ class TemplatePolicyTest {
     void allowsListedHelpersAndSubexpressions() {
         var policy = TemplatePolicy.builder().allowHelpers("shout").build();
         assertThat(render(policy, "{{shout name}}", Map.of("name", "a"))).isEqualTo("A");
-        rejected(policy, "{{shout (shout name)}}", "Subexpressions");
-        rejected(policy, "{{#if a}}x{{/if}}", "Helper 'if'");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{shout (shout name)}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Subexpressions")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{#if a}}x{{/if}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Helper 'if'")
+                .hasMessageContaining("template policy");
     }
 
     @Test
@@ -131,8 +184,14 @@ class TemplatePolicyTest {
         var runtime = RuntimeHandlebars.builder().withPolicy(policy).build();
         assertThat(runtime.render(runtime.getInlineTemplate("{{#*inline \"mine\"}}in{{/inline}}{{> mine}}"), Map.of()))
                 .isEqualTo("in");
-        rejected(policy, "{{> footer}}", "Partial 'footer'");
-        rejected(policy, "{{> (lookup . 'p')}}", "Dynamic partials");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{> footer}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Partial 'footer'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> runtime(policy).getInlineTemplate("{{> (lookup . 'p')}}"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Dynamic partials")
+                .hasMessageContaining("template policy");
     }
 
     @Test

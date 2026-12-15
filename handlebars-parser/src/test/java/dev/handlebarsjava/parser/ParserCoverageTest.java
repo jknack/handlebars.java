@@ -25,18 +25,14 @@ class ParserCoverageTest {
         return new HandlebarsParser().parse("t.hbs", source, Set.of(), policy, "{{", "}}");
     }
 
-    private static void accepts(TemplatePolicy policy, String source) {
-        assertThatCode(() -> parse(policy, source)).as(source).doesNotThrowAnyException();
-    }
-
-    private static void rejects(TemplatePolicy policy, String source, String message) {
-        assertThatThrownBy(() -> parse(policy, source)).as(source).hasMessageContaining(message);
-    }
-
     @Test
     void policyRejectsDelimiterChangesUnlessAllowed() {
-        rejects(policy().build(), "{{=<% %>=}}", "Delimiter changes");
-        accepts(policy(Feature.DELIMITER_CHANGES).build(), "{{=<% %>=}}");
+        assertThatThrownBy(() -> parse(policy().build(), "{{=<% %>=}}"))
+                .as("{{=<% %>=}}")
+                .hasMessageContaining("Delimiter changes");
+        assertThatCode(() -> parse(policy(Feature.DELIMITER_CHANGES).build(), "{{=<% %>=}}"))
+                .as("{{=<% %>=}}")
+                .doesNotThrowAnyException();
     }
 
     @Test
@@ -45,15 +41,26 @@ class ParserCoverageTest {
                 .allowHelpers("if")
                 .allowPartials("known")
                 .build();
-        accepts(
-                policy,
-                "{{#if x}}{{#*inline \"a\"}}A{{/inline}}{{else}}{{#*inline \"b\"}}B{{/inline}}{{/if}}{{> a}}{{> b}}");
-        accepts(policy, "{{#> known}}{{#*inline \"c\"}}C{{/inline}}{{/known}}{{> c}}");
-        accepts(policy, "{{#*inline \"d\"}}{{#*inline \"e\"}}E{{/inline}}{{/inline}}{{> d}}{{> e}}");
-        accepts(policy, "{{#*inline \"f\"}}F{{/inline}}{{#> known}}{{> f}}{{/known}}");
-        accepts(policy, "{{> @partial-block}}");
-        rejects(policy, "{{> unknown}}", "Partial 'unknown'");
-        rejects(policy, "{{#*inline foo}}x{{/inline}}", "string literal");
+        assertThatCode(
+                        () -> parse(
+                                policy,
+                                "{{#if x}}{{#*inline \"a\"}}A{{/inline}}{{else}}{{#*inline \"b\"}}B{{/inline}}{{/if}}{{> a}}{{> b}}"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy, "{{#> known}}{{#*inline \"c\"}}C{{/inline}}{{/known}}{{> c}}"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy, "{{#*inline \"d\"}}{{#*inline \"e\"}}E{{/inline}}{{/inline}}{{> d}}{{> e}}"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy, "{{#*inline \"f\"}}F{{/inline}}{{#> known}}{{> f}}{{/known}}"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy, "{{> @partial-block}}"))
+                .as("{{> @partial-block}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(policy, "{{> unknown}}"))
+                .as("{{> unknown}}")
+                .hasMessageContaining("Partial 'unknown'");
+        assertThatThrownBy(() -> parse(policy, "{{#*inline foo}}x{{/inline}}"))
+                .as("{{#*inline foo}}x{{/inline}}")
+                .hasMessageContaining("string literal");
     }
 
     @Test
@@ -61,61 +68,137 @@ class ParserCoverageTest {
         var policy = policy(Feature.PARTIALS, Feature.INLINE_PARTIALS)
                 .allowHelpers("if")
                 .build();
-        rejects(policy, "{{#> p}}{{{x}}}{{/p}}", "Unescaped output");
-        rejects(policy, "{{#> p}}{{> a (foo 1)}}{{/p}}", "Subexpressions");
-        rejects(policy, "{{#if x}}{{{x}}}{{/if}}", "Unescaped output");
-        rejects(policy, "{{#*inline \"p\"}}{{{x}}}{{/inline}}", "Unescaped output");
-        rejects(policy, "{{#> p}}{{*dec}}{{/p}}", "Decorators are not allowed");
-        rejects(policy, "{{#> p}}{{#*dec}}x{{/dec}}{{/p}}", "Decorators are not allowed");
+        assertThatThrownBy(() -> parse(policy, "{{#> p}}{{{x}}}{{/p}}"))
+                .as("{{#> p}}{{{x}}}{{/p}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy, "{{#> p}}{{> a (foo 1)}}{{/p}}"))
+                .as("{{#> p}}{{> a (foo 1)}}{{/p}}")
+                .hasMessageContaining("Subexpressions");
+        assertThatThrownBy(() -> parse(policy, "{{#if x}}{{{x}}}{{/if}}"))
+                .as("{{#if x}}{{{x}}}{{/if}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy, "{{#*inline \"p\"}}{{{x}}}{{/inline}}"))
+                .as("{{#*inline \"p\"}}{{{x}}}{{/inline}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy, "{{#> p}}{{*dec}}{{/p}}"))
+                .as("{{#> p}}{{*dec}}{{/p}}")
+                .hasMessageContaining("Decorators are not allowed");
+        assertThatThrownBy(() -> parse(policy, "{{#> p}}{{#*dec}}x{{/dec}}{{/p}}"))
+                .as("{{#> p}}{{#*dec}}x{{/dec}}{{/p}}")
+                .hasMessageContaining("Decorators are not allowed");
     }
 
     @Test
     void policyChecksInheritedAndDefinedBlocks() {
         var policy = policy(Feature.PARTIALS).build();
-        rejects(policy, "{{<layout}}{{$title}}{{{x}}}{{/title}}{{/layout}}", "Unescaped output");
-        rejects(policy, "{{$title}}{{{x}}}{{/title}}", "Unescaped output");
-        accepts(policy, "{{<layout}}{{$title}}{{x}}{{/title}}{{/layout}}");
-        rejects(policy().build(), "{{<layout}}x{{/layout}}", "Partials are not allowed");
-        rejects(policy().build(), "{{#> layout}}x{{/layout}}", "Partials are not allowed");
-        rejects(policy().build(), "{{> layout}}", "Partials are not allowed");
+        assertThatThrownBy(() -> parse(policy, "{{<layout}}{{$title}}{{{x}}}{{/title}}{{/layout}}"))
+                .as("{{<layout}}{{$title}}{{{x}}}{{/title}}{{/layout}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy, "{{$title}}{{{x}}}{{/title}}"))
+                .as("{{$title}}{{{x}}}{{/title}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatCode(() -> parse(policy, "{{<layout}}{{$title}}{{x}}{{/title}}{{/layout}}"))
+                .as("{{<layout}}{{$title}}{{x}}{{/title}}{{/layout}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(policy().build(), "{{<layout}}x{{/layout}}"))
+                .as("{{<layout}}x{{/layout}}")
+                .hasMessageContaining("Partials are not allowed");
+        assertThatThrownBy(() -> parse(policy().build(), "{{#> layout}}x{{/layout}}"))
+                .as("{{#> layout}}x{{/layout}}")
+                .hasMessageContaining("Partials are not allowed");
+        assertThatThrownBy(() -> parse(policy().build(), "{{> layout}}"))
+                .as("{{> layout}}")
+                .hasMessageContaining("Partials are not allowed");
     }
 
     @Test
     void policyChecksOutputAndContext() {
-        rejects(policy().build(), "{{{x}}}", "Unescaped output");
-        rejects(policy().build(), "{{&x}}", "Unescaped output");
-        rejects(policy().build(), "{{{x 1}}}", "Unescaped output");
-        accepts(policy(Feature.UNESCAPED_OUTPUT).build(), "{{{x}}}");
-        rejects(policy().build(), "{{this}}", "Printing the context");
-        rejects(policy().build(), "{{.}}", "Printing the context");
-        accepts(policy(Feature.CONTEXT_OUTPUT).build(), "{{this}}{{.}}");
-        accepts(policy().build(), "{{this.x}}");
+        assertThatThrownBy(() -> parse(policy().build(), "{{{x}}}"))
+                .as("{{{x}}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy().build(), "{{&x}}"))
+                .as("{{&x}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatThrownBy(() -> parse(policy().build(), "{{{x 1}}}"))
+                .as("{{{x 1}}}")
+                .hasMessageContaining("Unescaped output");
+        assertThatCode(() -> parse(policy(Feature.UNESCAPED_OUTPUT).build(), "{{{x}}}"))
+                .as("{{{x}}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(policy().build(), "{{this}}"))
+                .as("{{this}}")
+                .hasMessageContaining("Printing the context");
+        assertThatThrownBy(() -> parse(policy().build(), "{{.}}"))
+                .as("{{.}}")
+                .hasMessageContaining("Printing the context");
+        assertThatCode(() -> parse(policy(Feature.CONTEXT_OUTPUT).build(), "{{this}}{{.}}"))
+                .as("{{this}}{{.}}")
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy().build(), "{{this.x}}"))
+                .as("{{this.x}}")
+                .doesNotThrowAnyException();
     }
 
     @Test
     void policyChecksBlocksAndSections() {
         var none = policy().build();
-        rejects(none, "{{#items}}x{{/items}}", "Sections are not allowed");
-        rejects(none, "{{#items a=1}}x{{/items}}", "Helper 'items' is not allowed");
-        rejects(none, "{{#items 1}}x{{/items}}", "Helper 'items' is not allowed");
-        accepts(policy(Feature.SECTIONS).build(), "{{#items}}x{{/items}}");
-        rejects(policy(Feature.SECTIONS).build(), "{{#items 1}}x{{/items}}", "Helper 'items'");
-        accepts(policy().allowHelpers("items").build(), "{{#items 1}}x{{/items}}");
-        rejects(none, "{{#fragment \"a\"}}x{{/fragment}}", "Fragments are not allowed");
-        accepts(policy(Feature.FRAGMENTS).build(), "{{#fragment \"a\"}}x{{/fragment}}");
-        accepts(policy(Feature.FRAGMENTS).allowHelpers("fragment").build(), "{{#fragment \"a\"}}x{{/fragment}}");
-        rejects(none, "{{fragment \"a\"}}", "Fragment");
-        rejects(none, "{{foo 1}}", "Helper 'foo' is not allowed");
+        assertThatThrownBy(() -> parse(none, "{{#items}}x{{/items}}"))
+                .as("{{#items}}x{{/items}}")
+                .hasMessageContaining("Sections are not allowed");
+        assertThatThrownBy(() -> parse(none, "{{#items a=1}}x{{/items}}"))
+                .as("{{#items a=1}}x{{/items}}")
+                .hasMessageContaining("Helper 'items' is not allowed");
+        assertThatThrownBy(() -> parse(none, "{{#items 1}}x{{/items}}"))
+                .as("{{#items 1}}x{{/items}}")
+                .hasMessageContaining("Helper 'items' is not allowed");
+        assertThatCode(() -> parse(policy(Feature.SECTIONS).build(), "{{#items}}x{{/items}}"))
+                .as("{{#items}}x{{/items}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(policy(Feature.SECTIONS).build(), "{{#items 1}}x{{/items}}"))
+                .as("{{#items 1}}x{{/items}}")
+                .hasMessageContaining("Helper 'items'");
+        assertThatCode(() -> parse(policy().allowHelpers("items").build(), "{{#items 1}}x{{/items}}"))
+                .as("{{#items 1}}x{{/items}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(none, "{{#fragment \"a\"}}x{{/fragment}}"))
+                .as("{{#fragment \"a\"}}x{{/fragment}}")
+                .hasMessageContaining("Fragments are not allowed");
+        assertThatCode(() -> parse(policy(Feature.FRAGMENTS).build(), "{{#fragment \"a\"}}x{{/fragment}}"))
+                .as("{{#fragment \"a\"}}x{{/fragment}}")
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(
+                        policy(Feature.FRAGMENTS).allowHelpers("fragment").build(),
+                        "{{#fragment \"a\"}}x{{/fragment}}"))
+                .as("{{#fragment \"a\"}}x{{/fragment}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(none, "{{fragment \"a\"}}"))
+                .as("{{fragment \"a\"}}")
+                .hasMessageContaining("Fragment");
+        assertThatThrownBy(() -> parse(none, "{{foo 1}}"))
+                .as("{{foo 1}}")
+                .hasMessageContaining("Helper 'foo' is not allowed");
     }
 
     @Test
     void policyChecksDecorators() {
-        rejects(policy().build(), "{{*dec}}", "Decorators are not allowed");
-        rejects(policy().build(), "{{#*dec}}x{{/dec}}", "Decorators are not allowed");
-        rejects(policy().build(), "{{#*inline \"a\"}}x{{/inline}}", "Inline partials are not allowed");
-        accepts(policy(Feature.DECORATORS).build(), "{{*dec}}");
-        accepts(policy(Feature.DECORATORS).build(), "{{#*dec}}x{{/dec}}");
-        rejects(policy(Feature.DECORATORS).build(), "{{*dec (foo)}}", "Subexpressions");
+        assertThatThrownBy(() -> parse(policy().build(), "{{*dec}}"))
+                .as("{{*dec}}")
+                .hasMessageContaining("Decorators are not allowed");
+        assertThatThrownBy(() -> parse(policy().build(), "{{#*dec}}x{{/dec}}"))
+                .as("{{#*dec}}x{{/dec}}")
+                .hasMessageContaining("Decorators are not allowed");
+        assertThatThrownBy(() -> parse(policy().build(), "{{#*inline \"a\"}}x{{/inline}}"))
+                .as("{{#*inline \"a\"}}x{{/inline}}")
+                .hasMessageContaining("Inline partials are not allowed");
+        assertThatCode(() -> parse(policy(Feature.DECORATORS).build(), "{{*dec}}"))
+                .as("{{*dec}}")
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(policy(Feature.DECORATORS).build(), "{{#*dec}}x{{/dec}}"))
+                .as("{{#*dec}}x{{/dec}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(policy(Feature.DECORATORS).build(), "{{*dec (foo)}}"))
+                .as("{{*dec (foo)}}")
+                .hasMessageContaining("Subexpressions");
     }
 
     @Test
@@ -124,19 +207,44 @@ class ParserCoverageTest {
                 .allowHelpers("lookup", "up")
                 .allowPartials("ok")
                 .build();
-        accepts(partials, "{{> ok}}");
-        accepts(partials, "{{> ok ctx a=1}}");
-        accepts(partials, "{{> (lookup . 'p') ctx}}");
-        accepts(partials, "{{> (up (lookup . 'p') 1)}}");
-        rejects(partials, "{{> (nope .)}}", "Helper 'nope' is not allowed");
-        rejects(partials, "{{> ok (nope 1)}}", "Helper 'nope' is not allowed");
-        rejects(partials, "{{> ok a=(nope 1)}}", "Helper 'nope' is not allowed");
-        rejects(partials, "{{up (nope 1)}}", "Helper 'nope' is not allowed");
-        rejects(partials, "{{up a=(nope 1)}}", "Helper 'nope' is not allowed");
-        rejects(partials, "{{up (lookup (nope 1) 2)}}", "Helper 'nope' is not allowed");
-        rejects(policy(Feature.PARTIALS).build(), "{{> (lookup . 'p')}}", "Dynamic partials");
-        rejects(policy(Feature.PARTIALS).allowHelpers("up").build(), "{{up (up 1)}}", "Subexpressions");
-        accepts(policy(Feature.PARTIALS).build(), "{{> anything}}");
+        assertThatCode(() -> parse(partials, "{{> ok}}")).as("{{> ok}}").doesNotThrowAnyException();
+        assertThatCode(() -> parse(partials, "{{> ok ctx a=1}}"))
+                .as("{{> ok ctx a=1}}")
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(partials, "{{> (lookup . 'p') ctx}}"))
+                .as("{{> (lookup . 'p') ctx}}")
+                .doesNotThrowAnyException();
+        assertThatCode(() -> parse(partials, "{{> (up (lookup . 'p') 1)}}"))
+                .as("{{> (up (lookup . 'p') 1)}}")
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> parse(partials, "{{> (nope .)}}"))
+                .as("{{> (nope .)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(partials, "{{> ok (nope 1)}}"))
+                .as("{{> ok (nope 1)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(partials, "{{> ok a=(nope 1)}}"))
+                .as("{{> ok a=(nope 1)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(partials, "{{up (nope 1)}}"))
+                .as("{{up (nope 1)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(partials, "{{up a=(nope 1)}}"))
+                .as("{{up a=(nope 1)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(partials, "{{up (lookup (nope 1) 2)}}"))
+                .as("{{up (lookup (nope 1) 2)}}")
+                .hasMessageContaining("Helper 'nope' is not allowed");
+        assertThatThrownBy(() -> parse(policy(Feature.PARTIALS).build(), "{{> (lookup . 'p')}}"))
+                .as("{{> (lookup . 'p')}}")
+                .hasMessageContaining("Dynamic partials");
+        assertThatThrownBy(
+                        () -> parse(policy(Feature.PARTIALS).allowHelpers("up").build(), "{{up (up 1)}}"))
+                .as("{{up (up 1)}}")
+                .hasMessageContaining("Subexpressions");
+        assertThatCode(() -> parse(policy(Feature.PARTIALS).build(), "{{> anything}}"))
+                .as("{{> anything}}")
+                .doesNotThrowAnyException();
     }
 
     @Test

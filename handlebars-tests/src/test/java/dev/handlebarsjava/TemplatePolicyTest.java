@@ -23,19 +23,38 @@ class TemplatePolicyTest {
                 .withInput(Map.of("name", "Ada", "user", Map.of("email", "ada@example.com")))
                 .rendersTo("Ada ada@example.com ");
 
-        assertThat(assertRejected("{{shout name}}", TemplatePolicy.placeholders()))
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{shout name}}")
+                                .withPolicy(TemplatePolicy.placeholders())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
                 .isEqualTo("""
                         placeholdersAllowOnlyMemberOutputAndComments.hbs:[1,2]: Helper 'shout' is not allowed by the template policy:
                            1 | {{shout name}}
                              |   ^^^^^\
                         """);
-        assertThat(assertRejected("{{#items}}x{{/items}}", TemplatePolicy.placeholders()))
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{#items}}x{{/items}}")
+                                .withPolicy(TemplatePolicy.placeholders())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
                 .isEqualTo("""
                         placeholdersAllowOnlyMemberOutputAndComments.hbs:[1,2]: Sections are not allowed by the template policy:
                            1 | {{#items}}x{{/items}}
                              |   ^^^^^\
                         """);
-        assertThat(assertRejected("{{{name}}}", TemplatePolicy.placeholders())).isEqualTo("""
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{{name}}}")
+                                .withPolicy(TemplatePolicy.placeholders())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
+                .isEqualTo("""
                         placeholdersAllowOnlyMemberOutputAndComments.hbs:[1,2]: Unescaped output is not allowed by the template policy:
                            1 | {{{name}}}
                              |   ^^^^\
@@ -49,13 +68,25 @@ class TemplatePolicyTest {
                 .withInput(Map.of("enabled", true, "items", List.of("a", "b")))
                 .rendersTo("ab");
 
-        assertThat(assertRejected("{{shout name}}", TemplatePolicy.builtinsOnly()))
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{shout name}}")
+                                .withPolicy(TemplatePolicy.builtinsOnly())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
                 .isEqualTo("""
                         builtinsAllowControlFlowButRejectCustomHelpersAndPartials.hbs:[1,2]: Helper 'shout' is not allowed by the template policy:
                            1 | {{shout name}}
                              |   ^^^^^\
                         """);
-        assertThat(assertRejected("{{> header}}", TemplatePolicy.builtinsOnly()))
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{> header}}")
+                                .withPolicy(TemplatePolicy.builtinsOnly())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
                 .isEqualTo("""
                         builtinsAllowControlFlowButRejectCustomHelpersAndPartials.hbs:[1,2]: Partials are not allowed by the template policy:
                            1 | {{> header}}
@@ -70,25 +101,29 @@ class TemplatePolicyTest {
                 .withInput(Map.of("enabled", true, "name", "<Ada>"))
                 .rendersTo("<Ada>");
 
-        assertThat(assertRejected("{{#if enabled}}x{{/if}}", TemplatePolicy.mustache()))
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{#if enabled}}x{{/if}}")
+                                .withPolicy(TemplatePolicy.mustache())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
                 .isEqualTo("""
                         mustacheAllowsSectionsAndUnescapedOutputButRejectsHelpers.hbs:[1,2]: Helper 'if' is not allowed by the template policy:
                            1 | {{#if enabled}}x{{/if}}
                              |   ^^\
                         """);
-        assertThat(assertRejected("{{if enabled}}", TemplatePolicy.mustache())).isEqualTo("""
+        assertThat(assertThatThrownBy(() -> expectTemplate("{{if enabled}}")
+                                .withPolicy(TemplatePolicy.mustache())
+                                .preparesSuccessfully())
+                        .isInstanceOf(TemplateException.class)
+                        .hasMessageContaining("template policy")
+                        .actual()
+                        .getMessage())
+                .isEqualTo("""
                         mustacheAllowsSectionsAndUnescapedOutputButRejectsHelpers.hbs:[1,2]: Helper 'if' is not allowed by the template policy:
                            1 | {{if enabled}}
                              |   ^^\
                         """);
-    }
-
-    private static String assertRejected(String source, TemplatePolicy policy) {
-        var cause = assertThatThrownBy(
-                        () -> expectTemplate(source).withPolicy(policy).preparesSuccessfully())
-                .isInstanceOf(TemplateException.class)
-                .hasMessageContaining("template policy")
-                .actual();
-        return cause.getMessage();
     }
 }
