@@ -1,4 +1,4 @@
-package dev.handlebarsjava.lint.gradle;
+package dev.handlebarsjava.gradle;
 
 import dev.handlebarsjava.lint.Diagnostic;
 import dev.handlebarsjava.lint.LintConfig;

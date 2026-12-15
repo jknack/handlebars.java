@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.handlebarsjava.TemplateLoader;
-import dev.handlebarsjava.helper.I18nHelpers;
+import dev.handlebarsjava.helper.i18n.I18nHelpers;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import java.util.List;
 import java.util.Locale;

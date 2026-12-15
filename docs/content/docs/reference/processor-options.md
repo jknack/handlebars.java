@@ -31,7 +31,7 @@ Aliases expand to provider classes and expose all their helper methods through j
 | `@collection` | `dev.handlebarsjava.helper.CollectionHelpers` | `handlebars-api` |
 | `@number` | `dev.handlebarsjava.helper.NumberHelpers` | `handlebars-api` |
 | `@log` | `dev.handlebarsjava.helper.LogHelper` | `handlebars-api` |
-| `@i18n` | `dev.handlebarsjava.helper.I18nHelpers` | `handlebars-api` |
+| `@i18n` | `dev.handlebarsjava.helper.i18n.I18nHelpers` | `handlebars-api` |
 | `@embedded` | `dev.handlebarsjava.helper.EmbeddedHelper` | `handlebars-api` |
 | `@precompile` | `dev.handlebarsjava.precompile.PrecompileHelper` | `handlebars-precompile` |
 

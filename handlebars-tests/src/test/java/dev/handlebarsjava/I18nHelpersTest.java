@@ -9,8 +9,8 @@ import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.handlebarsjava.helper.I18nHelpers;
 import dev.handlebarsjava.helper.StringHelpers;
+import dev.handlebarsjava.helper.i18n.I18nHelpers;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.io.StringWriter;

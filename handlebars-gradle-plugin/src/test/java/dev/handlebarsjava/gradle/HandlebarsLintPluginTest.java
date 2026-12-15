@@ -1,4 +1,4 @@
-package dev.handlebarsjava.lint.gradle;
+package dev.handlebarsjava.gradle;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

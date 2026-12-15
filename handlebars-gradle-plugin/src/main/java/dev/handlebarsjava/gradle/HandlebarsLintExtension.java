@@ -1,4 +1,4 @@
-package dev.handlebarsjava.lint.gradle;
+package dev.handlebarsjava.gradle;
 
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.RegularFileProperty;
