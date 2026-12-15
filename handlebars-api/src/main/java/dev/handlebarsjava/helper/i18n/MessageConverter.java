@@ -3,7 +3,7 @@
  * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
  * Copyright (c) 2012 Edgar Espina
  */
-package dev.handlebarsjava.helper;
+package dev.handlebarsjava.helper.i18n;
 
 /** Converts a {@link java.text.MessageFormat} pattern into the syntax of a client side i18n library. */
 @FunctionalInterface

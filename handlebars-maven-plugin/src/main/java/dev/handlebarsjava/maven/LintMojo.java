@@ -3,7 +3,7 @@
  * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
  * Copyright (c) 2012 Edgar Espina
  */
-package dev.handlebarsjava.lint.maven;
+package dev.handlebarsjava.maven;
 
 import dev.handlebarsjava.lint.Diagnostic;
 import dev.handlebarsjava.lint.LintConfig;

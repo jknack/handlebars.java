@@ -11,6 +11,7 @@ module dev.handlebarsjava.api {
 
     exports dev.handlebarsjava;
     exports dev.handlebarsjava.helper;
+    exports dev.handlebarsjava.helper.i18n;
     exports dev.handlebarsjava.buffer;
     exports dev.handlebarsjava.lookup;
 }

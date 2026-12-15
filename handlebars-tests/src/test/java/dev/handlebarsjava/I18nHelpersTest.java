@@ -9,8 +9,8 @@ import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.handlebarsjava.helper.I18nHelpers;
 import dev.handlebarsjava.helper.StringHelpers;
+import dev.handlebarsjava.helper.i18n.I18nHelpers;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.io.StringWriter;
@@ -59,6 +59,55 @@ public class I18nHelpersTest {
                         + "  \"plain\": \"It's plain\",\n"
                         + "  \"total\": \"Total: {{arg0, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}}\"\n"
                         + "}");
+    }
+
+    private static MessageSource source(java.util.Map<String, String> map) {
+        return new MessageSource() {
+            @Override
+            public String message(String key, Locale locale) {
+                return map.get(key);
+            }
+
+            @Override
+            public java.util.List<String> keys(Locale locale) {
+                return java.util.List.copyOf(map.keySet());
+            }
+        };
+    }
+
+    @HandlebarsTest
+    void exportsFlatJson() {
+        expectTemplate("{{i18njs format='json' nested=false}}")
+                .withHelpers(I18nHelpers.class)
+                .withMessages(source(new java.util.LinkedHashMap<>(java.util.Map.of("user.greeting", "Hi {0}"))))
+                .withLocale(Locale.ROOT)
+                .rendersTo("{\n  \"user.greeting\": \"Hi {{arg0}}\"\n}");
+    }
+
+    @HandlebarsTest
+    void exportsNestedJson() {
+        expectTemplate("{{i18njs format='json'}}")
+                .withHelpers(I18nHelpers.class)
+                .withMessages(source(new java.util.LinkedHashMap<>(java.util.Map.of("user.greeting", "Hi {0}"))))
+                .withLocale(Locale.ROOT)
+                .rendersTo("{\n  \"user\": {\n    \"greeting\": \"Hi {{arg0}}\"\n  }\n}");
+    }
+
+    @Test
+    void nestedKeyConflictFails() {
+        var hbs = Handlebars.builder()
+                .withHelpers("", I18nHelpers.class)
+                .withMessages(source(java.util.Map.of("user", "U", "user.name", "N")))
+                .withLocale(Locale.ROOT)
+                .build();
+        var template = (ExecutableTemplate<Object>) (session, context) -> {
+            var hash = new java.util.LinkedHashMap<String, Object>();
+            hash.put("format", "json");
+            var options = new Options(session, "i18njs", context, new Object[0], hash, null, null, false);
+            session.write(I18nHelpers.i18njs(options));
+        };
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> hbs.render(template, null))
+                .hasMessageContaining("key conflict");
     }
 
     @HandlebarsTest

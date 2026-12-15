@@ -80,7 +80,7 @@ public class HandlebarsProcessor extends AbstractProcessor {
             "@collection", "dev.handlebarsjava.helper.CollectionHelpers",
             "@number", "dev.handlebarsjava.helper.NumberHelpers",
             "@log", "dev.handlebarsjava.helper.LogHelper",
-            "@i18n", "dev.handlebarsjava.helper.I18nHelpers",
+            "@i18n", "dev.handlebarsjava.helper.i18n.I18nHelpers",
             "@embedded", "dev.handlebarsjava.helper.EmbeddedHelper",
             "@precompile", "dev.handlebarsjava.precompile.PrecompileHelper");
 

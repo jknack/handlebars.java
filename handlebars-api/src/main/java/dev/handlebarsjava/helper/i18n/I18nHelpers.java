@@ -3,7 +3,7 @@
  * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
  * Copyright (c) 2012 Edgar Espina
  */
-package dev.handlebarsjava.helper;
+package dev.handlebarsjava.helper.i18n;
 
 import static java.util.Arrays.*;
 
@@ -63,78 +63,27 @@ public final class I18nHelpers {
      *
      * <p>{@code format="script"} (default) renders a {@code script} tag calling {@code i18next.addResourceBundle}, which
      * requires i18next on the page. {@code format="json"} renders a JSON object of key/message pairs, for bundlers or
-     * endpoints. The legacy {@code wrap=false} renders the script without the {@code script} tag.
+     * endpoints. Dotted keys ({@code user.name}) become nested objects, the default of i18next's {@code keySeparator}, and fail when a
+     * key is both a message and a parent of other keys ({@code user} and {@code user.name}); {@code nested=false} keeps
+     * them flat. The legacy {@code wrap=false} renders the script without the {@code script} tag.
      *
      * @param options the helper options: optional locale argument (or the usual locale resolution), and the
-     *     {@code target}, {@code format}, {@code namespace} and {@code wrap} hash parameters
+     *     {@code target}, {@code format}, {@code nested}, {@code namespace} and {@code wrap} hash parameters
      * @return the exported messages
-     * @throws IllegalArgumentException if {@code target} or {@code format} is unknown
+     * @throws IllegalArgumentException if {@code target} or {@code format} is unknown, or nested keys conflict
      */
     @Helper.Method("i18njs")
     public static Handlebars.SafeString i18njs(Options options) {
         var args = options.arguments;
         var locale = options.locale(args.length == 0 ? options.hash("locale") : args[0]);
-        String target = options.hash("target", "i18next");
-        String format = options.hash("format", "script");
-        String namespace = options.hash("namespace", "translation");
-        Boolean wrap = options.hash("wrap", true);
-        var converter = switch (target) {
-            case "i18next" -> MessageConverter.I18NEXT;
-            default -> throw new IllegalArgumentException("unknown target '" + target + "', expected 'i18next'");
-        };
-        if (!format.equals("script") && !format.equals("json")) {
-            throw new IllegalArgumentException("unknown format '" + format + "', expected 'script' or 'json'");
-        }
-        var json = format.equals("json");
-        var messages = options.messages();
-        var out = new StringBuilder();
-        if (!json && wrap) out.append("<script type='text/javascript'>\n");
-        if (!json) {
-            out.append("  i18next.addResourceBundle(")
-                    .append(quote(locale.toLanguageTag()))
-                    .append(", ")
-                    .append(quote(namespace))
-                    .append(", ");
-        }
-        out.append("{");
-        var first = true;
-        if (messages != null) {
-            for (var key : messages.keys(locale)) {
-                var pattern = messages.message(key, locale);
-                if (pattern == null) continue;
-                out.append(first ? "\n" : ",\n");
-                first = false;
-                out.append(json ? "  " : "    ")
-                        .append(quote(key))
-                        .append(": ")
-                        .append(quote(converter.convert(pattern)));
-            }
-        }
-        out.append(first ? "}" : json ? "\n}" : "\n  }");
-        if (!json) out.append(", true, true);\n");
-        if (!json && wrap) out.append("</script>\n");
-        return new Handlebars.SafeString(out);
-    }
-
-    private static String quote(String value) {
-        var out = new StringBuilder("\"");
-        for (var i = 0; i < value.length(); i++) {
-            var c = value.charAt(i);
-            switch (c) {
-                case '"' -> out.append("\\\"");
-                case '\\' -> out.append("\\\\");
-                case '\n' -> out.append("\\n");
-                case '\r' -> out.append("\\r");
-                case '\t' -> out.append("\\t");
-                case '<' -> out.append("\\u003c");
-                case '\u2028' -> out.append("\\u2028");
-                case '\u2029' -> out.append("\\u2029");
-                default -> {
-                    if (c < 0x20) out.append(String.format("\\u%04x", (int) c));
-                    else out.append(c);
-                }
-            }
-        }
-        return out.append('"').toString();
+        var settings = new I18nJs.Settings(
+                options.hash("target", "i18next"),
+                options.hash("format", "script"),
+                options.hash("namespace", "translation"),
+                options.hash("nested", true),
+                options.hash("wrap", true));
+        MessageSource messages = options.messages();
+        if (messages == null) messages = (key, l) -> null;
+        return new Handlebars.SafeString(I18nJs.export(messages, locale, locale.toLanguageTag(), settings));
     }
 }

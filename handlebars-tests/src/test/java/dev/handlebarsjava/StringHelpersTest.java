@@ -10,8 +10,8 @@ import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.handlebarsjava.helper.I18nHelpers;
 import dev.handlebarsjava.helper.StringHelpers;
+import dev.handlebarsjava.helper.i18n.I18nHelpers;
 import dev.handlebarsjava.test.HandlebarsAssertions;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.time.Instant;

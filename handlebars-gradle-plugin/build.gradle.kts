@@ -17,6 +17,7 @@ java {
 
 dependencies {
     implementation("dev.handlebarsjava:handlebars-lint:$version")
+    implementation("dev.handlebarsjava:handlebars-api:$version")
 
     testImplementation(gradleTestKit())
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
@@ -30,10 +31,17 @@ gradlePlugin {
     plugins {
         create("handlebars") {
             id = "dev.handlebarsjava.lint"
-            implementationClass = "dev.handlebarsjava.lint.gradle.HandlebarsLintPlugin"
+            implementationClass = "dev.handlebarsjava.gradle.HandlebarsLintPlugin"
             displayName = "Handlebars.java template linter"
             description = "Lints Handlebars templates during the Gradle build."
             tags = listOf("handlebars", "templates", "lint")
+        }
+        create("handlebarsI18njs") {
+            id = "dev.handlebarsjava.i18njs"
+            implementationClass = "dev.handlebarsjava.gradle.HandlebarsI18njsPlugin"
+            displayName = "Handlebars.java i18next exporter"
+            description = "Converts resource bundles to i18next resources during the Gradle build."
+            tags = listOf("handlebars", "i18n", "i18next")
         }
     }
 }
@@ -46,7 +54,7 @@ publishing {
     publications.withType<MavenPublication>().configureEach {
         pom {
             name = "Handlebars.java Gradle Plugin"
-            description = "Lints Handlebars templates during the Gradle build."
+            description = "Lints Handlebars templates and exports i18n bundles during the Gradle build."
             url = "https://github.com/jknack/handlebars.java"
             licenses {
                 license {
