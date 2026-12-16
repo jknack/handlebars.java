@@ -50,6 +50,7 @@ class HandlebarsCompilerApiTest {
     @Test
     void derivesAccessorsAndRegistryNames() {
         assertThat(HandlebarsCompiler.templateAccessorName("hello.hbs")).isEqualTo("hello");
+        assertThat(HandlebarsCompiler.templateAccessorName("foo.hbs.html")).isEqualTo("foo");
         assertThat(HandlebarsCompiler.templateAccessorName("class.hbs")).isEqualTo("classTemplate");
         assertThat(HandlebarsCompiler.templateAccessorName("get-class.hbs")).isEqualTo("getClassTemplate");
         assertThat(HandlebarsCompiler.templateAccessorName("Hash-Code.hbs")).isEqualTo("hashCodeTemplate");

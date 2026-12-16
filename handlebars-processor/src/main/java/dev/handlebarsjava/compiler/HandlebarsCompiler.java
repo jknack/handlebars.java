@@ -273,7 +273,7 @@ public class HandlebarsCompiler {
                 className,
                 templates,
                 implementationName,
-                template -> toClassName(template.templateName()),
+                template -> templateAccessorName(template.templateName(), extensions),
                 ParsedTemplate::templateName);
     }
 
@@ -387,7 +387,18 @@ public class HandlebarsCompiler {
      * @return Java method name used for the typed registry accessor
      */
     public static String templateAccessorName(String templateName) {
-        return toAccessorName(toClassName(templateName));
+        return templateAccessorName(templateName, TemplateExtensions.DEFAULT);
+    }
+
+    /**
+     * Returns the default registry accessor name for a root-relative template name.
+     *
+     * @param templateName logical template name
+     * @param extensions template file extensions stripped when deriving the accessor
+     * @return Java method name used for the typed registry accessor
+     */
+    public static String templateAccessorName(String templateName, TemplateExtensions extensions) {
+        return toAccessorName(toClassName(extensions.strip(templateName)));
     }
 
     private static String toAccessorName(String simpleName) {

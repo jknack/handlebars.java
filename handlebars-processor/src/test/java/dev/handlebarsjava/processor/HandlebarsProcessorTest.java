@@ -962,6 +962,8 @@ class HandlebarsProcessorTest {
         var registry = Files.readString(result.generated().resolve("templates/Templates.java"));
         assertThat(registry)
                 .contains("case \"hello.hbs\"", "case \"mail.hbs.html\"")
+                .contains("mail()")
+                .doesNotContain("mailHbs()")
                 .doesNotContain("ignored.txt");
     }
 
