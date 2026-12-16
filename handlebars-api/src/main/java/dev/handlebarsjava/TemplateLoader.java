@@ -72,7 +72,15 @@ public interface TemplateLoader {
         Objects.requireNonNull(extension, "Template extension");
         return name -> {
             var rawName = withoutExtension(name.replace('\\', '/'), extension);
-            var relative = Path.of(rawName);
+            Path relative;
+            try {
+                relative = Path.of(rawName);
+            } catch (java.nio.file.InvalidPathException e) {
+                if (rawName.indexOf('\0') >= 0) {
+                    throw new IllegalArgumentException("Invalid template name: " + name, e);
+                }
+                return null;
+            }
             if (relative.isAbsolute()
                     || rawName.startsWith("/")
                     || java.util.Arrays.asList(rawName.split("/")).contains("..")) {
@@ -132,7 +140,15 @@ public interface TemplateLoader {
         }
         return name -> {
             var rawName = withoutExtension(name.replace('\\', '/'), extension);
-            var relative = Path.of(rawName).normalize();
+            Path relative;
+            try {
+                relative = Path.of(rawName).normalize();
+            } catch (java.nio.file.InvalidPathException e) {
+                if (rawName.indexOf('\0') >= 0) {
+                    throw new IllegalArgumentException("Invalid template name: " + name, e);
+                }
+                return null;
+            }
             if (relative.isAbsolute()
                     || rawName.startsWith("/")
                     || relative.startsWith("..")

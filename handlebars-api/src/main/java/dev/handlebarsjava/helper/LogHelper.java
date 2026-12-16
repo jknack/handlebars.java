@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * {@code warn} and {@code error}; {@code logger="name"} sets the logger name (default {@code handlebars}).
  *
  * <p>When SLF4J is on the class path, messages go to it (found by reflection, there is no dependency on it). Otherwise
- * they are printed to {@code System.out} as {@code [LEVEL] message}. Use {@link #create(Sink)} to supply a custom
+ * they are printed to {@code System.out} as {@code [LEVEL] message}. Use {@link #LogHelper(Sink)}} to supply a custom
  * destination without SLF4J detection or reflective dispatch. The helper renders nothing.
  */
 @Helper.Provider
