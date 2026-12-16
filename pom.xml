@@ -50,7 +50,6 @@
 
   <modules>
     <module>handlebars-api</module>
-    <module>handlebars-ast</module>
     <module>handlebars-parser</module>
     <module>handlebars-runtime</module>
     <module>handlebars-processor</module>
@@ -103,11 +102,6 @@
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>handlebars-api</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>${project.groupId}</groupId>
-        <artifactId>handlebars-ast</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

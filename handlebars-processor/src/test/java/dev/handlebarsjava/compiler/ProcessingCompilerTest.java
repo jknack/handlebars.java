@@ -23,7 +23,7 @@ class ProcessingCompilerTest {
     private static final Set<CompilerOption> OPTIONS = Set.of(CompilerOption.KNOWN_HELPERS_ONLY);
 
     @Test
-    void requiresDocumentParsingOnlyWhenGenerationIsEnabled() throws Exception {
+    void requiresAstParsingOnlyWhenGenerationIsEnabled() throws Exception {
         javac(
                 Map.of("sample.Unused", "package sample; public class Unused {}"),
                 environment -> {

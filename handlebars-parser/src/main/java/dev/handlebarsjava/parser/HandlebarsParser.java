@@ -135,7 +135,7 @@ public class HandlebarsParser {
     public TemplateNode analyze(
             String templatePath, String templateSource, String startDelimiter, String endDelimiter) {
         var syntax = syntax(templatePath, templateSource, startDelimiter, endDelimiter);
-        return syntax.document();
+        return syntax.ast();
     }
 
     private record Syntax(
@@ -144,8 +144,8 @@ public class HandlebarsParser {
             String source,
             CommonTokenStream tokens,
             HbsParser.TemplateContext tree) {
-        TemplateNode document() {
-            return new DocumentBuilder(errors, name, source, tokens).build(tree);
+        TemplateNode ast() {
+            return new AstBuilder(errors, name, source, tokens).build(tree);
         }
     }
 
@@ -254,11 +254,11 @@ public class HandlebarsParser {
             String endDelimiter) {
         var syntax = syntax(templatePath, origin, templateSource, startDelimiter, endDelimiter);
         var errorReporter = syntax.errors();
-        var document = syntax.document();
+        var ast = syntax.ast();
 
-        var generator = new OpCodeGenerator(errorReporter, document, startDelimiter, endDelimiter);
+        var generator = new OpCodeGenerator(errorReporter, ast, startDelimiter, endDelimiter);
         var instructions = generator.generate();
-        var retainedDocument = options.contains(CompilerOption.GENERATE_AST) ? document : null;
+        var retainedAst = options.contains(CompilerOption.GENERATE_AST) ? ast : null;
         if (!options.contains(CompilerOption.IGNORE_STAND_ALONE)) {
             instructions = WhitespaceOptimizer.optimize(instructions);
         }
@@ -281,6 +281,6 @@ public class HandlebarsParser {
                 declaredType,
                 dynamicNames,
                 encoded.fragments(),
-                retainedDocument);
+                retainedAst);
     }
 }

@@ -106,8 +106,7 @@ public class HandlebarsAssertionsTest {
                     engines.add(HandlebarsTestExtension.currentEngine());
                     expectTemplate("{{name}}")
                             .withInput(Map.of("name", "Ada"))
-                            .hasDocument(
-                                    document -> assertThat(document.source()).isEqualTo("{{name}}"))
+                            .hasAst(ast -> assertThat(ast.source()).isEqualTo("{{name}}"))
                             .rendersTo("Ada");
                 }),
                 DynamicContainer.dynamicContainer(
@@ -136,36 +135,36 @@ public class HandlebarsAssertionsTest {
     }
 
     @HandlebarsTest
-    void assertsDocumentsThroughBothEngines() {
+    void assertsAstsThroughBothEngines() {
         var source = "{{! preserved}}{{#if paid}}{{total}}{{else}}{{{total}}}{{/if}}";
         var callbacks = new AtomicInteger();
         expectTemplate(source)
                 .withInput(Map.of("paid", true, "total", "42"))
-                .hasDocument(document -> {
+                .hasAst(ast -> {
                     callbacks.incrementAndGet();
-                    assertThat(document.source()).isEqualTo(source);
-                    assertThat(document.nodes(Node.CommentNode.class)).hasSize(1);
-                    assertThat(document.nodes(Node.BlockNode.class)).hasSize(1);
-                    assertThat(document.nodes(Node.OutputNode.class).filter(output -> !output.escaped()))
+                    assertThat(ast.source()).isEqualTo(source);
+                    assertThat(ast.nodes(Node.CommentNode.class)).hasSize(1);
+                    assertThat(ast.nodes(Node.BlockNode.class)).hasSize(1);
+                    assertThat(ast.nodes(Node.OutputNode.class).filter(output -> !output.escaped()))
                             .hasSize(1);
-                    assertThat(document.references().stream().map(Reference::path))
+                    assertThat(ast.references().stream().map(Reference::path))
                             .containsExactly("if", "paid", "total", "total");
                 })
                 .rendersTo("42")
-                .hasDocument(document -> assertThat(document.source()).isEqualTo(source));
+                .hasAst(ast -> assertThat(ast.source()).isEqualTo(source));
         assertThat(callbacks).hasValue(1);
     }
 
     @HandlebarsTest
-    void documentAssertionsPreserveOptionsHelpersAndDelimiters() {
+    void astAssertionsPreserveOptionsHelpersAndDelimiters() {
         expectTemplate("<%upper name%>")
                 .withDelimiters("<%", "%>")
                 .withOption(CompilerOption.KNOWN_HELPERS_ONLY, CompilerOption.STRICT)
                 .withHelpers(Helpers.class)
                 .withInput(Map.of("name", "Ada"))
-                .hasDocument(document -> {
-                    assertThat(document.source()).isEqualTo("<%upper name%>");
-                    assertThat(document.references().stream()
+                .hasAst(ast -> {
+                    assertThat(ast.source()).isEqualTo("<%upper name%>");
+                    assertThat(ast.references().stream()
                                     .filter(reference -> reference.kind() == Reference.Kind.ARGUMENT)
                                     .map(Reference::path))
                             .containsExactly("name");
@@ -174,47 +173,46 @@ public class HandlebarsAssertionsTest {
     }
 
     @HandlebarsTest
-    void documentAssertionsPreserveCallbackFailures() {
+    void astAssertionsPreserveCallbackFailures() {
         var failure = new AssertionFailedError("ast mismatch");
-        assertThatThrownBy(() -> expectTemplate("{{name}}").hasDocument(document -> {
+        assertThatThrownBy(() -> expectTemplate("{{name}}").hasAst(ast -> {
                     throw failure;
                 }))
                 .isSameAs(failure);
     }
 
     @HandlebarsTest
-    void documentAssertionsReportParsingErrorsWithoutCallingCallback() {
+    void astAssertionsReportParsingErrorsWithoutCallingCallback() {
         var callbacks = new AtomicInteger();
-        assertThatThrownBy(() -> expectTemplate("{{#if paid}}").hasDocument(document -> callbacks.incrementAndGet()))
+        assertThatThrownBy(() -> expectTemplate("{{#if paid}}").hasAst(ast -> callbacks.incrementAndGet()))
                 .isInstanceOf(TemplateException.class);
         assertThat(callbacks).hasValue(0);
     }
 
     @HandlebarsTest
-    void documentAssertionsRejectNullCallbacks() {
+    void astAssertionsRejectNullCallbacks() {
         assertThatNullPointerException()
-                .isThrownBy(() -> expectTemplate("{{name}}").hasDocument(null))
-                .withMessage("Document assertion");
+                .isThrownBy(() -> expectTemplate("{{name}}").hasAst(null))
+                .withMessage("Ast assertion");
     }
 
     @HandlebarsTest
-    void documentAssertionsKeepStrictOptionsAfterInspection() {
+    void astAssertionsKeepStrictOptionsAfterInspection() {
         var assertion = expectTemplate("{{missing}}")
                 .withOption(CompilerOption.STRICT)
-                .hasDocument(document ->
-                        assertThat(document.nodes(Node.OutputNode.class)).hasSize(1));
+                .hasAst(ast -> assertThat(ast.nodes(Node.OutputNode.class)).hasSize(1));
         assertThatThrownBy(() -> assertion.rendersTo(""))
                 .isInstanceOf(TemplateException.class)
                 .hasMessageContaining("'missing' not defined");
     }
 
     @HandlebarsTest
-    void documentAssertionsUseReservedAccessorNaming(@TempDir Path directory) throws Exception {
+    void astAssertionsUseReservedAccessorNaming(@TempDir Path directory) throws Exception {
         var file = directory.resolve("class.hbs");
         Files.writeString(file, "{{name}}");
-        expectTemplate("file:" + file).hasDocument(document -> {
-            assertThat(document.templateName()).isEqualTo("class.hbs");
-            assertThat(document.references().stream().map(Reference::path)).containsExactly("name");
+        expectTemplate("file:" + file).hasAst(ast -> {
+            assertThat(ast.templateName()).isEqualTo("class.hbs");
+            assertThat(ast.references().stream().map(Reference::path)).containsExactly("name");
         });
     }
 
@@ -223,9 +221,9 @@ public class HandlebarsAssertionsTest {
         expectTemplate("classpath:/templates/hello.hbs")
                 .withInput(Map.of("name", "Ada"))
                 .rendersTo("Hello Ada!\n")
-                .hasDocument(document -> {
-                    assertThat(document.templateName()).isEqualTo("templates/hello.hbs");
-                    assertThat(document.source()).isEqualTo("Hello {{name}}!\n");
+                .hasAst(ast -> {
+                    assertThat(ast.templateName()).isEqualTo("templates/hello.hbs");
+                    assertThat(ast.source()).isEqualTo("Hello {{name}}!\n");
                 })
                 .hasSource("Hello {{name}}!\n");
     }
@@ -238,9 +236,9 @@ public class HandlebarsAssertionsTest {
         expectTemplate("file:" + template)
                 .withInput(Map.of("name", "Ada"))
                 .rendersTo("File Ada!")
-                .hasDocument(document -> {
-                    assertThat(document.templateName()).isEqualTo("file-template.hbs");
-                    assertThat(document.source()).isEqualTo("File {{name}}!");
+                .hasAst(ast -> {
+                    assertThat(ast.templateName()).isEqualTo("file-template.hbs");
+                    assertThat(ast.source()).isEqualTo("File {{name}}!");
                 })
                 .hasSource("File {{name}}!");
     }
@@ -345,7 +343,7 @@ public class HandlebarsAssertionsTest {
         expectTemplate("before{{#fragment 'card'}}Hello {{name}}{{/fragment}}after")
                 .withInput(Map.of("name", "Ada"))
                 .withFragment("card")
-                .hasDocument(document -> assertThat(document.source())
+                .hasAst(ast -> assertThat(ast.source())
                         .isEqualTo("before{{#fragment 'card'}}Hello {{name}}{{/fragment}}after"))
                 .rendersTo("Hello Ada");
         assertThatThrownBy(() -> expectTemplate("hello").withFragment("missing").rendersTo(""))

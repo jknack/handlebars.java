@@ -83,7 +83,7 @@ In addition to `rendersTo(...)`, several diagnostic and structural assertions ar
 - **`preparesSuccessfully()`:** Compiles or parses the template without rendering it, verifying syntax and helper/type validation.
 - **`hasSource()`:** Enables `KEEP_SOURCE` and verifies that the compiled or parsed template retains its original template text.
 - **`withPrintCode(true)`:** Prints the generated Java source code to standard output during `BUILD_TIME` test runs.
-- **`hasDocument(Consumer<TemplateNode>)`:** Asserts against the parsed template AST structure (see [Template analysis]({{< ref "template-analysis" >}})).
+- **`hasAst(Consumer<TemplateNode>)`:** Asserts against the parsed template AST structure (see [Template analysis]({{< ref "template-analysis" >}})).
 
 > **Compiler flag `-parameters`:** Helper provider methods registered in tests bind hash arguments to Java parameter names. Configure your test compiler with `-parameters` (or annotate parameters with `@Helper.Hash("name")`).
 

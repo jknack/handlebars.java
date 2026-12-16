@@ -130,4 +130,4 @@ handlebarsLint {
 ## See also
 
 - [Template policy]({{< ref "/docs/guides/template-policy" >}}) — Configure `TemplatePolicy` presets and language feature restrictions
-- [Template analysis]({{< ref "/docs/guides/template-analysis" >}}) — Inspect the parsed AST directly with `handlebars-ast`
+- [Template analysis]({{< ref "/docs/guides/template-analysis" >}}) — Inspect the parsed AST directly with the `dev.handlebarsjava.ast` package

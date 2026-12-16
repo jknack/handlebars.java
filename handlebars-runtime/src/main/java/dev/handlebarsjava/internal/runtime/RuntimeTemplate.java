@@ -102,7 +102,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
 
     private final String templateName;
     private final String source;
-    private final @Nullable TemplateNode document;
+    private final @Nullable TemplateNode ast;
     private final Program program;
     private final Set<CompilerOption> options;
     private final boolean strict;
@@ -132,7 +132,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         this.compat = this.options.contains(CompilerOption.COMPAT);
         this.knownHelpersOnly = this.options.contains(CompilerOption.KNOWN_HELPERS_ONLY);
         this.templateName = result.templateName();
-        this.document = this.options.contains(CompilerOption.GENERATE_AST)
+        this.ast = this.options.contains(CompilerOption.GENERATE_AST)
                 ? Objects.requireNonNull(result.ast(), "GENERATE_AST requires a parsed ast")
                 : null;
         this.source = this.options.contains(CompilerOption.KEEP_SOURCE)
@@ -189,9 +189,9 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         return source;
     }
 
-    /** Source structure retained with this executable only when GENERATE_AST is enabled. */
-    public @Nullable TemplateNode document() {
-        return document;
+    @Override
+    public @Nullable TemplateNode ast() {
+        return ast;
     }
 
     private final class Preparation {

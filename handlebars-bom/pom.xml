@@ -24,11 +24,6 @@
       </dependency>
       <dependency>
         <groupId>${project.groupId}</groupId>
-        <artifactId>handlebars-ast</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>${project.groupId}</groupId>
         <artifactId>handlebars-parser</artifactId>
         <version>${project.version}</version>
       </dependency>

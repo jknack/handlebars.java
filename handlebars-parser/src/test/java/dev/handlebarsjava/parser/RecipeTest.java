@@ -27,18 +27,17 @@ class RecipeTest {
 
     @Test
     void collectHelperCandidates() {
-        var document =
-                doc("{{#each items}}{{upper name}}{{link href=url}}{{title}}{{/each}}" + "{{#if (eq a b)}}x{{/if}}");
+        var ast = doc("{{#each items}}{{upper name}}{{link href=url}}{{title}}{{/each}}" + "{{#if (eq a b)}}x{{/if}}");
 
         var heads = EnumSet.of(
                 Reference.Kind.SECTION_HEAD, Reference.Kind.SUBEXPRESSION_HEAD, Reference.Kind.DECORATOR_HEAD);
 
         Set<String> calls = new TreeSet<>();
-        document.references().stream()
+        ast.references().stream()
                 .filter(reference -> heads.contains(reference.kind()))
                 .forEach(reference -> calls.add(reference.path()));
 
-        document.nodes(Node.OutputNode.class)
+        ast.nodes(Node.OutputNode.class)
                 .map(Node.OutputNode::call)
                 .filter(call -> !call.arguments().isEmpty() || !call.hash().isEmpty())
                 .filter(call -> call.target() instanceof Expression.PathNode)
@@ -49,10 +48,10 @@ class RecipeTest {
 
     @Test
     void collectHelperCandidatesInsideBlocks() {
-        var document = doc("{{#each items}}{{upper name}}{{link href=url}}{{title}}{{/each}}");
+        var ast = doc("{{#each items}}{{upper name}}{{link href=url}}{{title}}{{/each}}");
 
         Set<String> calls = new TreeSet<>();
-        document.nodes(Node.OutputNode.class)
+        ast.nodes(Node.OutputNode.class)
                 .map(Node.OutputNode::call)
                 .filter(call -> !call.bare())
                 .filter(call -> call.target() instanceof Expression.PathNode)
@@ -63,10 +62,10 @@ class RecipeTest {
 
     @Test
     void collectPartialReferences() {
-        var document = doc("{{> header}}{{> \"footer\" ctx}}{{#> layout title=t}}x{{/layout}}"
+        var ast = doc("{{> header}}{{> \"footer\" ctx}}{{#> layout title=t}}x{{/layout}}"
                 + "{{> (lookup . \"dyn\")}}{{< base}}y{{/base}}");
 
-        var partials = document.nodes(Node.PartialNode.class).toList();
+        var partials = ast.nodes(Node.PartialNode.class).toList();
         assertThat(partials).hasSize(5);
 
         var names = partials.stream()
@@ -89,16 +88,16 @@ class RecipeTest {
 
     @Test
     void collectBlockHelpersAndUsage() {
-        var document = doc("{{#each items as |item i|}}{{/each}}{{^unless x}}{{/unless}}{{#if a}}{{/if}}");
+        var ast = doc("{{#each items as |item i|}}{{/each}}{{^unless x}}{{/unless}}{{#if a}}{{/if}}");
 
-        var sections = document.nodes(Node.BlockNode.class)
+        var sections = ast.nodes(Node.BlockNode.class)
                 .filter(block -> block.kind() == Node.BlockKind.SECTION)
                 .map(block -> ((Expression.PathNode) block.head().target()).path())
                 .distinct()
                 .toList();
         assertThat(sections).containsExactly("each", "if");
 
-        var withParams = document.nodes(Node.BlockNode.class)
+        var withParams = ast.nodes(Node.BlockNode.class)
                 .filter(block -> !block.blockParams().isEmpty())
                 .toList();
         assertThat(withParams).hasSize(1);
@@ -106,9 +105,9 @@ class RecipeTest {
 
     @Test
     void collectDataAndContextReferences() {
-        var document = doc("{{user.name}}{{#each items}}{{../title}}{{@index}}{{fmt price currency=cur}}{{/each}}");
+        var ast = doc("{{user.name}}{{#each items}}{{../title}}{{@index}}{{fmt price currency=cur}}{{/each}}");
 
-        var data = document.references().stream()
+        var data = ast.references().stream()
                 .filter(reference -> reference.kind() == Reference.Kind.OUTPUT
                         || reference.kind() == Reference.Kind.ARGUMENT
                         || reference.kind() == Reference.Kind.HASH_VALUE)
@@ -117,12 +116,12 @@ class RecipeTest {
                 .toList();
         assertThat(data).contains("user.name", "price", "cur", "../title");
 
-        var parentScope = document.references().stream()
+        var parentScope = ast.references().stream()
                 .filter(reference -> reference.path().startsWith("../"))
                 .toList();
         assertThat(parentScope).hasSize(1);
 
-        var dataVars = document.references().stream()
+        var dataVars = ast.references().stream()
                 .filter(reference -> reference.path().startsWith("@"))
                 .toList();
         assertThat(dataVars).hasSize(1);
@@ -130,13 +129,13 @@ class RecipeTest {
 
     @Test
     void reportLocations() {
-        var document = doc("a\n{{foo}} {{bar.baz}}");
+        var ast = doc("a\n{{foo}} {{bar.baz}}");
 
         var lines = new ArrayList<String>();
-        for (var reference : document.references()) {
+        for (var reference : ast.references()) {
             var span = reference.span();
             lines.add(reference.path() + ":" + span.startLine() + ":"
-                    + document.source().substring(span.startOffset(), span.endOffset()));
+                    + ast.source().substring(span.startOffset(), span.endOffset()));
         }
         assertThat(lines).containsExactly("foo:2:foo", "bar.baz:2:bar.baz");
     }

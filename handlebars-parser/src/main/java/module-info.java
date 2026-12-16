@@ -7,7 +7,6 @@
  * Handlebars template lexer, parser, opcode representation, error reporting, and template policies.
  */
 module dev.handlebarsjava.parser {
-    requires transitive dev.handlebarsjava.ast;
     requires transitive dev.handlebarsjava.api;
     requires org.antlr.antlr4.runtime;
     requires transitive org.jspecify;

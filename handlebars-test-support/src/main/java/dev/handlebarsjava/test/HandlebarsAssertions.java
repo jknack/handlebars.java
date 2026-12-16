@@ -10,7 +10,6 @@ import dev.handlebarsjava.MessageSource;
 import dev.handlebarsjava.Renderer;
 import dev.handlebarsjava.ast.TemplateNode;
 import dev.handlebarsjava.buffer.OutputBufferFactory;
-import dev.handlebarsjava.compiler.HandlebarsCompiler;
 import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.parser.TemplatePolicy;
@@ -149,16 +148,16 @@ public final class HandlebarsAssertions {
          * @param assertion consumer validating the parsed {@link TemplateNode}
          * @return this assertion builder
          */
-        public TemplateAssert hasDocument(Consumer<TemplateNode> assertion) {
-            Objects.requireNonNull(assertion, "Document assertion");
+        public TemplateAssert hasAst(Consumer<TemplateNode> assertion) {
+            Objects.requireNonNull(assertion, "Ast assertion");
             var name = resolvedTemplateName();
-            var document = handlebars instanceof RuntimeHandlebars.Builder runtime
+            var ast = handlebars instanceof RuntimeHandlebars.Builder runtime
                     ? prepareRuntime(runtime, true)
-                            .inspectInline(name, template)
-                            .document()
+                            .getInlineTemplate(name, template)
+                            .ast()
                     : Objects.requireNonNull(
-                            compileTemplate(name, template, true).document());
-            assertion.accept(document);
+                            compileTemplate(name, template, true).ast());
+            assertion.accept(ast);
             return this;
         }
 
@@ -297,18 +296,8 @@ public final class HandlebarsAssertions {
                     if (!(instance instanceof ExecutableTemplate<?> compiledTemplate)) {
                         throw new AssertionError(type.getName() + " does not implement ExecutableTemplate");
                     }
-                    TemplateNode document = null;
-                    if (inspect) {
-                        var registryClass =
-                                classLoader.loadClass(HandlebarsCompiler.registryClassName(ProcessorTestCompiler.ROOT));
-                        var accessor = HandlebarsCompiler.templateAccessorName(templateName) + "Tree";
-                        var value = registryClass.getMethod(accessor).invoke(null);
-                        if (!(value instanceof TemplateNode generatedDocument)) {
-                            throw new AssertionError(accessor + " does not return TemplateNode");
-                        }
-                        document = generatedDocument;
-                    }
-                    return new CompiledTemplate((ExecutableTemplate<Object>) compiledTemplate, document);
+                    var ast = inspect ? compiledTemplate.ast() : null;
+                    return new CompiledTemplate((ExecutableTemplate<Object>) compiledTemplate, ast);
                 }
             } catch (InvocationTargetException e) {
                 throw Handlebars.Utils.sneakyThrow(e.getCause());
@@ -321,7 +310,7 @@ public final class HandlebarsAssertions {
 
         private record CompiledTemplate(
                 ExecutableTemplate<Object> template,
-                @Nullable TemplateNode document) {}
+                @Nullable TemplateNode ast) {}
 
         private record ResolvedTemplate(@Nullable String name, String source) {}
 

@@ -53,7 +53,7 @@ Lock down untrusted or user-authored templates with allowlists for helpers, part
 
 → [Template policy]({{< ref "/docs/guides/template-policy" >}})
 
-## AST inspection (`handlebars-ast`)
+## AST inspection 
 
 Retain the parsed `TemplateNode` tree with `CompilerOption.GENERATE_AST` to inspect variables, helpers, partials, and block structures programmatically.
 

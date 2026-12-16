@@ -20,9 +20,9 @@ class AstRenderingTest {
                 List.of(new Expression.StringLiteralNode(span, "hi\n", true)),
                 List.of(new HashPairNode(span, "n", new Expression.NumberLiteralNode(span, "1"))));
         var output = new Node.OutputNode(span, call, Node.EscapeStyle.TRIPLE, WhitespaceControl.NONE);
-        var document = new TemplateNode("t", "x", List.of(new Node.TextNode(span, "a"), output));
+        var ast = new TemplateNode("t", "x", List.of(new Node.TextNode(span, "a"), output));
 
-        assertThat(document.toString())
+        assertThat(ast.toString())
                 .isEqualTo(String.join(
                         "\n",
                         "TemplateNode \"t\"",

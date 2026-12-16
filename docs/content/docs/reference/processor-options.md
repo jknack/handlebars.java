@@ -122,7 +122,7 @@ var runtime = RuntimeHandlebars.builder()
     .withLoader(loader)
     .build();
 
-var inspected = runtime.inspect("invoice.hbs");
+var ast = runtime.getTemplate("invoice.hbs").ast();
 ```
 
 #### `IGNORE_STAND_ALONE` (`ignoreStandalone`)

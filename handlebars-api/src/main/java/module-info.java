@@ -4,12 +4,13 @@
  * Copyright (c) 2012 Edgar Espina
  */
 /**
- * Core Handlebars API, helper contracts, output buffers, and property lookup abstractions.
+ * Core Handlebars API, helper contracts, AST, output buffers, and property lookup abstractions.
  */
 module dev.handlebarsjava.api {
     requires transitive org.jspecify;
 
     exports dev.handlebarsjava;
+    exports dev.handlebarsjava.ast;
     exports dev.handlebarsjava.helper;
     exports dev.handlebarsjava.helper.i18n;
     exports dev.handlebarsjava.buffer;

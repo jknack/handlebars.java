@@ -19,13 +19,6 @@
   </properties>
 
   <dependencies>
-    <!-- Source model exposed by ParsedTemplate.ast() -->
-    <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>handlebars-ast</artifactId>
-      <version>${project.version}</version>
-    </dependency>
-
     <!-- Bridges the parser to the core execution types -->
     <dependency>
       <groupId>${project.groupId}</groupId>

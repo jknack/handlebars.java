@@ -18,7 +18,7 @@
 - **Type-safe `@ModelTemplate` bindings:** Colocate templates directly on Java `record` or class models with compile-time path validation.
 - **Zero-dependency core:** `handlebars-api` has zero transitive dependencies, making it lightweight and GraalVM native-image friendly.
 - **Built for modern web apps:** Render named `{{#fragment "..."}}` blocks for HTMX/Turbo, stream directly to `String`, `byte[]`, `OutputStream`, `Writer`, or `ByteBuffer`, and plug straight into Spring Boot 4 / WebMVC.
-- **Safe & verifiable:** Lock down untrusted templates with `TemplatePolicy` allowlists, inspect ASTs via `handlebars-ast`, lint templates in Maven/Gradle with `handlebars-lint`, and test across both engines with `handlebars-test-support`.
+- **Safe & verifiable:** Lock down untrusted templates with `TemplatePolicy` allowlists, inspect ASTs via `dev.handlebarsjava.ast`, lint templates in Maven/Gradle with `handlebars-lint`, and test across both engines with `handlebars-test-support`.
 
 ---
 
@@ -198,7 +198,6 @@ Upstream Handlebars template syntax is also documented at [handlebarsjs.com](htt
 | | `handlebars-runtime` | Dynamic template loading, caching, and runtime interpreter |
 | | `handlebars-processor` | `javac` annotation processor and AOT Java code generator |
 | | `handlebars-parser` | ANTLR grammar, instruction lowering, and whitespace optimization |
-| | `handlebars-ast` | Immutable, parser-independent template AST |
 | **Integrations** | `handlebars-spring-boot-starter` | Auto-configuration starter for Spring Boot 4 WebMVC |
 | | `handlebars-spring-boot-starter-webflux` | Auto-configuration starter for Spring Boot 4 WebFlux |
 | | `handlebars-spring-boot-autoconfigure` | Spring Boot auto-configuration classes |
@@ -206,7 +205,7 @@ Upstream Handlebars template syntax is also documented at [handlebarsjs.com](htt
 | | `handlebars-spring-webflux` | Spring WebFlux view resolver with fragment rendering and optional render scheduler |
 | | `handlebars-jackson` | `{{json}}` helper backed by Jackson 3 |
 | | `handlebars-precompile` | `{{precompile}}` helper for Handlebars.js JavaScript output |
-| **Tooling & Testing** | `handlebars-lint` | Static template linter built on `handlebars-ast` |
+| **Tooling & Testing** | `handlebars-lint` | Static template linter built on the `dev.handlebarsjava.ast` model |
 | | `handlebars-maven-plugin` | Maven plugin (`lint` goal) |
 | | `handlebars-gradle-plugin` | Gradle plugin for linting templates |
 | | `handlebars-test-support` | JUnit 5 `@HandlebarsTest` and fluent assertion DSL |

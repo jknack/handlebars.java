@@ -26,7 +26,7 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 import org.jspecify.annotations.Nullable;
 
 /** Builds the parser-independent source model from the parse tree, before any optimization. */
-public final class DocumentBuilder {
+public final class AstBuilder {
     private final HandlebarsErrorReporter errors;
     private final String name;
     private final String source;
@@ -34,7 +34,7 @@ public final class DocumentBuilder {
     private final SourceMap map;
     private final int @Nullable [] offsets;
 
-    public DocumentBuilder(HandlebarsErrorReporter errors, String name, String source, CommonTokenStream tokens) {
+    public AstBuilder(HandlebarsErrorReporter errors, String name, String source, CommonTokenStream tokens) {
         this.errors = errors;
         this.name = name;
         this.source = source;

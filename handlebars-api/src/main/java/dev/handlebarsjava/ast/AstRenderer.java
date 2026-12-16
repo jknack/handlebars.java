@@ -20,9 +20,9 @@ final class AstRenderer {
         return out.toString();
     }
 
-    static String render(TemplateNode document) {
-        var out = new StringBuilder("TemplateNode ").append(quote(document.templateName()));
-        children(out, document.nodes(), "");
+    static String render(TemplateNode ast) {
+        var out = new StringBuilder("TemplateNode ").append(quote(ast.templateName()));
+        children(out, ast.nodes(), "");
         return out.toString();
     }
 

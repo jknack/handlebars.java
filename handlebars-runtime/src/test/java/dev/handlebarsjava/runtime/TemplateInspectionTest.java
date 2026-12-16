@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.*;
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.TemplateException;
 import dev.handlebarsjava.TemplateLoader;
-import dev.handlebarsjava.internal.runtime.RuntimeTemplate;
 import dev.handlebarsjava.parser.CompilerOption;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TemplateInspectionTest {
     @Test
-    void inspectionSharesCachedExecutableAndDocument() {
+    void inspectionSharesCachedExecutableAndAst() {
         var loads = new AtomicInteger();
         var source = "{{! retained in ast}}Hello {{name}}!";
         var runtime = RuntimeHandlebars.builder()
@@ -38,13 +37,11 @@ class TemplateInspectionTest {
                 })
                 .build();
         var cached = runtime.getTemplate("invoice.hbs");
-        var inspected = runtime.inspect("invoice.hbs");
-        assertThat(inspected.document().templateName()).isEqualTo("invoice.hbs");
-        assertThat(inspected.document().source()).isEqualTo(source);
-        assertThat(runtime.render(inspected.template(), Map.of("name", "Ada"))).isEqualTo("Hello Ada!");
+        assertThat(cached.ast().templateName()).isEqualTo("invoice.hbs");
+        assertThat(cached.ast().source()).isEqualTo(source);
+        assertThat(runtime.render(cached, Map.of("name", "Ada"))).isEqualTo("Hello Ada!");
         assertThat(runtime.getTemplate("invoice.hbs")).isSameAs(cached);
-        assertThat(inspected.template()).isSameAs(cached);
-        assertThat(runtime.inspect("invoice.hbs").document()).isSameAs(inspected.document());
+        assertThat(runtime.getTemplate("invoice.hbs").ast()).isSameAs(cached.ast());
         assertThat(loads).hasValue(1);
     }
 
@@ -54,9 +51,9 @@ class TemplateInspectionTest {
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
                 .withDelimiters("<%", "%>")
                 .build();
-        var inspected = runtime.inspectInline("inline", "<%name%>");
-        assertThat(inspected.document().source()).isEqualTo("<%name%>");
-        assertThat(runtime.render(inspected.template(), Map.of("name", "Ada"))).isEqualTo("Ada");
+        var inline = runtime.getInlineTemplate("inline", "<%name%>");
+        assertThat(inline.ast().source()).isEqualTo("<%name%>");
+        assertThat(runtime.render(inline, Map.of("name", "Ada"))).isEqualTo("Ada");
         assertThatThrownBy(() -> runtime.getTemplate("inline")).hasMessageContaining("Template not found");
     }
 
@@ -70,26 +67,23 @@ class TemplateInspectionTest {
                 .withLoader(TemplateLoader.filesystem(directory, ".hbs"))
                 .withCache(cache)
                 .build();
-        var inspected = runtime.inspect("invoice");
-        assertThat(inspected.document().templateName()).isEqualTo("invoice");
-        assertThat(runtime.render(inspected.template(), Map.of("name", "Ada"))).isEqualTo("Ada");
-        assertThat(runtime.getTemplate("invoice")).isSameAs(inspected.template());
+        var template = runtime.getTemplate("invoice");
+        assertThat(template.ast().templateName()).isEqualTo("invoice");
+        assertThat(runtime.render(template, Map.of("name", "Ada"))).isEqualTo("Ada");
+        assertThat(runtime.getTemplate("invoice")).isSameAs(template);
         Files.writeString(file, "changed");
-        assertThat(runtime.inspect("invoice").document()).isSameAs(inspected.document());
+        assertThat(runtime.getTemplate("invoice").ast()).isSameAs(template.ast());
         cache.invalidate(TemplateCache.Key.named("invoice"));
-        assertThat(runtime.inspect("invoice").document().source()).isEqualTo("changed");
+        assertThat(runtime.getTemplate("invoice").ast().source()).isEqualTo("changed");
     }
 
     @Test
     void reportsMissingSourcesAndLoadingAndParsingFailures() {
-        assertThatThrownBy(() -> RuntimeHandlebars.builder().build().inspect("missing"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("GENERATE_AST");
         var missing = RuntimeHandlebars.builder()
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
                 .withLoader(name -> null)
                 .build();
-        assertThatThrownBy(() -> missing.inspect("missing"))
+        assertThatThrownBy(() -> missing.getTemplate("missing"))
                 .isInstanceOf(TemplateException.NotFound.class)
                 .hasMessageContaining("Template not found");
         var broken = RuntimeHandlebars.builder()
@@ -98,10 +92,11 @@ class TemplateInspectionTest {
                     throw new IOException("failed");
                 })
                 .build();
-        assertThatThrownBy(() -> broken.inspect("broken"))
+        assertThatThrownBy(() -> broken.getTemplate("broken"))
                 .isInstanceOf(TemplateException.class)
                 .hasCauseInstanceOf(IOException.class);
-        assertThatThrownBy(() -> missing.inspectInline("invalid", "{{#if ok}}")).isInstanceOf(TemplateException.class);
+        assertThatThrownBy(() -> missing.getInlineTemplate("invalid", "{{#if ok}}"))
+                .isInstanceOf(TemplateException.class);
     }
 
     @Test
@@ -113,22 +108,22 @@ class TemplateInspectionTest {
                 .withCache(cache)
                 .withLoader(name -> source.get())
                 .build();
-        var old = runtime.inspect("page");
+        var old = runtime.getTemplate("page");
         source.set("new");
-        assertThat(runtime.getTemplate("page")).isSameAs(old.template());
-        assertThat(runtime.inspect("page").document().source()).isEqualTo("old");
+        assertThat(runtime.getTemplate("page")).isSameAs(old);
+        assertThat(runtime.getTemplate("page").ast().source()).isEqualTo("old");
         cache.invalidate(TemplateCache.Key.named("page"));
-        var fresh = runtime.inspect("page");
-        assertThat(fresh.template()).isNotSameAs(old.template());
-        assertThat(fresh.document()).isNotSameAs(old.document());
-        assertThat(fresh.document().source()).isEqualTo("new");
-        assertThat(runtime.render(fresh.template(), null)).isEqualTo("new");
+        var fresh = runtime.getTemplate("page");
+        assertThat(fresh).isNotSameAs(old);
+        assertThat(fresh.ast()).isNotSameAs(old.ast());
+        assertThat(fresh.ast().source()).isEqualTo("new");
+        assertThat(runtime.render(fresh, null)).isEqualTo("new");
         cache.clear();
-        assertThat(runtime.inspect("page").document()).isNotSameAs(fresh.document());
+        assertThat(runtime.getTemplate("page").ast()).isNotSameAs(fresh.ast());
     }
 
     @Test
-    void concurrentInspectionAndLookupShareOneParse() throws Exception {
+    void concurrentLookupsShareOneParse() throws Exception {
         var loads = new AtomicInteger();
         var runtime = RuntimeHandlebars.builder()
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
@@ -140,8 +135,7 @@ class TemplateInspectionTest {
         try (var executor = Executors.newFixedThreadPool(8)) {
             var tasks = new ArrayList<Callable<ExecutableTemplate<?>>>();
             for (int i = 0; i < 32; i++) {
-                boolean inspect = i % 2 == 0;
-                tasks.add(() -> inspect ? runtime.inspect("page").template() : runtime.getTemplate("page"));
+                tasks.add(() -> runtime.getTemplate("page"));
             }
             for (var result : executor.invokeAll(tasks)) {
                 assertThat(result.get()).isSameAs(runtime.getTemplate("page"));
@@ -151,50 +145,41 @@ class TemplateInspectionTest {
     }
 
     @Test
-    void disabledAstIsNotRetainedAndInspectionDoesNotLoadSource() {
-        var loads = new AtomicInteger();
-        var runtime = RuntimeHandlebars.builder()
-                .withLoader(name -> {
-                    loads.incrementAndGet();
-                    return "{{name}}";
-                })
-                .build();
-        var template = (RuntimeTemplate) runtime.<Object>getTemplate("page");
-        assertThat(template.document()).isNull();
-        assertThatThrownBy(() -> runtime.inspect("page")).hasMessageContaining("GENERATE_AST");
-        assertThatThrownBy(() -> runtime.inspectInline("inline", "{{name}}")).hasMessageContaining("GENERATE_AST");
-        assertThat(loads).hasValue(1);
+    void disabledAstIsNotRetained() {
+        var runtime = RuntimeHandlebars.builder().withLoader(name -> "{{name}}").build();
+        assertThat(runtime.getTemplate("page").ast()).isNull();
+        assertThat(runtime.getInlineTemplate("inline", "{{name}}").ast()).isNull();
     }
 
     @Test
-    void precompiledTemplatesAreNotReplacedWithSourceInspection() {
+    void precompiledTemplatesAreNotReplacedWithSourceParsing() {
         ExecutableTemplate<Object> compiled = (session, context) -> {};
         var runtime = RuntimeHandlebars.builder()
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
                 .withRegistry(name -> compiled)
                 .withLoader(name -> {
-                    throw new AssertionError("Must not inspect unrelated loader source");
+                    throw new AssertionError("Must not load unrelated loader source");
                 })
                 .build();
         assertThat(runtime.getTemplate("page")).isSameAs(compiled);
-        assertThatThrownBy(() -> runtime.inspect("page")).hasMessageContaining("generated ast accessor");
+        assertThat(runtime.getTemplate("page").ast()).isNull();
     }
 
     @Test
-    void modelInspectionSharesModelCacheAndNoopRetainsNothing() {
+    void modelTemplatesRetainAstAndNoopCacheReparses() {
         var runtime = RuntimeHandlebars.builder()
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
                 .build();
         var model = runtime.getModelTemplate(TemplateCacheTest.User.class);
-        assertThat(runtime.inspectModel(TemplateCacheTest.User.class).template())
-                .isSameAs(model);
+        assertThat(model.ast()).isNotNull();
+        assertThat(runtime.getModelTemplate(TemplateCacheTest.User.class)).isSameAs(model);
         var noop = RuntimeHandlebars.builder()
                 .withOptions(Set.of(CompilerOption.GENERATE_AST))
                 .withCache(TemplateCache.NOOP)
                 .withLoader(name -> "source")
                 .build();
-        var first = noop.inspect("page");
-        assertThat(noop.inspect("page").template()).isNotSameAs(first.template());
-        assertThat(noop.inspect("page").document()).isNotSameAs(first.document());
+        var first = noop.getTemplate("page");
+        assertThat(noop.getTemplate("page")).isNotSameAs(first);
+        assertThat(noop.getTemplate("page").ast()).isNotSameAs(first.ast());
     }
 }

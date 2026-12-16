@@ -40,21 +40,21 @@ final class UnknownHelperRule implements LintRule {
         known.addAll(TemplatePolicy.BUILTIN_HELPERS);
         known.addAll(ALWAYS_KNOWN);
         var params = new HashSet<String>();
-        context.document().nodes(BlockParamNode.class).forEach(param -> params.add(param.name()));
+        context.ast().nodes(BlockParamNode.class).forEach(param -> params.add(param.name()));
 
-        context.document().nodes(Node.OutputNode.class).forEach(node -> {
+        context.ast().nodes(Node.OutputNode.class).forEach(node -> {
             if (!node.call().bare()) check(node.call(), known, params, reporter);
         });
-        context.document().nodes(Node.BlockNode.class).forEach(block -> {
+        context.ast().nodes(Node.BlockNode.class).forEach(block -> {
             boolean section = block.kind() == Node.BlockKind.SECTION || block.kind() == Node.BlockKind.INVERTED;
             if (section && !block.raw() && !block.head().bare()) check(block.head(), known, params, reporter);
         });
-        context.document().nodes(BranchNode.class).forEach(branch -> {
+        context.ast().nodes(BranchNode.class).forEach(branch -> {
             if (branch.condition() != null && !branch.condition().bare()) {
                 check(branch.condition(), known, params, reporter);
             }
         });
-        context.document()
+        context.ast()
                 .nodes(Expression.SubExpressionNode.class)
                 .forEach(sub -> check(sub.call(), known, params, reporter));
     }

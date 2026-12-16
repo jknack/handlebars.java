@@ -62,8 +62,8 @@ public final class Linter {
                     e.getLine(),
                     e.getColumn()));
         }
-        var document = Objects.requireNonNull(parsed.ast(), "GENERATE_AST requires a ast");
-        var context = new LintRule.Context(document, config);
+        var ast = Objects.requireNonNull(parsed.ast(), "GENERATE_AST requires a ast");
+        var context = new LintRule.Context(ast, config);
         var found = new ArrayList<Diagnostic>();
         for (var rule : config.rules()) {
             if (!config.enabled(rule)) continue;

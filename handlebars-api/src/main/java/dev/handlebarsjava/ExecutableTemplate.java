@@ -5,6 +5,7 @@
  */
 package dev.handlebarsjava;
 
+import dev.handlebarsjava.ast.TemplateNode;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -49,6 +50,16 @@ public interface ExecutableTemplate<T> {
      * @return The template source, or {@code null} when the source was not retained (see {@code KEEP_SOURCE}).
      */
     default @Nullable String getSource() {
+        return null;
+    }
+
+    /**
+     * The parsed template syntax tree. Available for both runtime and precompiled templates when {@code GENERATE_AST}
+     * is enabled.
+     *
+     * @return The template AST, or {@code null} when it was not retained.
+     */
+    default @Nullable TemplateNode ast() {
         return null;
     }
 }

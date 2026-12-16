@@ -11,6 +11,7 @@ import static dev.handlebarsjava.parser.PathExpression.stripBrackets;
 
 import com.palantir.javapoet.*;
 import dev.handlebarsjava.*;
+import dev.handlebarsjava.ast.TemplateNode;
 import dev.handlebarsjava.buffer.StaticText;
 import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.parser.CompilerOption;
@@ -92,6 +93,7 @@ public class JavaGenerator {
 
     private final HandlebarsErrorReporter errorReporter;
     private final String templateName;
+    private final @Nullable TemplateNode ast;
     private int traceline = -1;
     private int tracecolumn = -1;
 
@@ -105,7 +107,9 @@ public class JavaGenerator {
             List<CompilerHelper> helpers,
             Set<String> runtimeHelperNames,
             Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames,
-            Map<String, List<TemplateOpCode>> fragments) {
+            Map<String, List<TemplateOpCode>> fragments,
+            @Nullable TemplateNode ast) {
+        this.ast = ast;
         this.errorReporter = errorReporter;
         this.declaredType = declaredType;
         this.objectType = objectType;
@@ -246,6 +250,15 @@ public class JavaGenerator {
             templateClass.addMethod(computeIndent.build());
         }
 
+        if (ast != null) {
+            templateClass.addType(AstSourceGenerator.generate("Ast", ast));
+            templateClass.addMethod(MethodSpec.methodBuilder("ast")
+                    .addAnnotation(Override.class)
+                    .addModifiers(Modifier.PUBLIC)
+                    .returns(TemplateNode.class)
+                    .addStatement("return Ast.INSTANCE")
+                    .build());
+        }
         if (options.contains(CompilerOption.KEEP_SOURCE)) {
             generateSource(templateClass, errorReporter.getTemplateSource());
         }

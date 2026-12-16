@@ -35,17 +35,17 @@ public interface LintRule {
     /**
      * Inputs visible to a {@link LintRule} during template inspection.
      *
-     * @param document parsed template AST
+     * @param ast parsed template AST
      * @param config active linter configuration
      */
-    record Context(TemplateNode document, LintConfig config) {
+    record Context(TemplateNode ast, LintConfig config) {
         /**
          * Returns the raw template source text.
          *
          * @return template source text
          */
         public String source() {
-            return document.source();
+            return ast.source();
         }
     }
 

@@ -24,8 +24,8 @@ final class DuplicateInlinePartialRule implements LintRule {
 
     @Override
     public void check(Context context, Reporter reporter) {
-        scan(context.document().nodes(), reporter);
-        context.document().walk().forEach(node -> {
+        scan(context.ast().nodes(), reporter);
+        context.ast().walk().forEach(node -> {
             switch (node) {
                 case Node.BlockNode block -> {
                     scan(block.body(), reporter);

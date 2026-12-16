@@ -94,19 +94,6 @@ class RuntimeCoverageTest {
     }
 
     @Test
-    void inspectionRejectsTemplatesWithoutRetainedAst() {
-        ExecutableTemplate<Object> precompiled = (session, model) -> {};
-        TemplateRegistry registry = name -> name.equals("pre") ? precompiled : null;
-        var handlebars = RuntimeHandlebars.builder()
-                .withOptions(Set.of(CompilerOption.GENERATE_AST))
-                .withRegistry(registry)
-                .build();
-        assertThatThrownBy(() -> handlebars.inspect("pre"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no retained AST");
-    }
-
-    @Test
     void filesystemLoaderRejectsInvalidNamesAndMissingFiles(@TempDir Path root) throws Exception {
         Files.writeString(root.resolve("ok.hbs"), "fine");
         var loader = TemplateLoader.filesystem(root, ".hbs");

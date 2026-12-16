@@ -24,7 +24,7 @@ final class UnusedBlockParamRule implements LintRule {
 
     @Override
     public void check(Context context, Reporter reporter) {
-        context.document().nodes(Node.BlockNode.class).forEach(block -> {
+        context.ast().nodes(Node.BlockNode.class).forEach(block -> {
             check(block.blockParams(), block.body(), reporter);
             block.branches().forEach(branch -> check(branch.blockParams(), branch.body(), reporter));
         });

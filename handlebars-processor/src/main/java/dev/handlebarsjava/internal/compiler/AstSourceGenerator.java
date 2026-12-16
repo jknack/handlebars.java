@@ -3,7 +3,7 @@
  * Apache License Version 2.0 http://www.apache.org/licenses/LICENSE-2.0
  * Copyright (c) 2012 Edgar Espina
  */
-package dev.handlebarsjava.compiler;
+package dev.handlebarsjava.internal.compiler;
 
 import com.palantir.javapoet.ClassName;
 import com.palantir.javapoet.CodeBlock;
@@ -12,13 +12,12 @@ import com.palantir.javapoet.MethodSpec;
 import com.palantir.javapoet.ParameterizedTypeName;
 import com.palantir.javapoet.TypeSpec;
 import dev.handlebarsjava.ast.*;
-import dev.handlebarsjava.internal.compiler.JavaGenerator;
 import java.util.ArrayList;
 import java.util.List;
 import javax.lang.model.element.Modifier;
 
 /** Emits constructor calls, not source parsing, in a lazy nested registry holder. */
-final class AstSourceGenerator {
+public final class AstSourceGenerator {
     private final TypeSpec.Builder holder;
     private int nextMethod;
 
@@ -26,16 +25,16 @@ final class AstSourceGenerator {
         holder = TypeSpec.classBuilder(name).addModifiers(Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL);
     }
 
-    static TypeSpec generate(String name, TemplateNode document) {
+    public static TypeSpec generate(String name, TemplateNode ast) {
         var generator = new AstSourceGenerator(name);
-        var nodes = generator.list(document.nodes());
+        var nodes = generator.list(ast.nodes());
         generator.holder.addField(
                 FieldSpec.builder(TemplateNode.class, "INSTANCE", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
                         .initializer(
                                 "new $T($L, $L, $L)",
                                 TemplateNode.class,
-                                string(document.templateName()),
-                                string(document.source()),
+                                string(ast.templateName()),
+                                string(ast.source()),
                                 nodes)
                         .build());
         return generator.holder.build();

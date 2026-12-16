@@ -115,67 +115,6 @@ public class RuntimeHandlebars extends Handlebars {
     }
 
     /**
-     * Resolves the same executable as {@link #getTemplate(String)} and exposes its retained AST.
-     * Requires {@link CompilerOption#GENERATE_AST}. A precompiled executable without runtime AST
-     * metadata cannot be inspected here; use its generated {@code ast()} accessor instead.
-     *
-     * @param name logical template name
-     * @return executable template paired with its retained AST
-     * @throws IllegalStateException if {@link CompilerOption#GENERATE_AST} is not enabled or the resolved template is
-     *     precompiled without a runtime AST
-     */
-    public InspectedTemplate<Object> inspect(String name) {
-        Objects.requireNonNull(name, "Template name");
-        requireAst();
-        return inspected(this.<Object>getTemplate(name));
-    }
-
-    /**
-     * Prepares inline source and its retained AST without caching. Requires {@link CompilerOption#GENERATE_AST}.
-     *
-     * @param name logical name reported in error diagnostics
-     * @param source template source text
-     * @return executable template paired with its retained AST
-     * @throws IllegalStateException if {@link CompilerOption#GENERATE_AST} is not enabled
-     */
-    public InspectedTemplate<Object> inspectInline(String name, String source) {
-        Objects.requireNonNull(name, "Template name");
-        Objects.requireNonNull(source, "Template source");
-        requireAst();
-        return inspected(getInlineTemplate(name, source));
-    }
-
-    /**
-     * Resolves the same model executable as {@link #getModelTemplate(Class)} and exposes its retained AST. Requires
-     * {@link CompilerOption#GENERATE_AST}.
-     *
-     * @param <T> annotated model type
-     * @param modelType class annotated with {@link ModelTemplate}
-     * @return executable template paired with its retained AST
-     * @throws IllegalStateException if {@link CompilerOption#GENERATE_AST} is not enabled or the resolved template is
-     *     precompiled without a runtime AST
-     */
-    public <T> InspectedTemplate<T> inspectModel(Class<T> modelType) {
-        Objects.requireNonNull(modelType, "Model type");
-        requireAst();
-        return inspected(getModelTemplate(modelType));
-    }
-
-    private void requireAst() {
-        if (!options.contains(CompilerOption.GENERATE_AST)) {
-            throw new IllegalStateException("Template inspection requires GENERATE_AST");
-        }
-    }
-
-    private static <T> InspectedTemplate<T> inspected(ExecutableTemplate<T> template) {
-        if (!(template instanceof RuntimeTemplate runtime) || runtime.document() == null) {
-            throw new IllegalStateException(
-                    "Resolved template has no retained AST; use the generated ast accessor for precompiled templates");
-        }
-        return new InspectedTemplate<>(template, runtime.document());
-    }
-
-    /**
      * Resolves the template declared on {@code modelType}. Parsed templates are cached by model
      * type and can be used with the other rendering methods.
      *

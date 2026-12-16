@@ -49,7 +49,7 @@ public record TemplateNode(String templateName, String source, List<Node> nodes)
      */
     public List<Node.BlockNode> fragments() {
         return nodes(Node.BlockNode.class)
-                .filter(document -> document.head().target() instanceof Expression.PathNode path
+                .filter(block -> block.head().target() instanceof Expression.PathNode path
                         && path.path().equals("fragment"))
                 .toList();
     }

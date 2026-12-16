@@ -108,13 +108,13 @@ class HandlebarsCompilerApiTest {
             assertThat(multi.compileRegistry(root, List.of(first))).doesNotContain("helperProviders");
             assertThat(compiler.compile(root, first)).contains("package views.a;", "class HomeTemplate");
             assertThat(compiler.compileRegistry(root, List.of(first, second)))
-                    .contains("package views;", "class ViewsTemplates", "aHomeTree");
+                    .contains("package views;", "class ViewsTemplates", "aHome");
             assertThat(compiler.compileRegistry("Reg", List.of(first, second)))
                     .contains("dev.handlebarsjava.generated", "class Reg");
             assertThat(compiler.compileRegistry("a.b.Reg", List.of(first))).contains("package a.b;");
             assertThat(compiler.compileInlineTemplate("sample.Item", second)).contains("class ItemTemplate");
             assertThat(compiler.compileInlineRegistry("sample", List.of(second), template -> "sample.Item"))
-                    .contains("class SampleTemplates", "itemTree");
+                    .contains("class SampleTemplates", "item");
             assertThat(compiler.describeKnownHelpers())
                     .anyMatch(line -> line.contains("shout") && line.contains("[static]"))
                     .anyMatch(line -> line.contains("inst") && line.contains("[instance]"))
@@ -146,9 +146,6 @@ class HandlebarsCompilerApiTest {
                     .hasMessageContaining("Generated class name collision");
             assertThatThrownBy(() -> plain.compileInlineRegistry(
                             "p", List.of(one, two), template -> template == one ? "a.Same" : "b.Same"))
-                    .hasMessageContaining("accessor name collision");
-            assertThatThrownBy(() -> ast.compileInlineRegistry(
-                            "p", List.of(astOne, astTwo), template -> template == astOne ? "a.FooTree" : "b.Foo"))
                     .hasMessageContaining("accessor name collision");
             assertThatThrownBy(() -> plain.compileInlineTemplate(null, one)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> plain.compileInlineTemplate("a.B", null)).isInstanceOf(NullPointerException.class);

@@ -213,9 +213,9 @@ class AstCoverageTest {
         all.add(new Node.CommentNode(S, "c", false, WhitespaceControl.NONE));
         all.add(new Node.DelimitersNode(S, "{", "}"));
         all.add(new Node.ModelDirectiveNode(S, "m", WhitespaceControl.NONE));
-        var document = new TemplateNode("t", "x", all);
+        var ast = new TemplateNode("t", "x", all);
 
-        var refs = document.references();
+        var refs = ast.references();
         assertThat(refs)
                 .extracting(Reference::path)
                 .contains(
@@ -247,7 +247,7 @@ class AstCoverageTest {
                         Reference.Kind.SECTION_HEAD,
                         Reference.Kind.OUTPUT);
         assertThat(refs.getFirst().span()).isEqualTo(S);
-        assertThat(document.nodes(Node.TextNode.class)).hasSize(1);
+        assertThat(ast.nodes(Node.TextNode.class)).hasSize(1);
     }
 
     private static Node output(String name) {

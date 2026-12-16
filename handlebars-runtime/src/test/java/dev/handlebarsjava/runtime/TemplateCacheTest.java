@@ -104,9 +104,7 @@ class TemplateCacheTest {
         var model = runtime.getModelTemplate(User.class);
         assertThat(runtime.getTemplate("page")).isSameAs(named);
         assertThat(runtime.getModelTemplate(User.class)).isSameAs(model);
-        assertThat(runtime.inspect("page").template()).isSameAs(named);
-        assertThat(runtime.inspectModel(User.class).template()).isSameAs(model);
-        var document = runtime.inspect("page").document();
+        var ast = named.ast();
         assertThat(runtime.renderModel(new User("Ada"))).isEqualTo("Model Ada");
         assertThat(runtime.render(runtime.getInlineTemplate("{{> page}}"), Map.of("name", "Ada")))
                 .isEqualTo("Loaded Ada");
@@ -117,7 +115,7 @@ class TemplateCacheTest {
                 .isNotSameAs(runtime.getInlineTemplate("same", "inline"));
         delegate.invalidate(TemplateCache.Key.named("page"));
         assertThat(runtime.getTemplate("page")).isNotSameAs(named);
-        assertThat(runtime.inspect("page").document()).isNotSameAs(document);
+        assertThat(runtime.getTemplate("page").ast()).isNotSameAs(ast);
         assertThat(loads).hasValue(2);
         delegate.clear();
         assertThat(runtime.getTemplate("page")).isNotSameAs(named);

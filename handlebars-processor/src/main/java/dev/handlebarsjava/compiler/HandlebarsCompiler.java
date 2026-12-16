@@ -8,7 +8,6 @@ package dev.handlebarsjava.compiler;
 import com.palantir.javapoet.*;
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.TemplateRegistry;
-import dev.handlebarsjava.ast.TemplateNode;
 import dev.handlebarsjava.internal.compiler.CompilerHelper;
 import dev.handlebarsjava.internal.compiler.CompilerType;
 import dev.handlebarsjava.internal.compiler.JavaGenerator;
@@ -206,7 +205,8 @@ public class HandlebarsCompiler {
                 knownHelpers(),
                 runtimeHelperNames,
                 parseResult.dynamicNames(),
-                parseResult.fragments());
+                parseResult.fragments(),
+                options.contains(CompilerOption.GENERATE_AST) ? parseResult.ast() : null);
     }
 
     private Set<String> usedInstanceProviders(
@@ -326,23 +326,9 @@ public class HandlebarsCompiler {
             if (!accessors.add(accessor)) {
                 throw new IllegalArgumentException("Generated accessor name collision for template: " + name);
             }
-            if (options.contains(CompilerOption.GENERATE_AST)) {
-                var documentAccessor = accessor + "Tree";
-                if (!accessors.add(documentAccessor)) {
-                    throw new IllegalArgumentException("Generated accessor name collision for template: " + name);
-                }
-                var document = template.ast();
-                if (document == null) {
-                    throw new IllegalArgumentException(
-                            "Template ast missing for " + name + ": parse with GENERATE_AST enabled");
-                }
-                var holderName = registryType.simpleName() + "_Document_" + (names.size() - 1);
-                registry.addType(AstSourceGenerator.generate(holderName, document));
-                registry.addMethod(MethodSpec.methodBuilder(documentAccessor)
-                        .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                        .returns(TemplateNode.class)
-                        .addStatement("return $N.INSTANCE", holderName)
-                        .build());
+            if (options.contains(CompilerOption.GENERATE_AST) && template.ast() == null) {
+                throw new IllegalArgumentException(
+                        "Template ast missing for " + name + ": parse with GENERATE_AST enabled");
             }
             TypeName model = modelType(template).typeName();
             var templateType = ParameterizedTypeName.get(ClassName.get(ExecutableTemplate.class), model);

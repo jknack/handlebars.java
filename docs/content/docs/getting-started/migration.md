@@ -161,7 +161,7 @@ The 4.x `Template` interface combined rendering, source inspection, AST traversa
 
 - **Rendering:** Render via `handlebars.render(template, model)`, `handlebars.renderBytes(template, model)`, or `handlebars.renderer(template)` (see [Rendering & output APIs]({{< ref "/docs/guides/rendering" >}})).
 - **Source retention (`KEEP_SOURCE` / `KEEP_BLOCK_SOURCE`):** 4.x always retained template source (`template.text()`). In 5.x, source is discarded by default to reduce memory usage—enable `CompilerOption.KEEP_SOURCE` if you need `template.getSource()` to return the full original source (which automatically enables `KEEP_BLOCK_SOURCE` as well), or enable `CompilerOption.KEEP_BLOCK_SOURCE` alone to retain only the source chunks for `TemplateBlock` instances.
-- **AST & metadata analysis (`GENERATE_AST`):** 4.x exposed tag and variable collection directly on `Template` (`collect(...)`, `collectReferenceParameters()`). In 5.x, AST retention is disabled by default; enable `CompilerOption.GENERATE_AST` and query `TemplateNode` via `handlebars-ast` (see [Template analysis]({{< ref "/docs/guides/template-analysis" >}})).
+- **AST & metadata analysis (`GENERATE_AST`):** 4.x exposed tag and variable collection directly on `Template` (`collect(...)`, `collectReferenceParameters()`). In 5.x, AST retention is disabled by default; enable `CompilerOption.GENERATE_AST` and query `TemplateNode` via `dev.handlebarsjava.ast` (see [Template analysis]({{< ref "/docs/guides/template-analysis" >}})).
 
 ## Helpers and `Options`
 
@@ -246,5 +246,5 @@ public interface TemplateCache {
 
 - [Handlebars API]({{< ref "/docs/reference/handlebars-api" >}}) — Full reference for `Handlebars` and `RuntimeHandlebars`
 - [Processor options]({{< ref "/docs/reference/processor-options" >}}) — `CompilerOption` flags (`KEEP_SOURCE`, `GENERATE_AST`, `STRICT`, and more)
-- [Template analysis]({{< ref "/docs/guides/template-analysis" >}}) — Query parsed AST trees with `handlebars-ast`
+- [Template analysis]({{< ref "/docs/guides/template-analysis" >}}) — Query parsed AST trees with the `dev.handlebarsjava.ast` package
 - [Precompiling for the browser]({{< ref "/docs/guides/precompile" >}}) — Configure `handlebars-precompile` with Rhino

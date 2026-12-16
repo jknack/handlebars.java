@@ -48,7 +48,7 @@ class HandlebarsProcessorTest {
     }
 
     @Test
-    void documentGenerationIsDisabledByDefault() throws Exception {
+    void astGenerationIsDisabledByDefault() throws Exception {
         var result = compile("Hello {{name}}!", Map.of("Unused", "package example; public class Unused {}"), "");
         assertThat(result.success()).as(result.messages()).isTrue();
         assertThat(Files.readString(result.generated().resolve("templates/Templates.java")))
@@ -56,13 +56,13 @@ class HandlebarsProcessorTest {
     }
 
     @Test
-    void generatesDocumentsInExistingRegistryWithoutParserRuntimeDependencies() throws Exception {
+    void generatesAstsInExistingRegistryWithoutParserRuntimeDependencies() throws Exception {
         var source = "{{! source comment}}Hello {{name}}!\n{{#if paid}}Paid{{else}}Pending{{/if}}";
         var result = compile(
                 source, Map.of("Unused", "package example; public class Unused {}"), "", Set.of("GENERATE_AST"));
         assertThat(result.success()).as(result.messages()).isTrue();
         var registry = Files.readString(result.generated().resolve("templates/Templates.java"));
-        assertThat(registry).contains("helloTree()", "TemplateNode").doesNotContain("HandlebarsParser");
+        assertThat(registry).doesNotContain("HandlebarsParser");
         assertThat(result.generated().resolve("templates/TemplateNodes.java")).doesNotExist();
         try (var loader = new URLClassLoader(
                 new URL[] {
@@ -86,28 +86,16 @@ class HandlebarsProcessorTest {
             assertThatThrownBy(() -> loader.loadClass("dev.handlebarsjava.runtime.RuntimeHandlebars"))
                     .isInstanceOf(ClassNotFoundException.class);
             var catalog = loader.loadClass("templates.Templates");
-            assertThat(catalog.getMethod("hello").invoke(null)).isNotNull();
-            var document = catalog.getMethod("helloTree").invoke(null);
-            assertThat(document.getClass().getMethod("source").invoke(document)).isEqualTo(source);
-            assertThat(document.getClass().getMethod("templateName").invoke(document))
-                    .isEqualTo("hello.hbs");
-            assertThat(catalog.getMethod("helloTree").invoke(null)).isSameAs(document);
+            var template = catalog.getMethod("hello").invoke(null);
+            var ast = template.getClass().getMethod("ast").invoke(template);
+            assertThat(ast.getClass().getMethod("source").invoke(ast)).isEqualTo(source);
+            assertThat(ast.getClass().getMethod("templateName").invoke(ast)).isEqualTo("hello.hbs");
+            assertThat(template.getClass().getMethod("ast").invoke(template)).isSameAs(ast);
         }
     }
 
     @Test
-    void rejectsDocumentAccessorCollisions() throws Exception {
-        var root = Files.createDirectories(directory.resolve("templates"));
-        Files.writeString(root.resolve("hello.hbs"), "{{name}}");
-        Files.writeString(root.resolve("helloTree.hbs"), "{{name}}");
-        var result = compile(
-                List.of(root), Map.of("Unused", "package example; public class Unused {}"), "", Set.of("GENERATE_AST"));
-        assertThat(result.success()).isFalse();
-        assertThat(result.messages()).contains("Generated accessor name collision");
-    }
-
-    @Test
-    void generatedDocumentsMatchSourceAnalysisIncludingLongLiterals() throws Exception {
+    void generatedAstsMatchSourceAnalysisIncludingLongLiterals() throws Exception {
         var source = "x".repeat(70000)
                 + "{{! comment}}{{{name}}}{{#each users as |user|}}"
                 + "{{format user.name suffix=\"!\"}}{{else}}empty{{/each}}"
@@ -117,16 +105,15 @@ class HandlebarsProcessorTest {
         assertThat(result.success()).as(result.messages()).isTrue();
         try (var loader = new URLClassLoader(
                 new URL[] {result.classes().toUri().toURL()}, getClass().getClassLoader())) {
-            var document = loader.loadClass("templates.Templates")
-                    .getMethod("helloTree")
-                    .invoke(null);
-            assertThat(document)
-                    .isEqualTo(new dev.handlebarsjava.parser.HandlebarsParser().analyze("hello.hbs", source));
+            var template =
+                    loader.loadClass("templates.Templates").getMethod("hello").invoke(null);
+            var ast = template.getClass().getMethod("ast").invoke(template);
+            assertThat(ast).isEqualTo(new dev.handlebarsjava.parser.HandlebarsParser().analyze("hello.hbs", source));
         }
     }
 
     @Test
-    void generatesEverySyntaxKindAndLargeFlatDocuments() throws Exception {
+    void generatesEverySyntaxKindAndLargeFlatAsts() throws Exception {
         var source = "{{@model java.lang.Object}}\n"
                 + "{{!-- block comment --}}{{& name}}"
                 + "{{#if ok includeZero=true}}{{value}}{{else if other}}other{{else}}none{{/if}}"
@@ -143,16 +130,15 @@ class HandlebarsProcessorTest {
         assertThat(result.success()).as(result.messages()).isTrue();
         try (var loader = new URLClassLoader(
                 new URL[] {result.classes().toUri().toURL()}, getClass().getClassLoader())) {
-            var document = loader.loadClass("templates.Templates")
-                    .getMethod("helloTree")
-                    .invoke(null);
-            assertThat(document)
-                    .isEqualTo(new dev.handlebarsjava.parser.HandlebarsParser().analyze("hello.hbs", source));
+            var template =
+                    loader.loadClass("templates.Templates").getMethod("hello").invoke(null);
+            var ast = template.getClass().getMethod("ast").invoke(template);
+            assertThat(ast).isEqualTo(new dev.handlebarsjava.parser.HandlebarsParser().analyze("hello.hbs", source));
         }
     }
 
     @Test
-    void inlineDocumentsUseAnnotationSourceWithoutSyntheticModelDirective() throws Exception {
+    void inlineAstsUseAnnotationSourceWithoutSyntheticModelDirective() throws Exception {
         var result = compile(List.of(), Map.of("Invoice", """
                         package example;
                         import dev.handlebarsjava.ModelTemplate;
@@ -162,17 +148,18 @@ class HandlebarsProcessorTest {
         assertThat(result.success()).as(result.messages()).isTrue();
         try (var loader = new URLClassLoader(
                 new URL[] {result.classes().toUri().toURL()}, getClass().getClassLoader())) {
-            var document = loader.loadClass("example.ExampleTemplates")
-                    .getMethod("invoiceTree")
+            var template = loader.loadClass("example.ExampleTemplates")
+                    .getMethod("invoice")
                     .invoke(null);
-            assertThat(document)
+            var ast = template.getClass().getMethod("ast").invoke(template);
+            assertThat(ast)
                     .isEqualTo(
                             new dev.handlebarsjava.parser.HandlebarsParser().analyze("invoice.hbs", "Hello {{name}}!"));
         }
     }
 
     @Test
-    void documentsPreserveConfiguredDelimiters() throws Exception {
+    void astsPreserveConfiguredDelimiters() throws Exception {
         var root = Files.createDirectories(directory.resolve("templates"));
         var source = "Hello <%name%>!";
         Files.writeString(root.resolve("hello.hbs"), source);
@@ -186,10 +173,10 @@ class HandlebarsProcessorTest {
         assertThat(result.success()).as(result.messages()).isTrue();
         try (var loader = new URLClassLoader(
                 new URL[] {result.classes().toUri().toURL()}, getClass().getClassLoader())) {
-            var document = loader.loadClass("templates.Templates")
-                    .getMethod("helloTree")
-                    .invoke(null);
-            assertThat(document)
+            var template =
+                    loader.loadClass("templates.Templates").getMethod("hello").invoke(null);
+            var ast = template.getClass().getMethod("ast").invoke(template);
+            assertThat(ast)
                     .isEqualTo(
                             new dev.handlebarsjava.parser.HandlebarsParser().analyze("hello.hbs", source, "<%", "%>"));
         }

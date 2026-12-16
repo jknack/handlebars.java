@@ -42,7 +42,7 @@ class LintCoverageTest {
             @Override
             public void check(Context context, Reporter reporter) {
                 seen.add(context.source());
-                reporter.report(context.document().nodes().getFirst().span(), "hello");
+                reporter.report(context.ast().nodes().getFirst().span(), "hello");
             }
         };
         var config = LintConfig.builder()

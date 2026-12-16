@@ -99,11 +99,7 @@ RuntimeHandlebars handlebars = RuntimeHandlebars.builder()
 - `renderModel()` → `String` — Resolves `getModelTemplate()` for the model's runtime class and renders it.
 
 **AST inspection (requires `CompilerOption.GENERATE_AST`)**
-- `inspect()` → `InspectedTemplate<Object>` — Resolves a named template and returns both its executable and parsed `TemplateNode` AST.
-- `inspectInline()` → `InspectedTemplate<Object>` — Parses inline source and returns its `InspectedTemplate` without caching.
-- `inspectModel()` → `InspectedTemplate<T>` — Resolves a `@ModelTemplate` and returns its `InspectedTemplate`.
-
-> **Precompiled templates and `inspect()`:** Precompiled registry entries do not carry runtime AST metadata. Inspect them using the `<name>Tree()` accessor generated on your `TemplateRegistry` when `-Ahandlebars.compilerOptions=GENERATE_AST` is enabled.
+- `ExecutableTemplate#ast()` → `TemplateNode` — Returns the parsed AST of any resolved template (runtime or precompiled), or `null` when it was not retained.
 
 ### `RuntimeHandlebars.Builder`
 

@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 /** Lowers the parser-independent source model to the executable instruction representation. */
 public final class OpCodeGenerator {
     private final HandlebarsErrorReporter errors;
-    private final TemplateNode document;
+    private final TemplateNode ast;
     private final String source;
     private final Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames = new LinkedHashMap<>();
     private final List<TemplateOpCode.Tag> delimiterChanges = new ArrayList<>();
@@ -33,10 +33,10 @@ public final class OpCodeGenerator {
     private @Nullable String declaredModelType;
 
     public OpCodeGenerator(
-            HandlebarsErrorReporter errors, TemplateNode document, String startDelimiter, String endDelimiter) {
+            HandlebarsErrorReporter errors, TemplateNode ast, String startDelimiter, String endDelimiter) {
         this.errors = errors;
-        this.document = document;
-        this.source = document.source();
+        this.ast = ast;
+        this.source = ast.source();
         this.currentStartDelim = startDelimiter;
         this.currentEndDelim = endDelimiter;
     }
@@ -71,8 +71,8 @@ public final class OpCodeGenerator {
 
     public List<TemplateOpCode> generate() {
         int directive = -1;
-        for (int i = 0; i < document.nodes().size(); i++) {
-            if (document.nodes().get(i) instanceof Node.ModelDirectiveNode model) {
+        for (int i = 0; i < ast.nodes().size(); i++) {
+            if (ast.nodes().get(i) instanceof Node.ModelDirectiveNode model) {
                 directive = i;
                 declaredModelType = model.type();
                 locateModelType(model);
@@ -82,8 +82,8 @@ public final class OpCodeGenerator {
 
         var instructions = new ArrayList<TemplateOpCode>();
         int start = directive < 0 ? 0 : directive + 1;
-        for (int i = start; i < document.nodes().size(); i++) {
-            instructions.addAll(lower(document.nodes().get(i)));
+        for (int i = start; i < ast.nodes().size(); i++) {
+            instructions.addAll(lower(ast.nodes().get(i)));
         }
         if (directive >= 0
                 && !instructions.isEmpty()
