@@ -11,7 +11,8 @@ Handlebars templates for the JVM
 100% Handlebars.js compatible templating for Java 21+ with your choice of type-safe build-time compilation or dynamic runtime evaluation.
 {{< /hextra/hero-subtitle >}}
 
-{{< hextra/hero-button text="Get Started" link="docs/getting-started/quickstart" style="margin-top: 1.5rem;" >}}
+{{< hextra/hero-button text="Documentation" link="docs" style="margin-top: 1.5rem;" >}}
+{{< hextra/hero-button text="Get Started" link="docs/getting-started/quickstart" style="margin-top: 1.5rem; margin-left: 0.75rem;" >}}
 {{< hextra/hero-button text="What's new in 5.0" link="docs/features" style="margin-top: 1.5rem; margin-left: 0.75rem;" >}}
 
 {{< hextra/feature-grid cols="2" style="margin-top: 2.5rem;" >}}

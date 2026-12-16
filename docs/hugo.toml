@@ -11,16 +11,16 @@ theme = 'hextra'
 
 [menu]
   [[menu.main]]
+    name = 'Documentation'
+    pageRef = '/docs'
+    weight = 1
+  [[menu.main]]
     name = "Getting Started"
     pageRef = '/docs/getting-started'
-    weight = 1
+    weight = 2
   [[menu.main]]
     name = "What's new in 5.0"
     pageRef = '/docs/features'
-    weight = 2
-  [[menu.main]]
-    name = 'Docs'
-    pageRef = '/docs'
     weight = 3
   [[menu.main]]
     name = 'Search'

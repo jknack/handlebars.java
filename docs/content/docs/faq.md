@@ -25,6 +25,22 @@ Yes. The [build-time engine]({{< ref "/docs/engines/build-time" >}}) (`handlebar
 
 Yes. `Handlebars`, `RuntimeHandlebars`, `ExecutableTemplate`, and `Renderer` are all immutable and thread-safe once built. Build a single engine instance at startup and reuse it across concurrent requests. See [Handlebars API]({{< ref "/docs/reference/handlebars-api" >}}).
 
+## How do I pass global or per-render `@data` variables?
+
+Register application-wide values on `Handlebars.builder()` with `withData(...)`, and attach request- or render-specific values with `Renderer#data(...)`:
+
+```java
+var handlebars = Handlebars.builder()
+    .withData("appName", "Acme")
+    .build();
+
+String html = handlebars.renderer("page.hbs")
+    .data("user", currentUser)
+    .render(model);
+```
+
+See [Rendering & output APIs]({{< ref "/docs/guides/rendering#global-and-per-render-data-variables" >}}).
+
 ## Is `TemplatePolicy` a security sandbox for untrusted templates?
 
 No. `TemplatePolicy` restricts template syntax, helpers, and partials at parse time, not JVM execution. Registered Java helpers and context objects remain trusted code, zero-argument property lookups still run through your configured `PropertyLookup`, and policies do not enforce CPU, loop, or memory limits. See [Template policy]({{< ref "/docs/guides/template-policy" >}}).
@@ -35,7 +51,7 @@ Yes. In 4.x, `Helper#apply(context, options)` passed the first positional argume
 
 ```java
 builder.withHelper("badge", options -> {
-Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
+    Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
     return target.toString();
 });
 ```
