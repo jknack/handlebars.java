@@ -13,6 +13,51 @@ Handlebars.java 5.0 requires **Java 21 or newer**. The core `handlebars-api` mod
 
 The move from `com.github.jknack` (`com.github.jknack.handlebars`) to `dev.handlebarsjava` marks the 5.0 architectural reset: modular artifacts (`handlebars-api`, `handlebars-processor`, `handlebars-runtime`, `handlebars-lint`), immutable thread-safe engines, and clean alignment with the Maven and Gradle plugins. See [Migration from 4.x]({{< ref "/docs/getting-started/migration" >}}) for the full coordinate mapping.
 
+## Does Handlebars.java provide a BOM?
+
+Yes. Import `dev.handlebarsjava:handlebars-bom` to manage versions for all `dev.handlebarsjava` modules in one place—letting you add `handlebars-api`, `handlebars-runtime`, `handlebars-processor`, `handlebars-jackson`, `handlebars-lint`, and integration modules without repeating version numbers or risking version mismatches:
+
+{{< tabs >}}
+
+{{< tab name="Maven" >}}
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>dev.handlebarsjava</groupId>
+      <artifactId>handlebars-bom</artifactId>
+      <version>%VERSION%</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>dev.handlebarsjava</groupId>
+    <artifactId>handlebars-api</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>dev.handlebarsjava</groupId>
+    <artifactId>handlebars-jackson</artifactId>
+  </dependency>
+</dependencies>
+```
+{{< /tab >}}
+
+{{< tab name="Gradle" >}}
+```groovy
+dependencies {
+  implementation platform('dev.handlebarsjava:handlebars-bom:%VERSION%')
+  implementation 'dev.handlebarsjava:handlebars-runtime'
+  implementation 'dev.handlebarsjava:handlebars-ast'
+}
+```
+{{< /tab >}}
+
+{{< /tabs >}}
+
 ## Can I mix build-time and runtime templates in the same application?
 
 Yes. Pass your generated `TemplateRegistry` to `RuntimeHandlebars.builder().withRegistry(...)` alongside a `TemplateLoader`. Precompiled templates are resolved first, and the loader falls back to loading and caching any dynamic templates on demand. See [Runtime engine]({{< ref "/docs/engines/runtime" >}}).
@@ -39,7 +84,7 @@ String html = handlebars.renderer("page.hbs")
     .render(model);
 ```
 
-See [Rendering & output APIs]({{< ref "/docs/guides/rendering#global-and-per-render-data-variables" >}}).
+Access these values anywhere in your template as `{{@appName}}` and `{{@user.name}}`—even inside nested `{{#each}}` or `{{#with}}` blocks—without adding metadata fields to your domain models or using `../` parent paths. Per-render data is isolated to that single render and overrides matching keys in global data without mutating the shared engine (`@root` continues to refer to the root model passed to `render(...)`, unless overridden by a `"root"` entry in `@data`). See [Rendering & output APIs]({{< ref "/docs/guides/rendering#global-and-per-render-data-variables" >}}).
 
 ## Is `TemplatePolicy` a security sandbox for untrusted templates?
 
@@ -51,7 +96,7 @@ Yes. In 4.x, `Helper#apply(context, options)` passed the first positional argume
 
 ```java
 builder.withHelper("badge", options -> {
-    Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
+Object target = options.arguments.length > 0 ? options.arguments[0] : options.context;
     return target.toString();
 });
 ```

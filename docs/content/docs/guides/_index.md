@@ -11,7 +11,7 @@ Cross-engine guides covering rendering APIs, localization, JSON, browser precomp
 {{< card link="template-policy" icon="shield-check" title="Template policy" subtitle="Execution limits, property access controls, and template sandboxing" >}}
 {{< card link="testing" icon="beaker" title="Testing" subtitle="JUnit 5 integration and fluent assertions for templates" >}}
 {{< card link="template-analysis" icon="search" title="Template analysis" subtitle="Inspect the parsed AST with GENERATE_AST and TemplateNode" >}}
-{{< card link="rendering" icon="template" title="Rendering" subtitle="Rendering & output APIs" >}}
+{{< card link="rendering" icon="template" title="Rendering" subtitle="Rendering & output options, global/per-execution variables" >}}
 {{< card link="json" icon="database" title="JSON support" subtitle="Render Jackson and JSON nodes directly in templates" >}}
 {{< card link="i18n" icon="translate" title="Internationalization (i18n)" subtitle="MessageSource integration and locale-aware formatting" >}}
 {{< card link="precompile" icon="globe-alt" title="Precompiling for the browser" subtitle="Compile templates to JavaScript for client-side rendering" >}}

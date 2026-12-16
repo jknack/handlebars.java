@@ -3,7 +3,7 @@ title: Template analysis
 weight: 5
 ---
 
-The `dev.handlebarsjava.ast` package, part of `handlebars-api`, gives you an immutable syntax model and query API for inspecting Handlebars templates.
+The `dev.handlebarsjava.ast` package, gives you an immutable syntax model and query API for inspecting Handlebars templates.
 
 Keep in mind that the AST works purely at the syntax level—it tells you how a template is written rather than predicting how expressions or helpers will resolve at render time.
 
@@ -20,6 +20,15 @@ To keep generated classes lean, AST retention is **disabled by default**. Turn i
 When `GENERATE_AST` is enabled, every generated template exposes its syntax tree through `ExecutableTemplate#ast()`:
 
 ```java
+var handlebars = Handlebars.builder()
+        .withLoader(loader)
+        .build();
+
+// Shared Build/Runtime API
+var template = handlebars.getTemplate("invoice.hbs");
+var ast = template.ast();
+
+// Or type-safe access:
 var template = Templates.invoice();
 var ast = template.ast();
 ```
@@ -35,12 +44,12 @@ At runtime, enable `CompilerOption.GENERATE_AST` on `RuntimeHandlebars.builder()
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.runtime.RuntimeHandlebars;
 
-var runtime = RuntimeHandlebars.builder()
+var handlebars = RuntimeHandlebars.builder()
     .withOptions(CompilerOption.GENERATE_AST)
     .withLoader(loader)
     .build();
 
-var template = runtime.getTemplate("invoice.hbs");
+var template = handlebars.getTemplate("invoice.hbs");
 var ast = template.ast();
 ```
 
