@@ -6,7 +6,7 @@
   <parent>
     <groupId>dev.handlebarsjava</groupId>
     <artifactId>handlebars-project</artifactId>
-    <version>5.0.0</version>
+    <version>5.0.1-SNAPSHOT</version>
   </parent>
   <artifactId>handlebars-test-support</artifactId>
   <name>Handlebars.java Test Support</name>
