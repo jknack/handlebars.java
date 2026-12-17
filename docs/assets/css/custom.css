@@ -2,3 +2,16 @@
 table code {
   white-space: nowrap;
 }
+
+/* Stack the home page hero buttons full-width on small screens. */
+@media (max-width: 640px) {
+  a.not-prose.hx\:rounded-full[style*="margin-top: 1.5rem"] {
+    display: block;
+    width: 100%;
+    margin-left: 0 !important;
+    margin-top: 0.75rem !important;
+  }
+  a.not-prose.hx\:rounded-full[style*="margin-top: 1.5rem"]:first-of-type {
+    margin-top: 1.5rem !important;
+  }
+}
