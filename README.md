@@ -86,7 +86,7 @@ var handlebars = RuntimeHandlebars.builder()
     .withLoader(TemplateLoader.classpath("/templates", ".hbs"))
     .build();
 
-String output = handlebars.render("greeting", Map.of("name", "World"));
+String output = handlebars.render("greeting.hbs", Map.of("name", "World"));
 // -> Hello World!
 ```
 
