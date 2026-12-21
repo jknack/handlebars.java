@@ -84,6 +84,8 @@ handlebars-gradle-plugin/build/
 !handlebars-gradle-plugin/gradle/wrapper/gradle-wrapper.jar
 handlebars-gradle-plugin/.gradle/
 
+tmp
+
 # ==========================================
 # Hugo docs
 # ==========================================

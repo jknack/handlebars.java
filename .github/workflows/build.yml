@@ -33,7 +33,96 @@ jobs:
 
       - name: Build
         # Run install so javadoc works in next step
-        run: mvn clean install -PgradlePlugin --batch-mode --no-transfer-progress
+        run: mvn verify -PgradlePlugin --batch-mode --no-transfer-progress
+
+      - name: Test report
+        if: always() && matrix.os == 'ubuntu-latest'
+        run: |
+          python3 - <<'PY'
+          import glob
+          import os
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("**/target/surefire-reports/TEST-*.xml", recursive=True)
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for path in files:
+              root = ET.parse(path).getroot()
+              suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+              for suite in suites:
+                  for key in totals:
+                      totals[key] += int(suite.attrib.get(key, 0))
+
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+          with open(summary, "a", encoding="utf-8") as report:
+              report.write("## Test results\n\n")
+              if not files:
+                  report.write("No Surefire XML reports were found.\n")
+              else:
+                  passed = totals["tests"] - totals["failures"] - totals["errors"] - totals["skipped"]
+                  report.write("| Result | Count |\n| --- | ---: |\n")
+                  report.write(f"| Passed | {passed} |\n")
+                  report.write(f"| Failed | {totals['failures']} |\n")
+                  report.write(f"| Errors | {totals['errors']} |\n")
+                  report.write(f"| Skipped | {totals['skipped']} |\n")
+                  report.write(f"| Total | {totals['tests']} |\n")
+          PY
+
+      - name: Coverage report
+        if: always() && matrix.os == 'ubuntu-latest'
+        run: |
+          python3 - <<'PY'
+          import csv
+          import os
+
+          path = "handlebars-test-coverage/target/site/jacoco-aggregate/jacoco.csv"
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+          with open(summary, "a", encoding="utf-8") as report:
+              report.write("\n## Code coverage\n\n")
+              if not os.path.exists(path):
+                  report.write(f"JaCoCo report not found: `{path}`\n")
+              else:
+                  totals = {key: 0 for key in (
+                      "INSTRUCTION_MISSED", "INSTRUCTION_COVERED",
+                      "LINE_MISSED", "LINE_COVERED",
+                      "BRANCH_MISSED", "BRANCH_COVERED",
+                  )}
+                  with open(path, newline="", encoding="utf-8") as coverage:
+                      for row in csv.DictReader(coverage):
+                          for key in totals:
+                              totals[key] += int(row[key])
+
+                  def percentage(covered, missed):
+                      total = covered + missed
+                      return covered / total * 100 if total else 0
+
+                  report.write("| Metric | Coverage |\n| --- | ---: |\n")
+                  for label, covered, missed in (
+                      ("Instruction", "INSTRUCTION_COVERED", "INSTRUCTION_MISSED"),
+                      ("Line", "LINE_COVERED", "LINE_MISSED"),
+                      ("Branch", "BRANCH_COVERED", "BRANCH_MISSED"),
+                  ):
+                      value = percentage(totals[covered], totals[missed])
+                      report.write(f"| {label} | {value:.2f}% |\n")
+          PY
+
+      - name: Upload coverage to Codecov
+        if: always() && matrix.os == 'ubuntu-latest'
+        uses: codecov/codecov-action@v6
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: handlebars-test-coverage/target/site/jacoco-aggregate/jacoco.xml
+          fail_ci_if_error: false
+
+      - name: Codecov report link
+        if: always() && matrix.os == 'ubuntu-latest'
+        env:
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Codecov" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Commit coverage report](https://app.codecov.io/github/$REPOSITORY/commit/$COMMIT_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Project dashboard](https://app.codecov.io/github/$REPOSITORY)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check Javadoc
         run: mvn javadoc:javadoc --batch-mode --no-transfer-progress
