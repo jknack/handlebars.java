@@ -33,7 +33,7 @@ jobs:
 
       - name: Build
         # Run install so javadoc works in next step
-        run: mvn verify -PgradlePlugin --batch-mode --no-transfer-progress
+        run: mvn install -PgradlePlugin --batch-mode --no-transfer-progress
 
       - name: Test report
         if: always() && matrix.os == 'ubuntu-latest'
