@@ -19,7 +19,7 @@ theme = 'hextra'
     pageRef = '/docs/getting-started'
     weight = 2
   [[menu.main]]
-    name = "What's new in 5.0"
+    name = "What's new in 5.x"
     pageRef = '/docs/features'
     weight = 3
   [[menu.main]]

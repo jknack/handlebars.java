@@ -1,9 +1,9 @@
 ---
-title: What's new in 5.0
+title: What's new in 5.x
 weight: 1
 ---
 
-Handlebars.java 5.0 combines a zero-dependency Java 21+ core, build-time template compilation, type-safe model bindings, and strict Handlebars.js semantics—replacing Mustache parent context lookups with current-scope resolution and preserving template whitespace.
+Handlebars.java 5.x combines a zero-dependency Java 21+ core, build-time template compilation, type-safe model bindings, and strict Handlebars.js semantics—replacing Mustache parent context lookups with current-scope resolution and preserving template whitespace.
 
 ## Handlebars.js scoping (no Mustache lookups)
 
