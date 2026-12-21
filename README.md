@@ -1,5 +1,6 @@
 [![Documentation](https://img.shields.io/badge/docs-handlebarsjava.dev-blue)](https://handlebarsjava.dev)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
+[![codecov](https://codecov.io/github/jknack/handlebars.java/graph/badge.svg?token=DPjucFhU8l)](https://codecov.io/github/jknack/handlebars.java)
 
 # Handlebars templates for the JVM
 
