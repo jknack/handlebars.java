@@ -27,3 +27,9 @@ theme = 'hextra'
     weight = 4
     [menu.main.params]
       type = 'search'
+  [[menu.main]]
+    name = 'Source Code'
+    url = 'https://github.com/jknack/handlebars.java'
+    weight = 5
+    [menu.main.params]
+      icon = 'github'
