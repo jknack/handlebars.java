@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.github.jknack.handlebars.Context;
 import com.github.jknack.handlebars.FastStringWriter;
@@ -347,59 +348,100 @@ class Partial extends HelperResolver {
    */
   private static TemplateSource partial(
       final TemplateSource source, final String indent, final boolean firstLineOnly) {
-    return new TemplateSource() {
-      @Override
-      public long lastModified() {
-        return source.lastModified();
-      }
+    return new IndentedTemplateSource(source, indent, firstLineOnly);
+  }
 
-      @Override
-      public String filename() {
-        return source.filename();
-      }
+  /**
+   * Template source that inserts an indent per each new line found. This is required by Mustache
+   * Spec.
+   *
+   * <p>Instances are used as {@link com.github.jknack.handlebars.cache.TemplateCache} keys, so
+   * equality must be value based: two wrappers are equal when they wrap equal sources with the same
+   * indent settings. Delegating {@code equals} to the wrapped source does not work, because source
+   * implementations only accept their own type and a new wrapper is created on every merge.
+   */
+  private static final class IndentedTemplateSource implements TemplateSource {
 
-      @Override
-      public String content(final Charset charset) throws IOException {
-        return partialInput(source.content(charset), indent, firstLineOnly);
-      }
+    /** The original template source. */
+    private final TemplateSource source;
 
-      @Override
-      public int hashCode() {
-        return source.hashCode();
-      }
+    /** The indent to apply. */
+    private final String indent;
 
-      @Override
-      public boolean equals(final Object obj) {
-        return source.equals(obj);
-      }
+    /** True if only the first line is indented. */
+    private final boolean firstLineOnly;
 
-      @Override
-      public String toString() {
-        return source.toString();
-      }
+    /**
+     * Creates a new indented template source.
+     *
+     * @param source The original template source.
+     * @param indent The partial indent.
+     * @param firstLineOnly True if only the first line is indented.
+     */
+    IndentedTemplateSource(
+        final TemplateSource source, final String indent, final boolean firstLineOnly) {
+      this.source = source;
+      this.indent = indent;
+      this.firstLineOnly = firstLineOnly;
+    }
 
-      /**
-       * Apply the given indent to the start of each line if necessary.
-       *
-       * @param input The whole input.
-       * @param indent The indent to apply.
-       * @return A new input.
-       */
-      private String partialInput(
-          final String input, final String indent, final boolean firstLineOnly) {
-        StringBuilder buffer = new StringBuilder(input.length() + indent.length());
-        buffer.append(indent);
-        int len = input.length();
-        for (int idx = 0; idx < len; idx++) {
-          char ch = input.charAt(idx);
-          buffer.append(ch);
-          if (!firstLineOnly && ch == '\n' && idx < len - 1) {
-            buffer.append(indent);
-          }
+    @Override
+    public long lastModified() {
+      return source.lastModified();
+    }
+
+    @Override
+    public String filename() {
+      return source.filename();
+    }
+
+    @Override
+    public String content(final Charset charset) throws IOException {
+      return partialInput(source.content(charset));
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(source, indent, firstLineOnly);
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+      if (this == obj) {
+        return true;
+      }
+      if (obj instanceof IndentedTemplateSource that) {
+        return firstLineOnly == that.firstLineOnly
+            && indent.equals(that.indent)
+            && source.equals(that.source);
+      }
+      return false;
+    }
+
+    @Override
+    public String toString() {
+      return source.toString();
+    }
+
+    /**
+     * Apply the indent to the start of each line if necessary.
+     *
+     * @param input The whole input.
+     * @return A new input.
+     */
+    private String partialInput(final String input) {
+      StringBuilder buffer = new StringBuilder(input.length() + indent.length());
+      buffer.append(indent);
+      int len = input.length();
+      for (int idx = 0; idx < len; idx++) {
+        char ch = input.charAt(idx);
+        buffer.append(ch);
+        if (!firstLineOnly && ch == '\n' && idx < len - 1) {
+          buffer.append(indent);
         }
-        return buffer.toString();
       }
-    };
+      return buffer.toString();
+    }
   }
 
   @Override
