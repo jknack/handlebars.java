@@ -5,6 +5,8 @@
  */
 package dev.handlebarsjava.lint;
 
+import java.util.Locale;
+
 /**
  * A lint finding in a template.
  *
@@ -18,7 +20,7 @@ package dev.handlebarsjava.lint;
 public record Diagnostic(String template, String rule, Severity severity, String message, int line, int column) {
     @Override
     public String toString() {
-        return template + ":" + line + ":" + column + ": " + severity.name().toLowerCase() + " [" + rule + "] "
-                + message;
+        return template + ":" + line + ":" + column + ": " + severity.name().toLowerCase(Locale.ROOT) + " [" + rule
+                + "] " + message;
     }
 }

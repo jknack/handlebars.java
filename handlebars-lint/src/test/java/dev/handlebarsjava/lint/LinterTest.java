@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -128,5 +129,18 @@ class LinterTest {
         assertThat(Reports.json(found))
                 .contains("\"template\":\"a.hbs\"", "\"message\":\"say \\\"hi\\\"\"", "\"line\":2");
         assertThat(Reports.json(List.of())).isEqualTo("[]");
+    }
+
+    @Test
+    void severityNamesDoNotDependOnDefaultLocale() {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            var found = List.of(new Diagnostic("a.hbs", "unused-block-param", Severity.WARNING, "unused", 2, 3));
+            assertThat(Reports.text(found)).isEqualTo("a.hbs:2:3: warning [unused-block-param] unused\n");
+            assertThat(Reports.json(found)).contains("\"severity\":\"warning\"");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 }
