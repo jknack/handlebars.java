@@ -787,6 +787,10 @@ public class Handlebars {
 
             // 1. The Javascript Parity Rule: 0 == 0.0
             if (a instanceof Number n1 && b instanceof Number n2) {
+                // Same type (Long, BigInteger, BigDecimal, ...): compare exactly, doubles lose precision
+                if (a.getClass() == b.getClass() && a instanceof Comparable<?> c1) {
+                    return ((Comparable<Object>) c1).compareTo(b);
+                }
                 return Double.compare(n1.doubleValue(), n2.doubleValue());
             }
 

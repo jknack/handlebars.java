@@ -10,8 +10,11 @@ import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.handlebarsjava.test.HandlebarsTest;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ConditionalHelperTest {
 
@@ -58,6 +61,44 @@ public class ConditionalHelperTest {
 
         // a < b (LTE true, GTE false)
         expectTemplate(inclusiveTemplate).withInput(Map.of("a", 10, "b", 50)).rendersTo("LTE: Yes\nGTE: No");
+    }
+
+    @HandlebarsTest
+    void testComparisonOfLargeNumbersKeepsPrecision() {
+        var template = """
+        EQ: {{#eq a b}}Yes{{else}}No{{/eq}}
+        NEQ: {{#neq a b}}Yes{{else}}No{{/neq}}
+        LT: {{#lt a b}}Yes{{else}}No{{/lt}}
+        GT: {{#gt a b}}Yes{{else}}No{{/gt}}\
+        """;
+
+        // 2^53 and 2^53 + 1 are the same double
+        expectTemplate(template)
+                .withInput(Map.of("a", 9007199254740992L, "b", 9007199254740993L))
+                .rendersTo("EQ: No\nNEQ: Yes\nLT: Yes\nGT: No");
+
+        expectTemplate(template)
+                .withInput(Map.of(
+                        "a", new BigInteger("123456789012345678901234567891"),
+                        "b", new BigInteger("123456789012345678901234567890")))
+                .rendersTo("EQ: No\nNEQ: Yes\nLT: No\nGT: Yes");
+
+        expectTemplate(template)
+                .withInput(Map.of("a", new BigDecimal("0.10000000000000000001"), "b", new BigDecimal("0.1")))
+                .rendersTo("EQ: No\nNEQ: Yes\nLT: No\nGT: Yes");
+
+        // same value, different scale
+        expectTemplate(template)
+                .withInput(Map.of("a", new BigDecimal("2.0"), "b", new BigDecimal("2.00")))
+                .rendersTo("EQ: Yes\nNEQ: No\nLT: No\nGT: No");
+
+        // mixed number types still compare by value
+        expectTemplate(template).withInput(Map.of("a", 2, "b", 2.0d)).rendersTo("EQ: Yes\nNEQ: No\nLT: No\nGT: No");
+
+        // a Number type that isn't Comparable (AtomicLong) still compares by value
+        expectTemplate(template)
+                .withInput(Map.of("a", new AtomicLong(1), "b", new AtomicLong(2)))
+                .rendersTo("EQ: No\nNEQ: Yes\nLT: Yes\nGT: No");
     }
 
     @HandlebarsTest
