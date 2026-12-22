@@ -6,6 +6,7 @@
 package dev.handlebarsjava.lint;
 
 import java.util.List;
+import java.util.Locale;
 
 /** Renders diagnostics for people and for tools. */
 public final class Reports {
@@ -39,7 +40,7 @@ public final class Reports {
                     .append(",\"rule\":")
                     .append(quote(d.rule()))
                     .append(",\"severity\":")
-                    .append(quote(d.severity().name().toLowerCase()))
+                    .append(quote(d.severity().name().toLowerCase(Locale.ROOT)))
                     .append(",\"message\":")
                     .append(quote(d.message()))
                     .append(",\"line\":")

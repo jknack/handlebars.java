@@ -221,6 +221,22 @@ class HandlebarsRuntimeTest {
     }
 
     @Test
+    void builtinHelperNamesDoNotDependOnDefaultLocale() throws Exception {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            var runtime = RuntimeHandlebars.builder().build();
+            assertThat(render(
+                            runtime.getInlineTemplate("{{#if ok}}yes{{/if}} {{#with user}}{{name}}{{/with}}"),
+                            Handlebars.builder().build(),
+                            Map.of("ok", true, "user", new User("Ada", 37))))
+                    .isEqualTo("yes Ada");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
+    }
+
+    @Test
     void modelTemplatesCanDeclareDelimiters() {
         var runtime = RuntimeHandlebars.builder().build();
         assertThat(runtime.renderModel(new AngleUser("Ada"))).isEqualTo("Hi Ada {{name}}.");

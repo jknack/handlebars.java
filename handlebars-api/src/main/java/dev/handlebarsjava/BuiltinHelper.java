@@ -6,6 +6,7 @@
 package dev.handlebarsjava;
 
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -246,7 +247,7 @@ public enum BuiltinHelper implements Helper {
      * @return the registered helper name
      */
     protected String helperName() {
-        return name().toLowerCase();
+        return name().toLowerCase(Locale.ROOT);
     }
 
     static void forEach(BiConsumer<String, Helper> consumer) {
