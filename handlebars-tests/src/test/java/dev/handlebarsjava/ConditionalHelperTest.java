@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ConditionalHelperTest {
 
@@ -93,6 +94,11 @@ public class ConditionalHelperTest {
 
         // mixed number types still compare by value
         expectTemplate(template).withInput(Map.of("a", 2, "b", 2.0d)).rendersTo("EQ: Yes\nNEQ: No\nLT: No\nGT: No");
+
+        // a Number type that isn't Comparable (AtomicLong) still compares by value
+        expectTemplate(template)
+                .withInput(Map.of("a", new AtomicLong(1), "b", new AtomicLong(2)))
+                .rendersTo("EQ: No\nNEQ: Yes\nLT: Yes\nGT: No");
     }
 
     @HandlebarsTest
