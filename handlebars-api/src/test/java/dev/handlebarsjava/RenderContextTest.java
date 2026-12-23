@@ -323,6 +323,7 @@ public class RenderContextTest {
         TemplateBlock.NOOP.accept(null, BlockScope.EMPTY);
         TemplateBlock.NOOP.accept(null);
         assertThat(TemplateBlock.NOOP).hasToString("");
+        assertThat(TemplateBlock.NOOP.blockParams).isEmpty();
 
         ctx.setIndent(new StaticText("  "));
         assertThat(ctx.getIndent()).isNotNull();
