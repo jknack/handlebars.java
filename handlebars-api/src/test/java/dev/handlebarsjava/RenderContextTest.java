@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 public class RenderContextTest {
@@ -347,6 +348,57 @@ public class RenderContextTest {
         assertThat(ctx.getColumn()).isEqualTo(4);
         ctx.setOut(new StringBuilderOutputBuffer(new StringBuilder()));
         assertThat(ctx.buffer()).isNotSameAs(env.ctx.root);
+    }
+
+    private static String renderIndentedPartial(StaticText indent, Consumer<RenderContext> partial) {
+        ExecutableTemplate<Object> template = (session, context) -> partial.accept((RenderContext) session);
+        try (var session = base().withRegistry(name -> template).build().newSession()) {
+            var ctx = (RenderContext) session;
+            ctx.invokePartial("partial", null, Map.of(), indent);
+            assertThat(ctx.getPendingIndent()).isNull();
+            return ctx.buffer().toString();
+        }
+    }
+
+    @Test
+    void writesPendingIndentBeforeTheNextOutput() {
+        var indent = new StaticText("  ");
+        var result = renderIndentedPartial(indent, ctx -> {
+            for (Runnable output : List.<Runnable>of(
+                    () -> ctx.write("a"),
+                    () -> ctx.write("b".getBytes()),
+                    () -> ctx.write(new StaticText("c")),
+                    () -> ctx.write(RenderSequence.builder().append("d").build()),
+                    () -> ctx.writeFormatted(true, true),
+                    () -> ctx.writeFormatted(1, true),
+                    () -> ctx.writeStatic(new StaticText("e\nf"), indent, false),
+                    () -> ctx.writeStatic(
+                            "g\nh".getBytes(), RenderContext.lineEnds("g\nh".getBytes()), indent.bytes(), true),
+                    () -> ctx.buffer().write("i"))) {
+                ctx.writeStatic(new StaticText("\n"), indent, false);
+                assertThat(ctx.getPendingIndent()).isSameAs(indent);
+                output.run();
+                assertThat(ctx.getPendingIndent()).isNull();
+            }
+        });
+        assertThat(result).isEqualTo("\n  a\n  b\n  c\n  d\n  true\n  1\n  e\n  f\n  g\n  h\n  i");
+    }
+
+    @Test
+    void emptyOutputKeepsPendingIndent() {
+        var indent = new StaticText("  ");
+        var result = renderIndentedPartial(indent, ctx -> {
+            ctx.writeStatic(new StaticText("a\n"), indent, false);
+            ctx.write("");
+            ctx.write((CharSequence) null);
+            ctx.write(new byte[0]);
+            ctx.write(new StaticText(""));
+            ctx.write(RenderSequence.empty());
+            ctx.writeStatic(new StaticText(""), indent, false);
+            ctx.writeBlockResult("");
+            assertThat(ctx.getPendingIndent()).hasToString("  ");
+        });
+        assertThat(result).isEqualTo("a\n");
     }
 
     @Test
