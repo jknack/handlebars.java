@@ -91,6 +91,26 @@ class LambdaTest {
     }
 
     @HandlebarsTest(Engine.RUNTIME)
+    void expansionsKeepTheIndentationOfTheLineTheyAreWrittenTo() {
+        expectTemplate("  {{> card}}\nend\n")
+                .withPartial("card", "first\n{{{lambda}}}after\n")
+                .withInput(Map.of("lambda", (Lambda) () -> "one\n"))
+                .rendersTo("  first\n  one\nafter\nend\n");
+        expectTemplate("  {{> card}}\nend\n")
+                .withPartial("card", "first\n{{{lambda}}}\nafter\n")
+                .withInput(Map.of("lambda", (Lambda) () -> "one"))
+                .rendersTo("  first\n  one\n  after\nend\n");
+        expectTemplate("  {{> card}}\nend\n")
+                .withPartial("card", "first\n{{#lambda}}\nunused\n{{/lambda}}\nafter\n")
+                .withInput(Map.of("lambda", (Lambda.Section) text -> "one\ntwo\n"))
+                .rendersTo("  first\n  one\n  two\n  after\nend\n");
+        expectTemplate("  {{> card}}\nend\n")
+                .withPartial("card", "first\n{{{lambda}}}")
+                .withInput(Map.of("lambda", (Lambda) () -> ""))
+                .rendersTo("  first\nend\n");
+    }
+
+    @HandlebarsTest(Engine.RUNTIME)
     void supportsNullResultsAndRegisteredHelperPrecedence() {
         Lambda value = () -> null;
         expectTemplate("{{lambda}}/{{#lambda}}ignored{{/lambda}}")

@@ -7,6 +7,7 @@ package dev.handlebarsjava;
 
 import dev.handlebarsjava.buffer.OutputBuffer;
 import dev.handlebarsjava.buffer.OutputBufferFactory;
+import dev.handlebarsjava.buffer.StaticText;
 import dev.handlebarsjava.buffer.StringBuilderOutputBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +30,12 @@ public abstract sealed class RenderSequence implements CharSequence {
             .initialCapacity(INITIAL_CAPACITY)
             .maxPooled(0)
             .build();
+    /** Follows a line break in verbatim text: the sequence continues without indentation, its caller may add one. */
+    private static final StaticText NO_INDENT = new StaticText("");
+
     private @Nullable String materialized;
+    /** Indentation that a block has left after the last line break of the materialized text. */
+    private @Nullable StaticText nextIndent;
 
     private RenderSequence() {}
 
@@ -56,15 +62,25 @@ public abstract sealed class RenderSequence implements CharSequence {
         return block == TemplateBlock.NOOP ? Text.EMPTY : new Block((RenderContext) session, block, context, scope);
     }
 
-    final void writeTo(OutputBuffer output) {
-        if (materialized != null) {
-            output.write(materialized);
-        } else {
-            render(output);
+    final void writeTo(RenderSession session) {
+        if (materialized == null) {
+            render(session);
+        } else if (!materialized.isEmpty()) {
+            // Only a block writes the waiting indentation. Text of a helper is written verbatim, even when the previous
+            // block has just ended an indented line.
+            if (this instanceof Block) session.flushIndent();
+            session.buffer.write(materialized);
+            session.pendingIndent =
+                    materialized.endsWith("\n") ? Objects.requireNonNullElse(nextIndent, NO_INDENT) : null;
         }
     }
 
-    abstract void render(OutputBuffer output);
+    abstract void render(RenderSession session);
+
+    /** Whether there is text to write, without running any block to find out. */
+    boolean hasText() {
+        return materialized != null && !materialized.isEmpty();
+    }
 
     /** Whether rendering is char-based; byte-oriented blocks need a byte buffer instead. */
     boolean textOutput() {
@@ -76,16 +92,22 @@ public abstract sealed class RenderSequence implements CharSequence {
         if (materialized == null) {
             if (textOutput()) {
                 var builder = new StringBuilder(INITIAL_CAPACITY);
-                render(new StringBuilderOutputBuffer(builder));
+                nextIndent = renderTo(new StringBuilderOutputBuffer(builder));
                 materialized = builder.toString();
             } else {
                 try (var output = BUFFERS.acquire()) {
-                    render(output);
+                    nextIndent = renderTo(output);
                     materialized = output.toUtf8String();
                 }
             }
         }
         return materialized;
+    }
+
+    private @Nullable StaticText renderTo(OutputBuffer output) {
+        var session = new RenderSession(output);
+        render(session);
+        return session.pendingIndent;
     }
 
     @Override
@@ -156,8 +178,8 @@ public abstract sealed class RenderSequence implements CharSequence {
         }
 
         @Override
-        void render(OutputBuffer output) {
-            output.write(text);
+        void render(RenderSession session) {
+            session.buffer.write(text);
         }
     }
 
@@ -176,21 +198,27 @@ public abstract sealed class RenderSequence implements CharSequence {
 
         @Override
         boolean textOutput() {
-            return engine.buffer().isCharacterOutput();
+            return engine.buffer.isCharacterOutput();
         }
 
         @Override
-        void render(OutputBuffer output) {
-            var original = engine.buffer();
-            if (original == output) {
+        void render(RenderSession session) {
+            if (session == engine) {
                 block.accept(context, scope);
                 return;
             }
+            var original = engine.buffer;
+            var pending = engine.pendingIndent;
             try {
-                engine.setOut(output);
+                engine.setOut(session.buffer);
+                engine.pendingIndent = session.pendingIndent;
                 block.accept(context, scope);
             } finally {
+                // The next block in the same output continues the line. Outside indented partials, a render does not
+                // record its line breaks.
+                session.pendingIndent = engine.pendingIndent;
                 engine.setOut(original);
+                engine.pendingIndent = pending;
             }
         }
     }
@@ -208,10 +236,20 @@ public abstract sealed class RenderSequence implements CharSequence {
         }
 
         @Override
-        void render(OutputBuffer output) {
+        void render(RenderSession session) {
             for (var piece : pieces) {
-                piece.writeTo(output);
+                piece.writeTo(session);
             }
+        }
+
+        @Override
+        boolean hasText() {
+            if (super.hasText()) return true;
+            // A loop, not a stream: sequences can be nested deeply, and this must not need more stack than render().
+            for (var piece : pieces) {
+                if (piece.hasText()) return true;
+            }
+            return false;
         }
     }
 }

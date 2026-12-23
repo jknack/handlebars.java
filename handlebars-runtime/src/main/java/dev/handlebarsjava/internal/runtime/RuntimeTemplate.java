@@ -858,6 +858,8 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             var parsed = new HandlebarsParser()
                     .parse(templateName + "#lambda", source.toString(), options, policy, startDelimiter, endDelimiter);
             var template = new RuntimeTemplate(parsed, options, policy, params);
+            var pendingIndent = engine.getPendingIndent();
+            engine.setPendingIndent(null);
             var previousOutput = engine.buffer();
             var previousTag = engine.getTag();
             int previousLine = engine.getLine();
@@ -872,6 +874,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                 engine.setOut(previousOutput);
                 engine.setTrace(previousTag, previousLine, previousColumn);
                 engine.setIndent(previousIndent);
+                engine.setPendingIndent(pendingIndent);
             }
         }
 

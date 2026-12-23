@@ -8,11 +8,13 @@ package dev.handlebarsjava;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.*;
 
+import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 class RenderSequenceTest {
@@ -196,6 +198,186 @@ class RenderSequenceTest {
                         return result;
                     })
                     .rendersTo("  [\u00e9\ud83c\udf0d\n  second\n]");
+        }
+    }
+
+    @HandlebarsTest
+    void helperResultsKeepTheIndentationOfTheFollowingLines() {
+        for (Helper wrap : List.<Helper>of(
+                options -> options.fn(),
+                options -> options.fn().toString(),
+                options ->
+                        RenderSequence.builder().append("").append(options.fn()).build(),
+                options -> {
+                    options.fn.accept(options.context);
+                    return null;
+                })) {
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "first\n{{#wrap}}\nblock\n{{/wrap}}\nlast\n")
+                    .withHelper("wrap", wrap)
+                    .rendersTo("  first\n  block\n  last\nend\n");
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "first\n{{#wrap}}\n{{#if missing}}\nblock\n{{/if}}\n{{/wrap}}\n")
+                    .withHelper("wrap", wrap)
+                    .rendersTo("  first\nend\n");
+        }
+    }
+
+    @HandlebarsTest
+    void lineBreaksOfAHelperKeepTheIndentationOfTheFollowingLine() {
+        Function<Options, RenderSequence> sequence = options -> RenderSequence.builder()
+                .append(options.fn())
+                .append("\n")
+                .append(options.inverse())
+                .build();
+        for (Helper line : List.<Helper>of(
+                sequence::apply, options -> sequence.apply(options).toString(), options -> {
+                    var result = sequence.apply(options);
+                    result.length();
+                    return result;
+                })) {
+            for (var inverse : List.of("", "{{else}}", "{{else}}{{#if missing}}inverse{{/if}}")) {
+                expectTemplate("  {{> partial}}\nend\n")
+                        .withPartial("partial", "first\n{{#line}}block" + inverse + "{{/line}}last\n")
+                        .withHelper("line", line)
+                        .rendersTo("  first\n  block\n  last\nend\n");
+            }
+        }
+    }
+
+    @HandlebarsTest
+    void composedIterationIndentsEveryBlockWhenStreamedOrMaterialized() {
+        for (boolean materialize : List.of(false, true)) {
+            var calls = new AtomicInteger();
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "first\n{{#list items}}\n- {{tick}}{{this}}\n{{/list}}\nlast\n")
+                    .withInput(Map.of("items", List.of("a", "b")))
+                    .withHelper("tick", options -> calls.incrementAndGet())
+                    .withHelper("list", options -> {
+                        var output = RenderSequence.builder();
+                        for (var item : options.<List<?>>argument(0)) {
+                            output.append(options.fn(item));
+                        }
+                        var result = output.build();
+                        if (materialize) {
+                            assertThat(result.toString()).isEqualTo("- 1a\n  - 2b\n");
+                        }
+                        return result;
+                    })
+                    .rendersTo("  first\n  - 1a\n  - 2b\n  last\nend\n");
+            assertThat(calls).hasValue(2);
+        }
+    }
+
+    @HandlebarsTest
+    void textOfAHelperIsWrittenVerbatim() {
+        for (boolean materialize : List.of(false, true)) {
+            Helper wrap = options -> {
+                var result = RenderSequence.builder()
+                        .append(options.fn())
+                        .append(RenderSequence.builder()
+                                .append("]")
+                                .append(options.inverse())
+                                .build())
+                        .build();
+                if (materialize) result.toString();
+                return result;
+            };
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "first\n{{#wrap}}\nblock\n{{else}}\ninverse{{/wrap}}|last\n")
+                    .withHelper("wrap", wrap)
+                    .rendersTo("  first\n  block\n]inverse|last\nend\n");
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "first\n{{#wrap}}\n{{/wrap}}\nlast\n")
+                    .withHelper("wrap", wrap)
+                    .rendersTo("  first\n  ]last\nend\n");
+        }
+    }
+
+    @HandlebarsTest
+    void blocksWrittenByAnotherRenderStartAfterItsIndentation() {
+        var pages = RuntimeHandlebars.builder()
+                .withLoader(Map.of("body", "<body>\n{{{content}}}</body>\n")::get)
+                .build();
+        var page = pages.getInlineTemplate("  {{> body}}\n");
+        expectTemplate("{{#page}}one\ntwo\n{{/page}}")
+                .withHelper("page", options -> pages.render(page, Map.of("content", options.fn())))
+                .rendersTo("  <body>\n  one\ntwo\n</body>\n");
+    }
+
+    @HandlebarsTest
+    void blocksWrittenAsAValueDoNotIndentTheFollowingLine() {
+        var pages = RuntimeHandlebars.builder().build();
+        var page = pages.getInlineTemplate("open\n{{{content}}}close\n");
+        for (Function<RenderSequence, Object> content :
+                List.<Function<RenderSequence, Object>>of(sequence -> sequence, RenderSequence::toString)) {
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", "{{#page}}\none\ntwo\n{{/page}}\nlast\n")
+                    .withHelper("page", options -> pages.render(page, Map.of("content", content.apply(options.fn()))))
+                    .rendersTo("  open\none\n  two\nclose\n  last\nend\n");
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial("partial", """
+                            {{#page}}
+                            one
+                            two
+                            {{else}}
+                            open
+                            {{{content}}}close
+                            {{/page}}
+                            {{#page}}
+                            {{#if missing}}
+                            one
+                            {{/if}}
+                            {{else}}
+                            open
+                            {{{content}}}close
+                            {{/page}}
+                            """)
+                    .withHelper("page", options -> options.inverse(Map.of("content", content.apply(options.fn()))))
+                    .rendersTo("  open\n  one\n  two\nclose\n  open\n  close\nend\n");
+        }
+    }
+
+    @HandlebarsTest
+    void partialsWithoutOutputKeepTheIndentationOfTheCurrentLine() {
+        var pages = RuntimeHandlebars.builder()
+                .withLoader(Map.of("body", "<body>\n{{{content}}}</body>\n")::get)
+                .build();
+        var page = pages.getInlineTemplate("  {{> body}}\n");
+        for (Function<RenderSequence, Object> content :
+                List.<Function<RenderSequence, Object>>of(sequence -> sequence, RenderSequence::toString)) {
+            expectTemplate("{{#page}}\n{{> message}}\ntitle\n{{/page}}\n")
+                    .withPartial("message", "{{#if message}}\n{{message}}\n{{/if}}\n")
+                    .withHelper("page", options -> pages.render(page, Map.of("content", content.apply(options.fn()))))
+                    .rendersTo("  <body>\n  title\n</body>\n");
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial(
+                            "partial",
+                            "{{#page}}\n{{> message}}\n{{else}}\nopen\n{{{content}}}close\n{{/page}}\nlast\n")
+                    .withPartial("message", "{{#wrap}}\n{{#if message}}\n{{message}}\n{{/if}}\n{{/wrap}}\n")
+                    .withHelper("wrap", options -> options.fn())
+                    .withHelper("page", options -> options.inverse(Map.of("content", content.apply(options.fn()))))
+                    .rendersTo("  open\n  close\n  last\nend\n");
+        }
+    }
+
+    @HandlebarsTest
+    void rowsKeepTheirIndentationAfterTheyWereInspected() {
+        for (boolean inspect : List.of(false, true)) {
+            expectTemplate("  {{> partial}}\nend\n")
+                    .withPartial(
+                            "partial",
+                            "first\n{{#rows items}}\n{{#if this}}\n- {{this}}\n  ok\n{{/if}}\n{{/rows}}\nlast\n")
+                    .withInput(Map.of("items", List.of("a", "", "b")))
+                    .withHelper("rows", options -> {
+                        var output = RenderSequence.builder();
+                        for (var item : options.<List<?>>argument(0)) {
+                            var row = options.fn(item);
+                            if (!inspect || !row.isEmpty()) output.append(row);
+                        }
+                        return output.build();
+                    })
+                    .rendersTo("  first\n  - a\n    ok\n  - b\n    ok\n  last\nend\n");
         }
     }
 
