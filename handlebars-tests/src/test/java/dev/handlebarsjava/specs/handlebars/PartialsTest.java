@@ -157,6 +157,28 @@ public class PartialsTest {
     }
 
     @HandlebarsTest
+    @DisplayName("partials with parameters and a context without properties")
+    void partialsWithParametersAndPlainContext() {
+        var input = mapOf("names", List.of("Yehuda", "Alan"), "count", 2);
+        expectTemplate("{{#each names}}{{> dude title='Mr'}}{{/each}}")
+                .withPartial("dude", "{{#if this}}{{title}} {{/if}}")
+                .withInput(input)
+                .rendersTo("Mr Mr ");
+        expectTemplate("{{> dude count title='Mr'}}")
+                .withPartial("dude", "{{#each this}}{{@key}}={{this}} {{/each}}")
+                .withInput(input)
+                .rendersTo("title=Mr ");
+        expectTemplate("{{> dude names title='Mr'}}")
+                .withPartial("dude", "{{#each this}}{{@key}}={{this}} {{/each}}")
+                .withInput(input)
+                .rendersTo("0=Yehuda 1=Alan title=Mr ");
+        expectTemplate("{{#each names}}{{#> dude title='Mr'}}{{title}}{{#with this}} {{/with}}{{/dude}}{{/each}}")
+                .withPartial("dude", "{{> @partial-block}}")
+                .withInput(input)
+                .rendersTo("Mr Mr ");
+    }
+
+    @HandlebarsTest
     @DisplayName("partial in a partial")
     void partialinpartial() {
         expectTemplate("Dudes: {{#dudes}}{{>dude}}{{/dudes}}")
