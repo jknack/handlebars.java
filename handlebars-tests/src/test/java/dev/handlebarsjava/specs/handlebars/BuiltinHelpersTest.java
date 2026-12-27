@@ -119,6 +119,28 @@ public class BuiltinHelpersTest {
                 .rendersTo("Person is not present");
     }
 
+    @HandlebarsTest
+    @DisplayName("with without a main block")
+    void withWithoutMainBlock() {
+        var hash = mapOf("person", mapOf("first", "Alan"));
+
+        expectTemplate("[{{#with person}}{{/with}}]").withInput(hash).rendersTo("[]");
+
+        expectTemplate("[{{#with person as |foo|}}{{/with}}]").withInput(hash).rendersTo("[]");
+
+        expectTemplate("[{{#with person}}{{! nothing yet }}{{/with}}]")
+                .withInput(hash)
+                .rendersTo("[]");
+
+        expectTemplate("[{{#with person}}{{else}}Person is not present{{/with}}]")
+                .withInput(hash)
+                .rendersTo("[]");
+
+        expectTemplate("[{{^with person}}Person is not present{{/with}}]")
+                .withInput(hash)
+                .rendersTo("[]");
+    }
+
     public record With00(String first, String last) {}
 
     public record With01(With00 person) {}

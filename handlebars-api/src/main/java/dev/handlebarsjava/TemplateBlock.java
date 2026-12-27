@@ -11,6 +11,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Represents a compiled block of template code (the inside of a Block Helper). */
 public class TemplateBlock {
+    // Declared before NOOP because its constructor reads this field.
+    private static final String[] EMPTY_PARAMS = new String[0];
+
     /** Empty block that produces no output. */
     public static final TemplateBlock NOOP = new TemplateBlock() {
         @Override
@@ -37,7 +40,6 @@ public class TemplateBlock {
         void accept(RenderSession engine, Object context);
     }
 
-    private static final String[] EMPTY_PARAMS = new String[0];
     private final RenderSession engine;
     private final RenderContext renderContext;
     private final String source;
