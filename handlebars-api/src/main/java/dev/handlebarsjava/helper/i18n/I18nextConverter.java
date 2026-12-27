@@ -14,7 +14,10 @@ final class I18nextConverter {
     private I18nextConverter() {}
 
     static String convert(String pattern) {
-        return ARGUMENT.matcher(pattern).replaceAll(m -> {
+        // {{i18n}} formats a message through MessageFormat only when it gets arguments. The export cannot see that,
+        // so it takes a placeholder as the sign and leaves a message without one as written.
+        if (!ARGUMENT.matcher(pattern).find()) return pattern;
+        var converted = ARGUMENT.matcher(pattern).replaceAll(m -> {
             var name = "arg" + m.group(1);
             var format = m.group(3) == null ? "" : m.group(3).trim();
             var spec = switch (m.group(2) == null ? "" : m.group(2)) {
@@ -25,6 +28,8 @@ final class I18nextConverter {
             };
             return Matcher.quoteReplacement("{{" + name + spec + "}}");
         });
+        // MessageFormat renders '' as one quote
+        return converted.replace("''", "'");
     }
 
     private static String numberFormat(String format) {

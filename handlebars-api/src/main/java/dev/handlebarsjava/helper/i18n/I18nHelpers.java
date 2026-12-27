@@ -59,7 +59,8 @@ public final class I18nHelpers {
      *
      * <p>{@code target} selects the {@link MessageConverter} (only {@code i18next} for now), see
      * <a href="https://www.i18next.com/">i18next</a>: arguments like {@code {0}} become {@code {{arg0}}}, so they are
-     * interpolated with {@code i18next.t("key", {arg0: value})}.
+     * interpolated with {@code i18next.t("key", {arg0: value})}. In a message with placeholders {@code ''} becomes
+     * {@code '}, as {@code i18n} renders it.
      *
      * <p>{@code format="script"} (default) renders a {@code script} tag calling {@code i18next.addResourceBundle}, which
      * requires i18next on the page. {@code format="json"} renders a JSON object of key/message pairs, for bundlers or
