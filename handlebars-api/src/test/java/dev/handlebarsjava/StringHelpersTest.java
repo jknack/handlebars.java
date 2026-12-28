@@ -90,6 +90,7 @@ class StringHelpersTest {
         assertThat(StringHelpers.truncate(null, 3, null)).isNull();
         assertThatThrownBy(() -> StringHelpers.truncate("a", null, null)).isInstanceOf(NullPointerException.class);
         assertThat(StringHelpers.truncate("short", 10, null)).isEqualTo("short");
+        assertThat(StringHelpers.truncate("short", "short".length(), null)).isEqualTo("short");
         assertThat(StringHelpers.truncate("hello wonderful world", 14, null)).isEqualTo("hello...");
         assertThat(StringHelpers.truncate("helloworldwide", 8, null)).isEqualTo("hello...");
         assertThat(StringHelpers.truncate("hello world", 8, "~")).isEqualTo("hello~");
