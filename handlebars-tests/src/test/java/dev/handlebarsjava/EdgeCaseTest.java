@@ -683,4 +683,15 @@ public class EdgeCaseTest {
     public void shouldResolveDigitLeadingIdentifiersInBlocks() {
         expectTemplate("{{#if 24Hr}}yes{{/if}}").withInput(Map.of("24Hr", true)).rendersTo("yes");
     }
+
+    @HandlebarsTest
+    @DisplayName("comment keeps the closing brace that follows it")
+    public void commentBeforeClosingBrace() {
+        expectTemplate("a { {{! comment }}}").rendersTo("a { }");
+        expectTemplate("a { {{!comment}}}}").rendersTo("a { }}");
+        expectTemplate("a { {{!-- comment --}}}").rendersTo("a { }");
+        expectTemplate("a { {{! comment ~}}}").rendersTo("a { }");
+        expectTemplate("a { {{! comment ~}} }").rendersTo("a { }");
+        expectTemplate("{{=<< >>=}}<<! comment >>>").rendersTo(">");
+    }
 }
