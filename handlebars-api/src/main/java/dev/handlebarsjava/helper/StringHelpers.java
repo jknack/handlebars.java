@@ -326,7 +326,7 @@ public final class StringHelpers {
         var max = length.intValue();
         if (text.length() <= max) return text;
         var suffix = ellipsis == null ? "..." : ellipsis;
-        var keep = Math.max(0, max - suffix.length());
+        var keep = truncationIndex(text, Math.max(0, max - suffix.length()));
         var cut = text.substring(0, keep);
         if (!Character.isWhitespace(text.charAt(keep))) {
             var boundary = lastWhitespace(cut);
@@ -479,7 +479,7 @@ public final class StringHelpers {
         if (max < 4) {
             throw new IllegalArgumentException("Minimum abbreviation width is 4, found " + max);
         }
-        return text.length() <= max ? text : text.substring(0, max - 3) + "...";
+        return text.length() <= max ? text : text.substring(0, truncationIndex(text, max - 3)) + "...";
     }
 
     /**
@@ -689,6 +689,15 @@ public final class StringHelpers {
                         "found instance of " + value.getClass().getSimpleName() + " with value '" + value
                                 + "', but expected instance of TemporalAccessor");
         };
+    }
+
+    private static int truncationIndex(String text, int index) {
+        if (index > 0
+                && index < text.length()
+                && Character.isSurrogatePair(text.charAt(index - 1), text.charAt(index))) {
+            return index - 1;
+        }
+        return index;
     }
 
     private static int lastWhitespace(String text) {

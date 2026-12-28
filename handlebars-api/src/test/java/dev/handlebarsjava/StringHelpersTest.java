@@ -98,6 +98,24 @@ class StringHelpersTest {
     }
 
     @Test
+    void truncatePreservesSurrogatePairs() {
+        var text = "Hi\uD83D\uDE00world";
+        assertThat(StringHelpers.truncate(text, 6, null)).isEqualTo("Hi...");
+        assertThat(StringHelpers.truncate(text, 7, null)).isEqualTo("Hi\uD83D\uDE00...");
+        assertThat(StringHelpers.truncate(text, 3, "")).isEqualTo("Hi");
+        assertThat(StringHelpers.truncate("\uD83D\uDE00hello", 4, null)).isEqualTo("...");
+        assertThat(StringHelpers.truncate("hello \uD83D\uDE00\uD83D\uDE00 world", 10, null))
+                .isEqualTo("hello...");
+    }
+
+    @Test
+    void abbreviatePreservesSurrogatePairs() {
+        var text = "Hi\uD83D\uDE00world";
+        assertThat(StringHelpers.abbreviate(text, 6)).isEqualTo("Hi...");
+        assertThat(StringHelpers.abbreviate(text, 7)).isEqualTo("Hi\uD83D\uDE00...");
+    }
+
+    @Test
     void escapingAndEncoding() {
         assertThat(StringHelpers.escapeJs(null)).isNull();
         assertThat(StringHelpers.escapeCsv(null)).isNull();
