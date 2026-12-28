@@ -159,10 +159,6 @@ public class WhitespaceOptimizer {
                                 nextText,
                                 signatures);
 
-                        if (currentIndent != null && !currentIndent.isEmpty()) {
-                            result.add(new TemplateOpCode.WriteText(currentIndent));
-                        }
-
                         result.add(ipb.withDefaultBlock(optDef.optNodes()));
 
                         pendingStandaloneLeading = optDef.tailStandalone() && !nextText.isEmpty();

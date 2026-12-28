@@ -108,4 +108,22 @@ public class DefaultWhitespacePreservationTest {
                 .rendersTo("[ a ]|");
         expectTemplate("{{#*inline 'item'~}} a {{~/inline~}} |[{{> item}}]").rendersTo("|[a]");
     }
+
+    @HandlebarsTest
+    public void testIndentedPartialBlockFallback() {
+        expectTemplate("<div>\n  {{#> missing}}\n  a\n  b\n  {{/missing}}\n</div>\n")
+                .rendersTo("<div>\n  a\n  b\n</div>\n");
+        expectTemplate("<div>\n\t{{#> missing}}\n\ta\n\tb\n\t{{/missing}}\n</div>\n")
+                .rendersTo("<div>\n\ta\n\tb\n</div>\n");
+    }
+
+    @HandlebarsTest
+    public void testIndentedPartialBlockWithPartial() {
+        expectTemplate("<div>\n  {{#> lines}}\n  unused\n  {{/lines}}\n</div>\n")
+                .withPartial("lines", "a\nb\n")
+                .rendersTo("<div>\na\nb\n</div>\n");
+        expectTemplate("<div>\n  {{#> layout}}\n  body\n  {{/layout}}\n</div>\n")
+                .withPartial("layout", "<i>\n{{> @partial-block}}</i>\n")
+                .rendersTo("<div>\n<i>\n  body\n</i>\n</div>\n");
+    }
 }
