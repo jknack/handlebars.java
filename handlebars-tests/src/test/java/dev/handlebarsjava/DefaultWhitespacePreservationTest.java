@@ -126,4 +126,15 @@ public class DefaultWhitespacePreservationTest {
                 .withPartial("layout", "<i>\n{{> @partial-block}}</i>\n")
                 .rendersTo("<div>\n<i>\n  body\n</i>\n</div>\n");
     }
+
+    @HandlebarsTest
+    public void testPartialBlockKeepsIndentWhenNotAloneOnLine() {
+        expectTemplate("  {{#> one}} {{#if t}}\n  x\n  {{/if}}\n  {{/one}}\n")
+                .withInput(Map.of("t", true))
+                .withPartial("one", "P")
+                .rendersTo("  P");
+        expectTemplate("  {{#> one}}{{! c }}\n  x\n  {{/one}}\n")
+                .withPartial("one", "P")
+                .rendersTo("  P");
+    }
 }
