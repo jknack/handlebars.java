@@ -133,7 +133,8 @@ class OpCodeOptimizerTest {
                         TAG,
                         "<%/helper%>",
                         true),
-                new TemplateOpCode.InvokePartialBlock("layout", true, null, Map.of(), true, false, body, TAG, "close"),
+                new TemplateOpCode.InvokePartialBlock(
+                        "layout", true, null, Map.of(), true, false, false, true, body, TAG, "close"),
                 new TemplateOpCode.DefineBlock("title", body, "  ", TAG, "close"),
                 new TemplateOpCode.InheritPartial("layout", true, null, Map.of(), body, "  ", TAG, "close"),
                 new TemplateOpCode.DecoratorBlock(
