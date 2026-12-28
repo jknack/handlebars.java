@@ -7,10 +7,13 @@ package dev.handlebarsjava.specs.handlebars;
 
 import static dev.handlebarsjava.Handlebars.Utils.mapOf;
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.handlebarsjava.Handlebars;
 import dev.handlebarsjava.Helper;
+import dev.handlebarsjava.RenderContext;
 import dev.handlebarsjava.TemplateException;
 import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.test.HandlebarsTest;
@@ -616,6 +619,20 @@ public class PartialsTest {
                         "page",
                         "{{#*inline \"row\"}}\n- {{this}}\n  ok\n{{/inline}}\n{{#each items}}\n{{> row}}\n{{/each}}\n")
                 .rendersTo("  - a\n    ok\n  - b\n    ok\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("preserves trailing static text")
+    void shouldNotDropTrailingStaticText() {
+        expectTemplate("text\n").rendersTo("text\n");
+        expectTemplate("  {{> partial}}\n").withPartial("partial", "text\n").rendersTo("  text\n");
+
+        var text = "text\n".getBytes(UTF_8);
+        try (var session = Handlebars.builder().build().newSession()) {
+            var context = (RenderContext) session;
+            context.writeStatic(text, RenderContext.lineEnds(text), "  ".getBytes(UTF_8), true);
+            assertThat(context.buffer().toString()).isEqualTo("text\n");
+        }
     }
 
     @HandlebarsTest
