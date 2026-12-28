@@ -46,7 +46,7 @@ public final class CollectionHelpers {
      */
     @Helper.Method
     public static @Nullable String first(@Nullable CharSequence text) {
-        return text == null || text.isEmpty() ? null : String.valueOf(text.charAt(0));
+        return text == null || text.isEmpty() ? null : Character.toString(Character.codePointAt(text, 0));
     }
 
     /**
@@ -76,7 +76,9 @@ public final class CollectionHelpers {
      */
     @Helper.Method
     public static @Nullable String last(@Nullable CharSequence text) {
-        return text == null || text.isEmpty() ? null : String.valueOf(text.charAt(text.length() - 1));
+        return text == null || text.isEmpty()
+                ? null
+                : Character.toString(Character.codePointBefore(text, text.length()));
     }
 
     /**
