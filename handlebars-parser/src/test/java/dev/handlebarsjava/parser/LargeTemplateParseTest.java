@@ -24,6 +24,21 @@ public class LargeTemplateParseTest {
         parse("{{a}} ".repeat(80_000));
     }
 
+    @Test
+    public void adjacentComments() {
+        parse("{{!x}}".repeat(160_000));
+    }
+
+    @Test
+    public void commentsSeparatedByWhitespace() {
+        parse(" \t{{!x}}".repeat(100_000));
+    }
+
+    @Test
+    public void adjacentEmptyBlocks() {
+        parse("{{#if x}}{{/if}}".repeat(60_000));
+    }
+
     private static void parse(String template) {
         assertTimeoutPreemptively(
                 Duration.ofSeconds(30), () -> new HandlebarsParser().parse("large.hbs", template, Set.of()));

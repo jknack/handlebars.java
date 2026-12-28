@@ -123,6 +123,27 @@ public class WhitespaceControlTest {
     }
 
     @HandlebarsTest
+    @DisplayName("standalone comments separated by whitespace")
+    void standaloneCommentsSeparatedByWhitespace() {
+        expectTemplate("before\n  {{!a}}{{!b}}\nafter\n").rendersTo("before\nafter\n");
+        expectTemplate("before\r\n  {{!a}} \t{{!b}}\r\nafter\r\n").rendersTo("before\r\nafter\r\n");
+        expectTemplate("before {{!a}} {{!b}} after\n").rendersTo("before   after\n");
+        expectTemplate("before\n{{#if yes}} {{!a}} {{!b}} {{/if}}\nafter\n")
+                .withInput(mapOf("yes", true))
+                .rendersTo("before\nafter\n");
+        expectTemplate("{{!c}}{{~! c ~}}a{{!c}} {{= <% %> =}}<%!x%><%={{ }}=%> ")
+                .rendersTo("a  ");
+    }
+
+    @HandlebarsTest
+    @DisplayName("whitespace after inheritance")
+    void whitespaceAfterInheritance() {
+        expectTemplate("x{{<p}}{{$b}}{{/b}}\n\t{{/p}}{{!c}}\t")
+                .withPartial("p", "P")
+                .rendersTo("xP\t");
+    }
+
+    @HandlebarsTest
     @DisplayName("should only strip whitespace once")
     void shouldonlystripwhitespaceonce() {
         expectTemplate(" {{~foo~}} {{foo}} {{foo}} ")

@@ -7,7 +7,9 @@ package dev.handlebarsjava.internal;
 
 import dev.handlebarsjava.parser.TemplateOpCode;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public class WhitespaceOptimizer {
@@ -20,7 +22,7 @@ public class WhitespaceOptimizer {
     private record OptSection(List<TemplateOpCode> optNodes, boolean tailStandalone) {}
 
     public static List<TemplateOpCode> optimize(List<TemplateOpCode> instructions) {
-        return optimize(instructions, false, false, false, false, "", "");
+        return optimize(instructions, false, false, false, false, "", "", new Signatures());
     }
 
     private static List<TemplateOpCode> optimize(
@@ -30,12 +32,20 @@ public class WhitespaceOptimizer {
             boolean inheritStandaloneLeading,
             boolean inheritStandaloneTrailing,
             String contextualPrefix,
-            String contextualSuffix) {
+            String contextualSuffix,
+            Signatures signatures) {
         List<TemplateOpCode> result = new ArrayList<>();
 
         boolean pendingStripLeadingAll = inheritStripLeadingAll;
         boolean pendingStandaloneLeading = inheritStandaloneLeading;
         var pendingIndent = "";
+
+        var right = new String[instructions.size() + 1];
+        var left = isLastLineBlank(contextualPrefix);
+        right[instructions.size()] = appendSignature("", contextualSuffix);
+        for (int i = instructions.size() - 1; i >= 0; i--) {
+            right[i] = appendSignature(signatures.of(instructions.get(i)).firstLine(), right[i + 1]);
+        }
 
         for (int i = 0; i < instructions.size(); i++) {
             var current = instructions.get(i);
@@ -63,8 +73,9 @@ public class WhitespaceOptimizer {
                 boolean nextIsStandalone = false;
                 if (i + 1 < instructions.size()) {
                     var nextTag = instructions.get(i + 1);
-                    String originalLeft = getOriginalLineLeftBefore(instructions, i + 1, contextualPrefix);
-                    String rightBoundary = getTagRightBoundary(nextTag, instructions, i + 1, contextualSuffix);
+                    var textLast = signatures.of(current).lastLineBlank();
+                    String originalLeft = lineLeft(textLast == null ? left : textLast);
+                    String rightBoundary = appendSignature(signatures.tagBody(nextTag), right[i + 2]);
                     nextIsStandalone = isStandalone(nextTag, originalLeft, rightBoundary);
                 }
 
@@ -96,18 +107,19 @@ public class WhitespaceOptimizer {
             } else {
                 pendingStripLeadingAll = demandsStripRight(current);
 
-                String originalLeft = getOriginalLineLeftBefore(instructions, i, contextualPrefix);
-                String rightBoundary = getTagRightBoundary(current, instructions, i, contextualSuffix);
+                String originalLeft = lineLeft(left);
+                String rightBoundary = appendSignature(signatures.tagBody(current), right[i + 1]);
 
                 boolean isCurrentStandalone = isStandalone(current, originalLeft, rightBoundary);
                 pendingStandaloneLeading = isCurrentStandalone && !rightBoundary.isEmpty();
-                String nextText = getNextTextToNewline(instructions, i, contextualSuffix);
+                String nextText = right[i + 1];
 
                 switch (current) {
                     case TemplateOpCode.BranchBlock bb -> {
                         String truthyNextText = bb.falsyBranch().isEmpty()
                                 ? nextText
-                                : getFirstTextToNewline(bb.falsyBranch(), contextualSuffix);
+                                : appendSignature(
+                                        signatures.of(bb.falsyBranch()).firstLine(), contextualSuffix);
                         boolean truthyTailStripAll = !bb.falsyBranch().isEmpty() ? bb.elseLeft() : bb.closeLeft();
 
                         OptSection optTruthy = optimizeSection(
@@ -116,7 +128,8 @@ public class WhitespaceOptimizer {
                                 truthyTailStripAll,
                                 isCurrentStandalone,
                                 originalLeft,
-                                truthyNextText);
+                                truthyNextText,
+                                signatures);
 
                         boolean falsyHeadStripAll = bb.inverted() ? bb.openRight() : bb.elseRight();
 
@@ -126,7 +139,8 @@ public class WhitespaceOptimizer {
                                 bb.closeLeft(),
                                 optTruthy.tailStandalone(),
                                 originalLeft,
-                                nextText);
+                                nextText,
+                                signatures);
 
                         result.add(bb.withBranches(optTruthy.optNodes(), optFalsy.optNodes()));
 
@@ -137,7 +151,13 @@ public class WhitespaceOptimizer {
 
                     case TemplateOpCode.InvokePartialBlock ipb -> {
                         OptSection optDef = optimizeSection(
-                                ipb.defaultBlock(), false, false, isCurrentStandalone, originalLeft, nextText);
+                                ipb.defaultBlock(),
+                                false,
+                                false,
+                                isCurrentStandalone,
+                                originalLeft,
+                                nextText,
+                                signatures);
 
                         if (currentIndent != null && !currentIndent.isEmpty()) {
                             result.add(new TemplateOpCode.WriteText(currentIndent));
@@ -150,7 +170,13 @@ public class WhitespaceOptimizer {
 
                     case TemplateOpCode.DefineBlock db -> {
                         OptSection optDef = optimizeSection(
-                                db.defaultContent(), false, false, isCurrentStandalone, originalLeft, nextText);
+                                db.defaultContent(),
+                                false,
+                                false,
+                                isCurrentStandalone,
+                                originalLeft,
+                                nextText,
+                                signatures);
 
                         StripResult stripRes = stripBaselineIndentation(optDef.optNodes(), isCurrentStandalone);
 
@@ -194,7 +220,7 @@ public class WhitespaceOptimizer {
                         }
 
                         OptSection optBody = optimizeSection(
-                                transferredBody, false, false, isCurrentStandalone, originalLeft, nextText);
+                                transferredBody, false, false, isCurrentStandalone, originalLeft, nextText, signatures);
 
                         StripResult stripRes = stripBaselineIndentation(optBody.optNodes(), isCurrentStandalone);
 
@@ -208,8 +234,8 @@ public class WhitespaceOptimizer {
                     }
 
                     case TemplateOpCode.DecoratorBlock db -> {
-                        OptSection optBody =
-                                optimizeSection(db.body(), false, false, isCurrentStandalone, originalLeft, nextText);
+                        OptSection optBody = optimizeSection(
+                                db.body(), false, false, isCurrentStandalone, originalLeft, nextText, signatures);
 
                         result.add(db.withBody(optBody.optNodes()));
 
@@ -232,6 +258,10 @@ public class WhitespaceOptimizer {
                     }
                 }
             }
+            // Inheritance can modify the current instruction's nested body during optimization.
+            signatures.invalidate(current);
+            var last = signatures.of(current).lastLineBlank();
+            if (last != null) left = last;
         }
         return result;
     }
@@ -242,48 +272,100 @@ public class WhitespaceOptimizer {
             boolean stripRight,
             boolean headStandalone,
             String originalLeft,
-            String nextText) {
-        boolean tailStandalone = body.isEmpty() ? headStandalone : isStandaloneBoundary(body, originalLeft, nextText);
+            String nextText,
+            Signatures signatures) {
+        boolean tailStandalone =
+                body.isEmpty() ? headStandalone : isStandaloneBoundary(body, originalLeft, nextText, signatures);
 
-        List<TemplateOpCode> optBody =
-                optimize(body, stripLeft, stripRight, headStandalone, tailStandalone, originalLeft, nextText);
+        List<TemplateOpCode> optBody = optimize(
+                body, stripLeft, stripRight, headStandalone, tailStandalone, originalLeft, nextText, signatures);
 
         return new OptSection(optBody, tailStandalone);
     }
 
-    /*
-     * Standalone detection only asks whether the text around a tag, up to the nearest newline, is blank. The
-     * methods below stop as soon as that is known, instead of collecting all the text before or after every
-     * instruction, which made parsing quadratic.
-     */
+    private record Signature(String firstLine, Boolean lastLineBlank) {}
 
-    /** Appends static text to {@code sb} and returns true once a newline or a non-blank character is in it. */
-    private static boolean appendStaticTextSignature(List<TemplateOpCode> instructions, StringBuilder sb) {
-        for (TemplateOpCode op : instructions) {
-            boolean decided = switch (op) {
-                case TemplateOpCode.WriteText ws -> appendUntilDecided(ws.content(), sb);
-                case TemplateOpCode.BranchBlock bb ->
-                    appendStaticTextSignature(bb.truthyBranch(), sb) || appendStaticTextSignature(bb.falsyBranch(), sb);
-                case TemplateOpCode.InvokePartialBlock ipb -> appendStaticTextSignature(ipb.defaultBlock(), sb);
-                case TemplateOpCode.DefineBlock db -> appendStaticTextSignature(db.defaultContent(), sb);
-                case TemplateOpCode.InheritPartial ip -> appendStaticTextSignature(ip.body(), sb);
-                case TemplateOpCode.DecoratorBlock db -> appendStaticTextSignature(db.body(), sb);
-                case TemplateOpCode.InvokePartial ip -> appendUntilDecided("X", sb);
-                case TemplateOpCode.InvokeDecorator id -> appendUntilDecided("X", sb);
-                default -> !(op instanceof TemplateOpCode.StandaloneTag) && appendUntilDecided("X", sb);
-            };
-            if (decided) return true;
+    private static final class Signatures {
+        private final Map<TemplateOpCode, Signature> cache = new IdentityHashMap<>();
+
+        private void invalidate(TemplateOpCode op) {
+            cache.remove(op);
         }
-        return false;
+
+        private Signature of(List<TemplateOpCode> instructions) {
+            String first = "";
+            Boolean last = null;
+            for (var instruction : instructions) {
+                var part = of(instruction);
+                first = appendSignature(first, part.firstLine());
+                if (part.lastLineBlank() != null) last = part.lastLineBlank();
+            }
+            return new Signature(first, last);
+        }
+
+        private Signature of(TemplateOpCode op) {
+            var cached = cache.get(op);
+            if (cached != null) return cached;
+            var signature = switch (op) {
+                case TemplateOpCode.WriteText ws ->
+                    new Signature(appendSignature("", ws.content()), isLastLineBlank(ws.content()));
+                case TemplateOpCode.BranchBlock bb -> {
+                    var truthy = of(bb.truthyBranch());
+                    var falsy = of(bb.falsyBranch());
+                    yield new Signature(
+                            appendSignature(truthy.firstLine(), falsy.firstLine()),
+                            falsy.lastLineBlank() == null ? truthy.lastLineBlank() : falsy.lastLineBlank());
+                }
+                case TemplateOpCode.InvokePartialBlock ipb -> of(ipb.defaultBlock());
+                case TemplateOpCode.DefineBlock db -> of(db.defaultContent());
+                case TemplateOpCode.InheritPartial ip -> of(ip.body());
+                case TemplateOpCode.DecoratorBlock db -> of(db.body());
+                case TemplateOpCode.InvokePartial ip -> new Signature("X", false);
+                case TemplateOpCode.InvokeDecorator id -> new Signature("X", false);
+                default ->
+                    op instanceof TemplateOpCode.StandaloneTag ? new Signature("", null) : new Signature("X", false);
+            };
+            cache.put(op, signature);
+            return signature;
+        }
+
+        private String tagBody(TemplateOpCode op) {
+            return switch (op) {
+                case TemplateOpCode.BranchBlock bb -> {
+                    var truthy = of(bb.truthyBranch()).firstLine();
+                    yield truthy.isEmpty() ? of(bb.falsyBranch()).firstLine() : truthy;
+                }
+                case TemplateOpCode.InvokePartialBlock ipb ->
+                    of(ipb.defaultBlock()).firstLine();
+                case TemplateOpCode.DefineBlock db -> of(db.defaultContent()).firstLine();
+                case TemplateOpCode.InheritPartial ip -> of(ip.body()).firstLine();
+                case TemplateOpCode.DecoratorBlock db -> of(db.body()).firstLine();
+                default -> "";
+            };
+        }
     }
 
-    private static boolean appendUntilDecided(String content, StringBuilder sb) {
-        for (int i = 0; i < content.length(); i++) {
-            char c = content.charAt(i);
-            sb.append(c);
-            if (c != '\r' && !isHorizontalWhitespace(c)) return true;
+    /**
+     * Keeps only the characters needed by STANDALONE_RIGHT, including whether the prefix was empty.
+     * This bounded representation can be combined without copying an entire line of whitespace.
+     */
+    private static String appendSignature(String prefix, String text) {
+        if (prefix.equals("X") || prefix.endsWith("\n")) return prefix;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (isHorizontalWhitespace(c)) {
+                if (prefix.endsWith("\r")) return "X";
+                if (prefix.isEmpty()) prefix = " ";
+            } else if (c == '\r') {
+                if (prefix.endsWith("\r")) return "X";
+                prefix += '\r';
+            } else if (c == '\n') {
+                return prefix + '\n';
+            } else {
+                return "X";
+            }
         }
-        return false;
+        return prefix;
     }
 
     /** The same characters as {@code \\h} in the standalone patterns. */
@@ -299,32 +381,6 @@ public class WhitespaceOptimizer {
                 || c == '\u3000';
     }
 
-    /**
-     * Looks backwards for the start of the current line. Returns null if the instructions have neither a newline
-     * nor a non-blank character, otherwise whether the last line is blank.
-     */
-    private static Boolean isLastLineBlank(List<TemplateOpCode> instructions) {
-        for (int i = instructions.size() - 1; i >= 0; i--) {
-            var op = instructions.get(i);
-            Boolean blank = switch (op) {
-                case TemplateOpCode.WriteText ws -> isLastLineBlank(ws.content());
-                case TemplateOpCode.BranchBlock bb -> {
-                    var falsy = isLastLineBlank(bb.falsyBranch());
-                    yield falsy != null ? falsy : isLastLineBlank(bb.truthyBranch());
-                }
-                case TemplateOpCode.InvokePartialBlock ipb -> isLastLineBlank(ipb.defaultBlock());
-                case TemplateOpCode.DefineBlock db -> isLastLineBlank(db.defaultContent());
-                case TemplateOpCode.InheritPartial ip -> isLastLineBlank(ip.body());
-                case TemplateOpCode.DecoratorBlock db -> isLastLineBlank(db.body());
-                case TemplateOpCode.InvokePartial ip -> Boolean.FALSE;
-                case TemplateOpCode.InvokeDecorator id -> Boolean.FALSE;
-                default -> op instanceof TemplateOpCode.StandaloneTag ? null : Boolean.FALSE;
-            };
-            if (blank != null) return blank;
-        }
-        return null;
-    }
-
     private static Boolean isLastLineBlank(String content) {
         for (int i = content.length() - 1; i >= 0; i--) {
             char c = content.charAt(i);
@@ -334,43 +390,8 @@ public class WhitespaceOptimizer {
         return null;
     }
 
-    /** A stand-in for the text on the current line before {@code instructions[index]}: blank or not. */
-    private static String getOriginalLineLeftBefore(
-            List<TemplateOpCode> instructions, int index, String contextualPrefix) {
-        var blank = isLastLineBlank(instructions.subList(0, index));
-        if (blank == null) blank = isLastLineBlank(contextualPrefix);
+    private static String lineLeft(Boolean blank) {
         return blank == null || blank ? "" : "X";
-    }
-
-    private static String getNextTextToNewline(
-            List<TemplateOpCode> instructions, int currentIndex, String contextualSuffix) {
-        var sb = new StringBuilder();
-        if (!appendStaticTextSignature(instructions.subList(currentIndex + 1, instructions.size()), sb)) {
-            appendUntilDecided(contextualSuffix, sb);
-        }
-        return sb.toString();
-    }
-
-    private static String getTagRightBoundary(
-            TemplateOpCode tag, List<TemplateOpCode> instructions, int tagIndex, String contextualSuffix) {
-        var sb = new StringBuilder();
-
-        boolean decided = switch (tag) {
-            case TemplateOpCode.BranchBlock bb -> {
-                boolean truthy = appendStaticTextSignature(bb.truthyBranch(), sb);
-                yield sb.isEmpty() ? appendStaticTextSignature(bb.falsyBranch(), sb) : truthy;
-            }
-            case TemplateOpCode.InvokePartialBlock ipb -> appendStaticTextSignature(ipb.defaultBlock(), sb);
-            case TemplateOpCode.DefineBlock db -> appendStaticTextSignature(db.defaultContent(), sb);
-            case TemplateOpCode.InheritPartial ip -> appendStaticTextSignature(ip.body(), sb);
-            case TemplateOpCode.DecoratorBlock db -> appendStaticTextSignature(db.body(), sb);
-            case null, default -> false;
-        };
-
-        if (!decided && !appendStaticTextSignature(instructions.subList(tagIndex + 1, instructions.size()), sb)) {
-            appendUntilDecided(contextualSuffix, sb);
-        }
-        return sb.toString();
     }
 
     private static StripResult stripBaselineIndentation(List<TemplateOpCode> block, boolean isStandalone) {
@@ -438,9 +459,11 @@ public class WhitespaceOptimizer {
         return new StripResult(stripped, sampleIndent);
     }
 
-    private static boolean isStandaloneBoundary(List<TemplateOpCode> branch, String contextualPrefix, String nextText) {
+    private static boolean isStandaloneBoundary(
+            List<TemplateOpCode> branch, String contextualPrefix, String nextText, Signatures signatures) {
         if (branch.isEmpty()) return false;
-        boolean leftIsClear = getOriginalLineLeftBefore(branch, branch.size(), contextualPrefix)
+        var last = signatures.of(branch).lastLineBlank();
+        boolean leftIsClear = lineLeft(last == null ? isLastLineBlank(contextualPrefix) : last)
                 .isEmpty();
         boolean rightIsClear = nextText == null
                 || nextText.isEmpty()
@@ -457,10 +480,6 @@ public class WhitespaceOptimizer {
                 || nextText.isEmpty()
                 || STANDALONE_RIGHT.matcher(nextText).find();
         return leftIsClear && rightIsClear;
-    }
-
-    private static String getFirstTextToNewline(List<TemplateOpCode> instructions, String contextualSuffix) {
-        return getNextTextToNewline(instructions, -1, contextualSuffix);
     }
 
     private static boolean demandsStripLeft(TemplateOpCode op) {
