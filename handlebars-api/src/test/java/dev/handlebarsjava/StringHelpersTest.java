@@ -138,6 +138,8 @@ class StringHelpersTest {
         assertThat(StringHelpers.slugify(null)).isNull();
         assertThat(StringHelpers.slugify("  Joel -- is a_slug!  ")).isEqualTo("joel-is-a_slug");
         assertThat(StringHelpers.slugify("- a")).isEqualTo("a");
+        assertThat(StringHelpers.slugify("hello !")).isEqualTo("hello");
+        assertThat(StringHelpers.slugify("\uD801\uDC00abc def")).isEqualTo("\uD801\uDC28abc-def");
         assertThat(StringHelpers.stringFormat(null)).isNull();
         assertThat(StringHelpers.stringFormat("%s-%s", "a", 1)).isEqualTo("a-1");
         assertThat(StringHelpers.stripTags(null)).isNull();
