@@ -16,9 +16,11 @@ import dev.handlebarsjava.parser.PathExpression;
 import dev.handlebarsjava.parser.TemplateOpCode;
 import dev.handlebarsjava.parser.TemplateOpCode.Symbol;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /** Lowers the parser-independent source model to the executable instruction representation. */
@@ -26,6 +28,8 @@ public final class OpCodeGenerator {
     private final HandlebarsErrorReporter errors;
     private final TemplateNode ast;
     private final String source;
+    private final int[] lineStarts;
+    private final int[] lowSurrogates;
     private final Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames = new LinkedHashMap<>();
     private final List<TemplateOpCode.Tag> delimiterChanges = new ArrayList<>();
     private String currentStartDelim;
@@ -37,6 +41,12 @@ public final class OpCodeGenerator {
         this.errors = errors;
         this.ast = ast;
         this.source = ast.source();
+        this.lineStarts = IntStream.rangeClosed(0, source.length())
+                .filter(this::startsLine)
+                .toArray();
+        this.lowSurrogates = IntStream.range(1, source.length())
+                .filter(this::endsSurrogatePair)
+                .toArray();
         this.currentStartDelim = startDelimiter;
         this.currentEndDelim = endDelimiter;
     }
@@ -461,23 +471,34 @@ public final class OpCodeGenerator {
     private record Location(int line, int column) {}
 
     private Location sourceLocation(int offset) {
-        int line = 1;
-        int column = 0;
-        for (int i = 0; i < Math.min(offset, source.length()); ) {
-            int codePoint = source.codePointAt(i);
-            i += Character.charCount(codePoint);
-            if (codePoint == '\r') {
-                if (i < source.length() && source.charAt(i) == '\n') i++;
-                line++;
-                column = 0;
-            } else if (codePoint == '\n') {
-                line++;
-                column = 0;
-            } else {
-                column++;
-            }
+        int end = Math.min(offset, source.length());
+        // an offset inside "\r\n" or a surrogate pair counts the whole of it
+        if (end > 0
+                && end < source.length()
+                && (endsSurrogatePair(end) || (source.charAt(end - 1) == '\r' && source.charAt(end) == '\n'))) {
+            end++;
         }
-        return new Location(line, column);
+        int line = Arrays.binarySearch(lineStarts, end);
+        if (line < 0) line = -line - 2;
+        int start = lineStarts[line];
+        // columns count code points, so a surrogate pair is one column
+        int column = end - start - (countBelow(lowSurrogates, end) - countBelow(lowSurrogates, start));
+        return new Location(line + 1, column);
+    }
+
+    private boolean startsLine(int offset) {
+        if (offset == 0) return true;
+        char previous = source.charAt(offset - 1);
+        return previous == '\n' || (previous == '\r' && (offset == source.length() || source.charAt(offset) != '\n'));
+    }
+
+    private boolean endsSurrogatePair(int offset) {
+        return Character.isSurrogatePair(source.charAt(offset - 1), source.charAt(offset));
+    }
+
+    private static int countBelow(int[] sorted, int value) {
+        int index = Arrays.binarySearch(sorted, value);
+        return index < 0 ? -index - 1 : index;
     }
 
     private Symbol symbol(SourceSpan span) {

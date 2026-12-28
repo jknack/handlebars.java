@@ -251,77 +251,126 @@ public class WhitespaceOptimizer {
         return new OptSection(optBody, tailStandalone);
     }
 
-    private static void appendStaticTextSignature(List<TemplateOpCode> instructions, StringBuilder sb) {
+    /*
+     * Standalone detection only asks whether the text around a tag, up to the nearest newline, is blank. The
+     * methods below stop as soon as that is known, instead of collecting all the text before or after every
+     * instruction, which made parsing quadratic.
+     */
+
+    /** Appends static text to {@code sb} and returns true once a newline or a non-blank character is in it. */
+    private static boolean appendStaticTextSignature(List<TemplateOpCode> instructions, StringBuilder sb) {
         for (TemplateOpCode op : instructions) {
-            switch (op) {
-                case TemplateOpCode.WriteText ws -> sb.append(ws.content());
-                case TemplateOpCode.BranchBlock bb -> {
-                    appendStaticTextSignature(bb.truthyBranch(), sb);
-                    appendStaticTextSignature(bb.falsyBranch(), sb);
-                }
+            boolean decided = switch (op) {
+                case TemplateOpCode.WriteText ws -> appendUntilDecided(ws.content(), sb);
+                case TemplateOpCode.BranchBlock bb ->
+                    appendStaticTextSignature(bb.truthyBranch(), sb) || appendStaticTextSignature(bb.falsyBranch(), sb);
                 case TemplateOpCode.InvokePartialBlock ipb -> appendStaticTextSignature(ipb.defaultBlock(), sb);
                 case TemplateOpCode.DefineBlock db -> appendStaticTextSignature(db.defaultContent(), sb);
                 case TemplateOpCode.InheritPartial ip -> appendStaticTextSignature(ip.body(), sb);
                 case TemplateOpCode.DecoratorBlock db -> appendStaticTextSignature(db.body(), sb);
-                case TemplateOpCode.InvokePartial ip -> sb.append("X");
-                case TemplateOpCode.InvokeDecorator id -> sb.append("X");
-                default -> {
-                    if (!(op instanceof TemplateOpCode.StandaloneTag)) sb.append("X");
-                }
-            }
+                case TemplateOpCode.InvokePartial ip -> appendUntilDecided("X", sb);
+                case TemplateOpCode.InvokeDecorator id -> appendUntilDecided("X", sb);
+                default -> !(op instanceof TemplateOpCode.StandaloneTag) && appendUntilDecided("X", sb);
+            };
+            if (decided) return true;
         }
+        return false;
     }
 
+    private static boolean appendUntilDecided(String content, StringBuilder sb) {
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+            sb.append(c);
+            if (c != '\r' && !isHorizontalWhitespace(c)) return true;
+        }
+        return false;
+    }
+
+    /** The same characters as {@code \\h} in the standalone patterns. */
+    private static boolean isHorizontalWhitespace(char c) {
+        return c == ' '
+                || c == '\t'
+                || c == '\u00A0'
+                || c == '\u1680'
+                || c == '\u180E'
+                || (c >= '\u2000' && c <= '\u200A')
+                || c == '\u202F'
+                || c == '\u205F'
+                || c == '\u3000';
+    }
+
+    /**
+     * Looks backwards for the start of the current line. Returns null if the instructions have neither a newline
+     * nor a non-blank character, otherwise whether the last line is blank.
+     */
+    private static Boolean isLastLineBlank(List<TemplateOpCode> instructions) {
+        for (int i = instructions.size() - 1; i >= 0; i--) {
+            var op = instructions.get(i);
+            Boolean blank = switch (op) {
+                case TemplateOpCode.WriteText ws -> isLastLineBlank(ws.content());
+                case TemplateOpCode.BranchBlock bb -> {
+                    var falsy = isLastLineBlank(bb.falsyBranch());
+                    yield falsy != null ? falsy : isLastLineBlank(bb.truthyBranch());
+                }
+                case TemplateOpCode.InvokePartialBlock ipb -> isLastLineBlank(ipb.defaultBlock());
+                case TemplateOpCode.DefineBlock db -> isLastLineBlank(db.defaultContent());
+                case TemplateOpCode.InheritPartial ip -> isLastLineBlank(ip.body());
+                case TemplateOpCode.DecoratorBlock db -> isLastLineBlank(db.body());
+                case TemplateOpCode.InvokePartial ip -> Boolean.FALSE;
+                case TemplateOpCode.InvokeDecorator id -> Boolean.FALSE;
+                default -> op instanceof TemplateOpCode.StandaloneTag ? null : Boolean.FALSE;
+            };
+            if (blank != null) return blank;
+        }
+        return null;
+    }
+
+    private static Boolean isLastLineBlank(String content) {
+        for (int i = content.length() - 1; i >= 0; i--) {
+            char c = content.charAt(i);
+            if (c == '\n') return true;
+            if (!isHorizontalWhitespace(c)) return false;
+        }
+        return null;
+    }
+
+    /** A stand-in for the text on the current line before {@code instructions[index]}: blank or not. */
     private static String getOriginalLineLeftBefore(
             List<TemplateOpCode> instructions, int index, String contextualPrefix) {
-        var sb = new StringBuilder();
-        sb.append(contextualPrefix);
-        appendStaticTextSignature(instructions.subList(0, index), sb);
-
-        var text = sb.toString();
-        if (text.contains("\n")) {
-            return text.substring(text.lastIndexOf('\n') + 1);
-        }
-        return text;
+        var blank = isLastLineBlank(instructions.subList(0, index));
+        if (blank == null) blank = isLastLineBlank(contextualPrefix);
+        return blank == null || blank ? "" : "X";
     }
 
     private static String getNextTextToNewline(
             List<TemplateOpCode> instructions, int currentIndex, String contextualSuffix) {
         var sb = new StringBuilder();
-        appendStaticTextSignature(instructions.subList(currentIndex + 1, instructions.size()), sb);
-        sb.append(contextualSuffix);
-
-        var text = sb.toString();
-        if (text.contains("\n")) {
-            return text.substring(0, text.indexOf('\n') + 1);
+        if (!appendStaticTextSignature(instructions.subList(currentIndex + 1, instructions.size()), sb)) {
+            appendUntilDecided(contextualSuffix, sb);
         }
-        return text;
+        return sb.toString();
     }
 
     private static String getTagRightBoundary(
             TemplateOpCode tag, List<TemplateOpCode> instructions, int tagIndex, String contextualSuffix) {
         var sb = new StringBuilder();
 
-        switch (tag) {
+        boolean decided = switch (tag) {
             case TemplateOpCode.BranchBlock bb -> {
-                appendStaticTextSignature(bb.truthyBranch(), sb);
-                if (sb.isEmpty()) appendStaticTextSignature(bb.falsyBranch(), sb);
+                boolean truthy = appendStaticTextSignature(bb.truthyBranch(), sb);
+                yield sb.isEmpty() ? appendStaticTextSignature(bb.falsyBranch(), sb) : truthy;
             }
             case TemplateOpCode.InvokePartialBlock ipb -> appendStaticTextSignature(ipb.defaultBlock(), sb);
             case TemplateOpCode.DefineBlock db -> appendStaticTextSignature(db.defaultContent(), sb);
             case TemplateOpCode.InheritPartial ip -> appendStaticTextSignature(ip.body(), sb);
             case TemplateOpCode.DecoratorBlock db -> appendStaticTextSignature(db.body(), sb);
-            case null, default -> {}
-        }
+            case null, default -> false;
+        };
 
-        appendStaticTextSignature(instructions.subList(tagIndex + 1, instructions.size()), sb);
-        sb.append(contextualSuffix);
-
-        var text = sb.toString();
-        if (text.contains("\n")) {
-            return text.substring(0, text.indexOf('\n') + 1);
+        if (!decided && !appendStaticTextSignature(instructions.subList(tagIndex + 1, instructions.size()), sb)) {
+            appendUntilDecided(contextualSuffix, sb);
         }
-        return text;
+        return sb.toString();
     }
 
     private static StripResult stripBaselineIndentation(List<TemplateOpCode> block, boolean isStandalone) {
@@ -391,14 +440,8 @@ public class WhitespaceOptimizer {
 
     private static boolean isStandaloneBoundary(List<TemplateOpCode> branch, String contextualPrefix, String nextText) {
         if (branch.isEmpty()) return false;
-        var sb = new StringBuilder();
-        sb.append(contextualPrefix);
-        appendStaticTextSignature(branch, sb);
-        var text = sb.toString();
-        String originalLeft = text.contains("\n") ? text.substring(text.lastIndexOf('\n') + 1) : text;
-
-        boolean leftIsClear =
-                originalLeft.isEmpty() || STANDALONE_LEFT.matcher(originalLeft).find();
+        boolean leftIsClear = getOriginalLineLeftBefore(branch, branch.size(), contextualPrefix)
+                .isEmpty();
         boolean rightIsClear = nextText == null
                 || nextText.isEmpty()
                 || STANDALONE_RIGHT.matcher(nextText).find();
