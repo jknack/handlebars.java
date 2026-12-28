@@ -198,15 +198,18 @@ public final class OpCodeGenerator {
                         ? block.branches().get(i + 1).tag().span().startOffset()
                         : block.closeTag().span().startOffset();
                 String rawTruthy = branchBody(branch, branchEnd);
+                var next = i + 1 < block.branches().size()
+                        ? block.branches().get(i + 1).tag().whitespace()
+                        : null;
                 var nested = new TemplateOpCode.BranchBlock(
                         call(branch.condition()),
                         branch.blockParams().stream().map(p -> p.name()).toList(),
                         branch.tag().whitespace().left(),
                         branch.tag().whitespace().right(),
-                        false,
-                        false,
-                        false,
-                        false,
+                        next != null && next.left(),
+                        next != null && next.right(),
+                        closeLeft,
+                        closeRight,
                         truthy,
                         falsy,
                         rawTruthy,
@@ -318,6 +321,8 @@ public final class OpCodeGenerator {
                     hash,
                     partial.openTag().whitespace().left(),
                     partial.openTag().whitespace().right(),
+                    partial.closeTag().whitespace().left(),
+                    partial.closeTag().whitespace().right(),
                     body,
                     tag(partial.span(), partial.openTag().span()),
                     text(partial.closeTag().span())));
