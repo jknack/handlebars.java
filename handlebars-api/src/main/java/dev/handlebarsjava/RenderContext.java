@@ -38,6 +38,13 @@ public final class RenderContext extends RenderSession {
     private @Nullable String tag;
     private int currentColumn = 1;
     private @Nullable StaticText currentIndent;
+
+    /**
+     * The part of {@link #currentIndent} that comes from partials. An indented {@code {{$block}}} does not change it:
+     * after a nested block or partial, the text of its default content still contains the indentation of the block.
+     */
+    private @Nullable StaticText partialIndent;
+
     private final StringBuilder primitiveOutput = new StringBuilder(32);
 
     private final @Nullable Locale locale;
@@ -160,7 +167,13 @@ public final class RenderContext extends RenderSession {
      */
     public void writeBlockResult(@Nullable Object value) {
         if (value != null) {
-            write(formatRaw(value));
+            var text = formatRaw(value);
+            if (text instanceof RenderSequence sequence) {
+                writeSequence(sequence, partialIndent);
+            } else if (text != null) {
+                write(text);
+                if (partialIndent != null && text.charAt(text.length() - 1) == '\n') pendingIndent = partialIndent;
+            }
         }
     }
 
@@ -172,7 +185,7 @@ public final class RenderContext extends RenderSession {
      */
     public void writeFormatted(boolean value, boolean escaped) {
         if (canWritePrimitive(escaped)) {
-            buffer.write(value ? "true" : "false");
+            write(value ? "true" : "false");
         } else {
             writeFormatted(Boolean.valueOf(value), escaped);
         }
@@ -270,7 +283,7 @@ public final class RenderContext extends RenderSession {
 
     private void writePrimitiveOutput(boolean escaped) {
         try {
-            buffer.write(escaped ? handlebars.escaper.escape(primitiveOutput) : primitiveOutput);
+            write(escaped ? handlebars.escaper.escape(primitiveOutput) : primitiveOutput);
         } finally {
             primitiveOutput.setLength(0);
         }
@@ -687,7 +700,7 @@ public final class RenderContext extends RenderSession {
      * @param partialName the partial name
      * @param partialContext the partial context value, or {@code null}
      * @param hash hash parameters passed to the partial
-     * @param inheritedIndent indentation inherited from the call site, or {@code null}
+     * @param inheritedIndent indentation of the call site, added to the one of the enclosing partial, or {@code null}
      * @param block the default/partial block body
      */
     public void invokePartialBlock(
@@ -712,7 +725,7 @@ public final class RenderContext extends RenderSession {
      * @param partialName the partial name or {@code "@partial-block"}
      * @param partialContext the partial context value, or {@code null}
      * @param hash hash parameters passed to the partial
-     * @param inheritedIndent indentation inherited from the call site, or {@code null}
+     * @param inheritedIndent indentation of the call site, added to the one of the enclosing partial, or {@code null}
      */
     public void invokePartial(
             @Nullable Object partialName,
@@ -774,12 +787,20 @@ public final class RenderContext extends RenderSession {
         }
 
         var previousIndent = this.currentIndent;
+        var previousPartialIndent = this.partialIndent;
+        var waiting = this.pendingIndent;
         try {
-            this.currentIndent = inheritedIndent;
+            if (inheritedIndent != null) {
+                this.partialIndent = partialIndent == null ? inheritedIndent : partialIndent.concat(inheritedIndent);
+            }
+            this.currentIndent = this.partialIndent;
             // Pass the modified context straight into the compiled partial
             template.render(this, partialContext);
         } finally {
             this.currentIndent = previousIndent;
+            this.partialIndent = previousPartialIndent;
+            // The line after the output of the partial, if any, belongs to the caller.
+            if (pendingIndent != null && pendingIndent != waiting) pendingIndent = previousPartialIndent;
         }
     }
 
@@ -850,33 +871,66 @@ public final class RenderContext extends RenderSession {
     }
 
     /**
-     * Writes pre-encoded static text, applying {@code indent} after line breaks when non-null.
+     * Returns the indentation to write before the next output.
+     *
+     * @return the pending indentation, or {@code null} if the current line does not need one
+     */
+    public @Nullable StaticText getPendingIndent() {
+        return pendingIndent;
+    }
+
+    /**
+     * Sets the indentation to write before the next output. Code that redirects the output clears it first and
+     * restores it afterwards, because it belongs to the current line of the original output.
+     *
+     * @param indent the pending indentation, or {@code null}
+     */
+    public void setPendingIndent(@Nullable StaticText indent) {
+        this.pendingIndent = indent;
+    }
+
+    /**
+     * Writes pre-encoded static text, applying {@code indent} after line breaks when non-null. The indentation of a
+     * partial after a trailing line break is written together with the next output, if there is any.
      *
      * @param text the pre-encoded static text segment
      * @param indent the active indentation prefix, or {@code null}
-     * @param last {@code true} if no further segment follows in the current partial
+     * @param last {@code true} if no further segment follows in the current block or partial
      */
     public void writeStatic(StaticText text, @Nullable StaticText indent, boolean last) {
-        buffer.writeStatic(text, indent, last);
+        var lineEnds = text.lineEnds();
+        if (indent == null || lineEnds.length == 0) {
+            write(text);
+            return;
+        }
+        flushIndent();
+        // The indentation of a {{$block}} is written at once: what waits is always the indentation of the partial.
+        boolean defer = last || indent == partialIndent;
+        buffer.writeStatic(text, indent, defer);
+        if (defer && lineEnds[lineEnds.length - 1] == text.bytes().length) pendingIndent = partialIndent;
     }
 
     /**
      * Writes static UTF-8 text in one call, or line by line followed by {@code indent} when an indent is active. When
-     * {@code last} is {@code true}, no indent follows a trailing newline.
+     * {@code last} is {@code true}, the indent after a trailing newline is written together with the next output.
      *
      * @param text UTF-8 encoded static bytes
      * @param lineEnds byte offsets immediately following each newline in {@code text}
      * @param indent UTF-8 indentation bytes, or {@code null}
-     * @param last {@code true} if no further segment follows in the current partial
+     * @param last {@code true} if no further segment follows in the current block or partial
      */
     public void writeStatic(byte[] text, int[] lineEnds, @Nullable byte[] indent, boolean last) {
         if (indent == null || lineEnds.length == 0) {
-            buffer.write(text);
+            write(text);
             return;
         }
+        flushIndent();
         int start = 0;
         for (int end : lineEnds) {
-            if (last && end == text.length) break;
+            if (last && end == text.length) {
+                pendingIndent = partialIndent;
+                break;
+            }
             buffer.write(text, start, end - start);
             buffer.write(indent);
             start = end;

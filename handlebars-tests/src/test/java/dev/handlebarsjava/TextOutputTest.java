@@ -139,7 +139,7 @@ class TextOutputTest {
                 .withPartial("outer", "\u00e9\n  {{> inner}}")
                 .withPartial("inner", "{{#choose}}\u4e2d\n\ud83c\udf0d\n{{/choose}}")
                 .withHelper("choose", options -> options.fn())
-                .rendersTo("  \u00e9\n    \u4e2d\n  \ud83c\udf0d\n");
+                .rendersTo("  \u00e9\n    \u4e2d\n    \ud83c\udf0d\n");
     }
 
     @HandlebarsTest

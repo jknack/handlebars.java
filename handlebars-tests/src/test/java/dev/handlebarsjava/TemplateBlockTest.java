@@ -14,6 +14,7 @@ import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.test.HandlebarsTest;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 class TemplateBlockTest {
@@ -55,6 +56,26 @@ class TemplateBlockTest {
             assertThat(engine.buffer().toString()).isEqualTo("one\ntwo\n");
             engine.write(deferred);
             assertThat(engine.buffer().toString()).isEqualTo("one\ntwo\none\n  two\n");
+        }
+    }
+
+    @Test
+    void staticTextIndentsTheNextLineOnlyInTheSamePartial() {
+        var text = "one\ntwo\n".getBytes(UTF_8);
+        for (var create : List.<Function<RenderSession, TemplateBlock>>of(
+                session -> TemplateBlock.staticText(session, "source", text, RenderContext.lineEnds(text), null),
+                session -> TemplateBlock.staticText(session, "source", new StaticText("one\ntwo\n"), null))) {
+            ExecutableTemplate<Object> partial = (session, context) -> {
+                var block = create.apply(session);
+                block.accept(context);
+                block.accept(context);
+            };
+            try (var session =
+                    Handlebars.builder().withRegistry(name -> partial).build().newSession()) {
+                ((RenderContext) session).invokePartial("partial", null, Map.of(), new StaticText("  "));
+                session.write("end\n");
+                assertThat(session.buffer().toString()).isEqualTo("one\n  two\n  one\n  two\nend\n");
+            }
         }
     }
 

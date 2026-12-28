@@ -1801,11 +1801,7 @@ public class JavaGenerator {
     private void writeStatic(MethodSpec.Builder currentMethod, TemplateOpCode.WriteStatic ws, boolean isLastOp) {
         if (ws.isEmpty()) return;
         var text = compileStaticChunk(ws.content(), "TEXT_");
-        var ends = ws.lineEnds();
-        var indentPoints = isLastOp && ends.length > 0 && ends[ends.length - 1] == ws.bytes().length
-                ? ends.length - 1
-                : ends.length;
-        if (indentPoints == 0) {
+        if (ws.lineEnds().length == 0) {
             currentMethod.addStatement("engine.write($N)", text);
         } else {
             currentMethod.addStatement("engine.writeStatic($N, inheritedIndent, $L)", text, isLastOp);

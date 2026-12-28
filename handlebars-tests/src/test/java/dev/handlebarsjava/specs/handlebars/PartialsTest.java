@@ -556,6 +556,135 @@ public class PartialsTest {
     }
 
     @HandlebarsTest
+    @DisplayName("indented partials with a loop")
+    void indentedPartialsWithLoop() {
+        expectTemplate("services:\n  {{> services}}\nend\n")
+                .withInput(mapOf("services", List.of("web", "db", "cache")))
+                .withPartial("services", "{{#each services}}\n- {{this}}\n{{/each}}\n")
+                .rendersTo("services:\n  - web\n  - db\n  - cache\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials with text after a block")
+    void indentedPartialsWithTextAfterBlock() {
+        expectTemplate("def f():\n    {{> body}}\n")
+                .withInput(mapOf("debug", true))
+                .withPartial("body", "{{#if debug}}\nlog()\n{{/if}}\nreturn 1\n")
+                .rendersTo("def f():\n    log()\n    return 1\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials ending with an empty block")
+    void indentedPartialsEndingWithEmptyBlock() {
+        expectTemplate("  {{> p}}\nend\n")
+                .withInput(mapOf("more", false))
+                .withPartial("p", "one\n{{#if more}}\ntwo\n{{/if}}\n")
+                .rendersTo("  one\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials with nested blocks")
+    void indentedPartialsWithNestedBlocks() {
+        expectTemplate("  {{> rows}}\nend\n")
+                .withInput(mapOf("rows", List.of(mapOf("id", 1, "on", true), mapOf("id", 2, "on", false))))
+                .withPartial(
+                        "rows", "{{#each rows}}\n{{#if on}}\n{{id}}\n{{on}}\n{{else}}\n\noff\n{{/if}}\n{{/each}}\n")
+                .rendersTo("  1\n  true\n  \n  off\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials with CRLF and without a final line break")
+    void indentedPartialsWithCrLf() {
+        expectTemplate("  {{> p}}\r\nend")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial("p", "{{#each items}}\r\n- {{this}}\r\n{{/each}}\r\nlast")
+                .rendersTo("  - a\r\n  - b\r\n  lastend");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials calling partials without indentation")
+    void indentedPartialsCallingUnindentedPartials() {
+        expectTemplate("  {{> list}}\nend\n")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial("list", "{{#each items}}\n{{> item}}\n{{/each}}\nlast\n")
+                .withPartial("item", "- id: {{this}}\n  ok: true\n")
+                .rendersTo("  - id: a\n    ok: true\n  - id: b\n    ok: true\n  last\nend\n");
+
+        expectTemplate("  {{> page}}\nend\n")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial(
+                        "page",
+                        "{{#*inline \"row\"}}\n- {{this}}\n  ok\n{{/inline}}\n{{#each items}}\n{{> row}}\n{{/each}}\n")
+                .rendersTo("  - a\n    ok\n  - b\n    ok\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials calling indented partials")
+    void indentedPartialsCallingIndentedPartials() {
+        expectTemplate("  {{> list}}\nend\n")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial("list", "{{#each items}}\n- {{this}}\n  {{> details}}\n{{/each}}\n  {{> details}}\nlast\n")
+                .withPartial("details", "x: 1\ny: 2\n")
+                .rendersTo("  - a\n    x: 1\n    y: 2\n  - b\n    x: 1\n    y: 2\n    x: 1\n    y: 2\n  last\nend\n");
+
+        expectTemplate("root:\n  {{> page}}\nend\n")
+                .withPartial("page", "{{> service}}\nlast\n")
+                .withPartial("service", "service:\n    {{> ports}}\n    tls: true\n")
+                .withPartial("ports", "http: 80\nhttps: 443\n")
+                .rendersTo("root:\n  service:\n      http: 80\n      https: 443\n      tls: true\n  last\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials with a partial block")
+    void indentedPartialsWithPartialBlock() {
+        expectTemplate("  {{> page}}\nend\n")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial("page", "{{#> layout}}\n{{#each items}}\n{{this}}\n{{/each}}\n{{/layout}}\nlast\n")
+                .withPartial("layout", "open\n{{> @partial-block}}\nclose\n")
+                .rendersTo("  open\n  a\n  b\n  close\n  last\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("prevent indented partials with a loop")
+    void preventIndentedPartialsWithLoop() {
+        expectTemplate("  {{> p}}\nend\n")
+                .withInput(mapOf("items", List.of("a", "b")))
+                .withPartial("p", "{{#each items}}\n- {{this}}\n{{/each}}\nlast\n")
+                .withOption(CompilerOption.PREVENT_INDENT)
+                .rendersTo("  - a\n- b\nlast\nend\n");
+    }
+
+    /** Unlike handlebars.js, the Mustache specification does not indent the line breaks of a value. */
+    @HandlebarsTest
+    @DisplayName("indented partials do not indent the lines of a value")
+    void indentedPartialsWithMultilineValue() {
+        expectTemplate("  {{> p}}\nend\n")
+                .withInput(mapOf("items", List.of("a\nb\n", "c\n")))
+                .withPartial("p", "{{#each items}}\n{{{this}}}|\n{{/each}}\n")
+                .rendersTo("  a\nb\n|\n  c\n|\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented partials with Mustache blocks")
+    void indentedPartialsWithMustacheBlocks() {
+        expectTemplate("  {{<parent}}{{$block}}\none\ntwo\n{{/block}}{{/parent}}\nend\n")
+                .withPartial("parent", "Hi,\n  {{$block}}{{/block}}\nafter\n")
+                .rendersTo("  Hi,\n    one\n    two\n  after\nend\n");
+    }
+
+    @HandlebarsTest
+    @DisplayName("indented Mustache blocks with partials")
+    void indentedMustacheBlocksWithPartials() {
+        expectTemplate("  {{$block}}\n  {{> item}}\n  {{name}}\n  last\n  {{/block}}\nend\n")
+                .withInput(mapOf("name", "c"))
+                .withPartial("item", "a\nb\n")
+                .rendersTo("  a\n  b\n  c\n  last\nend\n");
+        expectTemplate("  {{$block}}\none\n{{> empty}}\n{{$nested}}{{/nested}}\ntwo\n  {{/block}}\nend\n")
+                .withPartial("empty", "")
+                .rendersTo("  one\n  two\nend\n");
+    }
+
+    @HandlebarsTest
     @DisplayName("validate *inline usage")
     void validateInlineUsage() {
         assertThat(assertThrows(
