@@ -1020,14 +1020,16 @@ public final class RenderContext extends RenderSession {
             this.hash = hash;
         }
 
-        @SuppressWarnings("unchecked")
         @Override
         public Set<Entry<String, @Nullable Object>> entrySet() {
             var result = new LinkedHashMap<String, @Nullable Object>();
-            var it = Handlebars.Utils.asIterator(context);
-            while (it.hasNext()) {
-                var entry = (Entry<String, @Nullable Object>) it.next();
-                result.put(entry.getKey(), entry.getValue());
+            // Maps and beans contribute their properties, collections and arrays their elements by index
+            var it = Handlebars.Utils.eachIterator(context);
+            while (it.next()) {
+                // A plain value such as a string or a number iterates over itself and has no properties
+                if (it.value() != context) {
+                    result.put(String.valueOf(it.key()), it.value());
+                }
             }
             // override all them
             result.putAll(hash);
