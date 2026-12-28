@@ -136,6 +136,29 @@ public class WhitespaceControlTest {
     }
 
     @HandlebarsTest
+    @DisplayName("partials that share the line with other tags are not standalone")
+    void partialsSharingTheLineAreNotStandalone() {
+        String[][] cases = {
+            {"{{#if yes}}{{> p}}\n{{/if}}after", "1\n2\n\nafter"},
+            {"{{#if yes}}  {{> p}}\n{{/if}}after", "  1\n2\n\nafter"},
+            {"{{#if yes}}{{> p}} {{/if}}\nafter", "1\n2\n \nafter"},
+            {"{{#if no}}{{else}}{{> p}}\n{{/if}}after", "1\n2\n\nafter"},
+            {"{{!c}} {{> p}}\nafter", " 1\n2\n\nafter"},
+            {"{{> p}} {{!c}}\nafter", "1\n2\n \nafter"},
+            {"{{#> b}}{{/b}}\nafter", "[]\nafter"},
+            {"{{#if yes}}\n  {{> p}}\n{{/if}}\nafter", "  1\n  2\nafter"},
+            {"{{#> b}}\n  {{> p}}\n{{/b}}\nafter", "[  1\n  2\n]after"},
+        };
+        for (var testCase : cases) {
+            expectTemplate(testCase[0])
+                    .withInput(mapOf("yes", true))
+                    .withPartial("p", "1\n2\n")
+                    .withPartial("b", "[{{> @partial-block}}]")
+                    .rendersTo(testCase[1]);
+        }
+    }
+
+    @HandlebarsTest
     @DisplayName("whitespace after inheritance")
     void whitespaceAfterInheritance() {
         expectTemplate("x{{<p}}{{$b}}{{/b}}\n\t{{/p}}{{!c}}\t")
