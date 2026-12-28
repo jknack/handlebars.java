@@ -426,15 +426,19 @@ public final class StringHelpers {
         if (value == null) return null;
         var text = value.toString().strip();
         var result = new StringBuilder(text.length());
-        for (var i = 0; i < text.length(); i++) {
-            var ch = text.charAt(i);
-            if (Character.isLetterOrDigit(ch) || ch == '_') {
-                result.append(Character.toLowerCase(ch));
-            } else if ((Character.isWhitespace(ch) || ch == '-')
+        for (var i = 0; i < text.length(); ) {
+            var cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isLetterOrDigit(cp) || cp == '_') {
+                result.appendCodePoint(Character.toLowerCase(cp));
+            } else if ((Character.isWhitespace(cp) || cp == '-')
                     && !result.isEmpty()
                     && result.charAt(result.length() - 1) != '-') {
                 result.append('-');
             }
+        }
+        if (!result.isEmpty() && result.charAt(result.length() - 1) == '-') {
+            result.setLength(result.length() - 1);
         }
         return result.toString();
     }
