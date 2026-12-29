@@ -29,6 +29,43 @@ class HandlebarsCompilerApiTest {
     private static final Set<CompilerOption> AST = Set.of(CompilerOption.GENERATE_AST);
 
     @Test
+    void derivesEnumConstantFromFragmentNames() {
+        var cases = List.of(
+                Map.entry("first", "FIRST"),
+                Map.entry("first-second", "FIRST_SECOND"),
+                Map.entry("first second", "FIRST_SECOND"),
+                Map.entry("first_second", "FIRST_SECOND"),
+                Map.entry("first.second", "FIRST_SECOND"),
+                Map.entry("first/second", "FIRST_SECOND"),
+                Map.entry("first\\second", "FIRST_SECOND"),
+                Map.entry("first\u2014second", "FIRST_SECOND"),
+                Map.entry("--first---second--", "FIRST_SECOND"),
+                Map.entry("-A", "A"),
+                Map.entry("", "__"),
+                Map.entry("!!!", "__"),
+                Map.entry("1", "_1"),
+                Map.entry("9lives", "_9LIVES"),
+                Map.entry("\u0661value", "_\u0661VALUE"),
+                Map.entry("archiveActions", "ARCHIVE_ACTIONS"),
+                Map.entry("HTTPServer", "HTTP_SERVER"),
+                Map.entry("HTTP", "HTTP"),
+                Map.entry("v2Value", "V2_VALUE"),
+                Map.entry("\u01c5A", "\u01c4A"),
+                Map.entry("first\u00e6\u00f8", "FIRST\u00c6\u00d8"),
+                Map.entry("\ud801\udc28Name", "\ud801\udc00_NAME"));
+        for (var entry : cases) {
+            var actual = HandlebarsCompiler.fragmentConstantName(entry.getKey());
+            assertThat(actual).as("fragment %s", entry.getKey()).isEqualTo(entry.getValue());
+            assertThat(SourceVersion.isIdentifier(actual))
+                    .as("valid identifier: %s", actual)
+                    .isTrue();
+            assertThat(SourceVersion.isKeyword(actual))
+                    .as("not a keyword: %s", actual)
+                    .isFalse();
+        }
+    }
+
+    @Test
     void derivesClassNamesFromTemplateNames() {
         assertThat(HandlebarsCompiler.toClassName("hello-world.hbs")).isEqualTo("HelloWorld");
         assertThat(HandlebarsCompiler.toClassName("caf\u00e9.hbs")).isEqualTo("Cafe");

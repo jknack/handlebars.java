@@ -16,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.WritableByteChannel;
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +27,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Renders one template, or one of its fragments, with per-render settings and a choice of output. Create it with
+ * Renders one template, or selected fragments, with per-render settings and a choice of output. Create it with
  * {@link Handlebars#renderer(String)}; it is immutable, every setter returns a new renderer, so a configured one can
  * be shared.
  *
@@ -41,29 +42,34 @@ import org.jspecify.annotations.Nullable;
  * @param <T> the model type
  */
 public final class Renderer<T> {
+    private static final FragmentSeparator NO_FRAGMENT_SEPARATOR = new FragmentSeparator("", "", "");
+
     private final Handlebars handlebars;
     private final ExecutableTemplate<T> template;
-    private final @Nullable String fragment;
+    private final @Nullable List<String> fragments;
+    private final FragmentSeparator fragmentSeparator;
     final @Nullable Locale locale;
     final @Nullable ZoneId timeZone;
     final @Nullable Clock clock;
     final Map<String, @Nullable Object> data;
 
     Renderer(Handlebars handlebars, ExecutableTemplate<T> template) {
-        this(handlebars, template, null, null, null, null, Map.of());
+        this(handlebars, template, null, NO_FRAGMENT_SEPARATOR, null, null, null, Map.of());
     }
 
     private Renderer(
             Handlebars handlebars,
             ExecutableTemplate<T> template,
-            @Nullable String fragment,
+            @Nullable List<String> fragments,
+            FragmentSeparator fragmentSeparator,
             @Nullable Locale locale,
             @Nullable ZoneId timeZone,
             @Nullable Clock clock,
             Map<String, @Nullable Object> data) {
         this.handlebars = handlebars;
         this.template = template;
-        this.fragment = fragment;
+        this.fragments = fragments;
+        this.fragmentSeparator = fragmentSeparator;
         this.locale = locale;
         this.timeZone = timeZone;
         this.clock = clock;
@@ -71,14 +77,95 @@ public final class Renderer<T> {
     }
 
     /**
-     * Renders only the named {@code {{#fragment "name"}}} block of the template.
+     * Renders only the named {@code {{#fragment "name"}}} block of the template, replacing any earlier selection.
      *
      * @param name the fragment name
      * @return a new renderer configured for the fragment
      */
     public Renderer<T> fragment(String name) {
         return new Renderer<>(
-                handlebars, template, Objects.requireNonNull(name, "fragment"), locale, timeZone, clock, data);
+                handlebars,
+                template,
+                List.of(Objects.requireNonNull(name, "fragment")),
+                fragmentSeparator,
+                locale,
+                timeZone,
+                clock,
+                data);
+    }
+
+    /**
+     * Renders only the fragment identified by a {@link TemplateFragment}, such as a generated registry enum constant,
+     * replacing any earlier selection.
+     *
+     * @param fragment the fragment to render
+     * @return a new renderer configured for the fragment
+     */
+    public Renderer<T> fragment(TemplateFragment fragment) {
+        return fragment(Objects.requireNonNull(fragment, "fragment").fragmentName());
+    }
+
+    /**
+     * Renders the named fragments in the supplied order, concatenating their output. Replaces any earlier selection.
+     *
+     * @param names one or more fragment names
+     * @return a new renderer configured for the fragments
+     * @throws IllegalArgumentException if no names are supplied
+     */
+    public Renderer<T> fragment(String... names) {
+        Objects.requireNonNull(names, "fragments");
+        if (names.length == 0) throw new IllegalArgumentException("At least one fragment is required");
+        return new Renderer<>(handlebars, template, List.of(names), fragmentSeparator, locale, timeZone, clock, data);
+    }
+
+    /**
+     * Renders the identified fragments in the supplied order, concatenating their output. Replaces any earlier selection.
+     *
+     * @param fragments one or more fragments to render
+     * @return a new renderer configured for the fragments
+     * @throws IllegalArgumentException if no fragments are supplied
+     */
+    public Renderer<T> fragment(TemplateFragment... fragments) {
+        Objects.requireNonNull(fragments, "fragments");
+        var names = new ArrayList<String>(fragments.length);
+        for (var fragment : fragments) {
+            names.add(Objects.requireNonNull(fragment, "fragment").fragmentName());
+        }
+        return fragment(names.toArray(String[]::new));
+    }
+
+    /**
+     * Separates selected fragments with {@code separator}, without a prefix or suffix.
+     *
+     * @param separator text placed between fragments
+     * @return a new renderer configured with the separator
+     */
+    public Renderer<T> fragmentSeparator(String separator) {
+        return fragmentSeparator(separator, "", "");
+    }
+
+    /**
+     * Joins selected fragments with a separator, prefix, and suffix. The prefix and suffix surround the entire
+     * selection, including a single fragment. Full-template rendering is unaffected.
+     *
+     * @param separator text placed between fragments
+     * @param prefix text placed before the first fragment
+     * @param suffix text placed after the last fragment
+     * @return a new renderer configured with the joining text
+     */
+    public Renderer<T> fragmentSeparator(String separator, String prefix, String suffix) {
+        return new Renderer<>(
+                handlebars,
+                template,
+                fragments,
+                new FragmentSeparator(
+                        Objects.requireNonNull(separator, "separator"),
+                        Objects.requireNonNull(prefix, "prefix"),
+                        Objects.requireNonNull(suffix, "suffix")),
+                locale,
+                timeZone,
+                clock,
+                data);
     }
 
     /**
@@ -89,7 +176,14 @@ public final class Renderer<T> {
      */
     public Renderer<T> locale(Locale locale) {
         return new Renderer<>(
-                handlebars, template, fragment, Objects.requireNonNull(locale, "locale"), timeZone, clock, data);
+                handlebars,
+                template,
+                fragments,
+                fragmentSeparator,
+                Objects.requireNonNull(locale, "locale"),
+                timeZone,
+                clock,
+                data);
     }
 
     /**
@@ -100,7 +194,14 @@ public final class Renderer<T> {
      */
     public Renderer<T> timeZone(ZoneId timeZone) {
         return new Renderer<>(
-                handlebars, template, fragment, locale, Objects.requireNonNull(timeZone, "timeZone"), clock, data);
+                handlebars,
+                template,
+                fragments,
+                fragmentSeparator,
+                locale,
+                Objects.requireNonNull(timeZone, "timeZone"),
+                clock,
+                data);
     }
 
     /**
@@ -111,7 +212,14 @@ public final class Renderer<T> {
      */
     public Renderer<T> clock(Clock clock) {
         return new Renderer<>(
-                handlebars, template, fragment, locale, timeZone, Objects.requireNonNull(clock, "clock"), data);
+                handlebars,
+                template,
+                fragments,
+                fragmentSeparator,
+                locale,
+                timeZone,
+                Objects.requireNonNull(clock, "clock"),
+                data);
     }
 
     /**
@@ -125,7 +233,8 @@ public final class Renderer<T> {
         return new Renderer<>(
                 handlebars,
                 template,
-                fragment,
+                fragments,
+                fragmentSeparator,
                 locale,
                 timeZone,
                 clock,
@@ -281,10 +390,17 @@ public final class Renderer<T> {
     }
 
     private void execute(RenderSession session, @Nullable T model) {
-        if (fragment == null) {
+        if (fragments == null) {
             template.render(session, model);
         } else {
-            template.renderFragment(fragment, session, model);
+            session.buffer().write(fragmentSeparator.prefix());
+            for (int i = 0; i < fragments.size(); i++) {
+                if (i > 0) session.buffer().write(fragmentSeparator.separator());
+                template.renderFragment(fragments.get(i), session, model);
+            }
+            session.buffer().write(fragmentSeparator.suffix());
         }
     }
+
+    private record FragmentSeparator(String separator, String prefix, String suffix) {}
 }

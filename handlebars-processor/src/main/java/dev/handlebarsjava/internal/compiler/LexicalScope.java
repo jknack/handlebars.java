@@ -6,12 +6,14 @@
 package dev.handlebarsjava.internal.compiler;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class LexicalScope {
-    private final Map<String, AtomicInteger> variableCounters = new HashMap<>();
+    private final Map<String, AtomicInteger> variableCounters;
+    private final Set<String> usedNames;
     private final Map<String, String> expressionCache = new HashMap<>();
     private final Map<String, String> reusableNames = new HashMap<>();
 
@@ -74,15 +76,20 @@ public class LexicalScope {
             "null");
 
     public LexicalScope() {
+        variableCounters = new HashMap<>();
+        usedNames = new HashSet<>(Set.of("depth0", "context"));
         variableCounters.put("depth0", new AtomicInteger(1));
         variableCounters.put("context", new AtomicInteger(1));
     }
 
+    /** Shares Java local names with the containing scope, but not expression caches. */
+    LexicalScope(LexicalScope containingScope) {
+        variableCounters = containingScope.variableCounters;
+        usedNames = containingScope.usedNames;
+    }
+
     public String generateStaticName(String name) {
-        int count = variableCounters
-                .computeIfAbsent(name, k -> new AtomicInteger(0))
-                .getAndIncrement();
-        return name + count;
+        return allocateName(name, true);
     }
 
     public String generateName(String parentVarName, String rawSegment) {
@@ -101,11 +108,17 @@ public class LexicalScope {
             proposedName += "Prop";
         }
 
-        int count = variableCounters
-                .computeIfAbsent(proposedName, k -> new AtomicInteger(0))
-                .getAndIncrement();
+        return allocateName(proposedName, false);
+    }
 
-        return count == 0 ? proposedName : proposedName + count;
+    private String allocateName(String base, boolean numbered) {
+        var counter = variableCounters.computeIfAbsent(base, ignored -> new AtomicInteger());
+        String candidate;
+        do {
+            int count = counter.getAndIncrement();
+            candidate = count == 0 && !numbered ? base : base + count;
+        } while (!usedNames.add(candidate));
+        return candidate;
     }
 
     public String generateReusableName(String rawSegment) {

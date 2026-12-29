@@ -348,6 +348,9 @@ public class HandlebarsAssertionsTest {
                 .rendersTo("Hello Ada");
         assertThatThrownBy(() -> expectTemplate("hello").withFragment("missing").rendersTo(""))
                 .isInstanceOf(TemplateException.class);
+        assertThatThrownBy(() ->
+                        expectTemplate("hello").withFragment(() -> "missing").rendersTo(""))
+                .isInstanceOf(TemplateException.class);
     }
 
     @HandlebarsTest

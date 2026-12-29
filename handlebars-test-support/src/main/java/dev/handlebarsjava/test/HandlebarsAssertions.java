@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.opentest4j.AssertionFailedError;
@@ -47,8 +48,9 @@ public final class HandlebarsAssertions {
         private final @Nullable String templateName;
         private TemplatePolicy policy = TemplatePolicy.trusted();
         private @Nullable Object input;
-        private UnaryOperator<Renderer<Object>> renderSettings = r -> r;
-        private @Nullable String fragment;
+        private static final UnaryOperator<Renderer<Object>> NOOP_RENDERER = r -> r;
+        private UnaryOperator<Renderer<Object>> renderSettings = NOOP_RENDERER;
+        private UnaryOperator<Renderer<Object>> fragmentSelection = NOOP_RENDERER;
         private final List<Class<?>> helperSources = new ArrayList<>();
         private Set<CompilerOption> options = EnumSet.noneOf(CompilerOption.class);
         private final Map<String, String> partials = new LinkedHashMap<>();
@@ -316,18 +318,12 @@ public final class HandlebarsAssertions {
 
         private TemplateAssert assertRendering(Predicate<String> expected, String description) {
             var prepared = prepareTemplate();
-            var renderer = renderSettings.apply(prepared.handlebars().renderer(prepared.template()));
-            try (var engine = renderer.session()) {
-                if (fragment != null) {
-                    prepared.template().renderFragment(fragment, engine, input);
-                } else {
-                    prepared.template().render(engine, input);
-                }
-                var actual = engine.buffer().toString();
-                if (!expected.test(actual)) {
-                    throw cleanStackTrace(
-                            new AssertionFailedError(failureMessage(description, actual), description, actual));
-                }
+            var renderer = fragmentSelection.apply(
+                    renderSettings.apply(prepared.handlebars().renderer(prepared.template())));
+            var actual = new String(renderer.toBytes(input), StandardCharsets.UTF_8);
+            if (!expected.test(actual)) {
+                throw cleanStackTrace(
+                        new AssertionFailedError(failureMessage(description, actual), description, actual));
             }
             return this;
         }
@@ -564,7 +560,7 @@ public final class HandlebarsAssertions {
          * @param data per-render data variables
          * @return this assertion builder
          */
-        public TemplateAssert withRenderData(Map<String, Object> data) {
+        public TemplateAssert withRenderData(Map<String, @Nullable Object> data) {
             var previous = renderSettings;
             renderSettings = r -> previous.apply(r).data(data);
             return this;
@@ -673,7 +669,74 @@ public final class HandlebarsAssertions {
          * @return this assertion builder
          */
         public TemplateAssert withFragment(@Nullable String fragment) {
-            this.fragment = fragment;
+            if (fragment == null) {
+                fragmentSelection = NOOP_RENDERER;
+                return this;
+            }
+            return withFragment(List.of(fragment));
+        }
+
+        /**
+         * Restricts rendering assertions to the named {@code {{#fragment}}} block, or renders the full template when
+         * {@code null}.
+         *
+         * @param fragment fragment name, or {@code null}
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragment(TemplateFragment fragment) {
+            return withFragment(List.of(fragment.fragmentName()));
+        }
+
+        /**
+         * Restricts rendering assertions to the named fragments, in order, replacing any earlier selection.
+         *
+         * @param fragment fragment names
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragment(String... fragment) {
+            return withFragment(Arrays.asList(fragment));
+        }
+
+        /**
+         * Restricts rendering assertions to the identified fragments, in order, replacing any earlier selection.
+         *
+         * @param fragment fragments to render
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragment(TemplateFragment... fragment) {
+            return withFragment(
+                    Stream.of(fragment).map(TemplateFragment::fragmentName).toList());
+        }
+
+        private TemplateAssert withFragment(List<String> fragments) {
+            fragmentSelection = r -> r.fragment(fragments.toArray(String[]::new));
+            return this;
+        }
+
+        /**
+         * Separates selected fragments with the given text.
+         *
+         * @param separator text placed between fragments
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragmentSeparator(String separator) {
+            return withFragmentSeparator(separator, "", "");
+        }
+
+        /**
+         * Joins selected fragments with the given separator, prefix, and suffix.
+         *
+         * @param separator text placed between fragments
+         * @param prefix text placed before the first fragment
+         * @param suffix text placed after the last fragment
+         * @return this assertion builder
+         */
+        public TemplateAssert withFragmentSeparator(String separator, String prefix, String suffix) {
+            Objects.requireNonNull(separator, "separator");
+            Objects.requireNonNull(prefix, "prefix");
+            Objects.requireNonNull(suffix, "suffix");
+            var previous = renderSettings;
+            renderSettings = r -> previous.apply(r).fragmentSeparator(separator, prefix, suffix);
             return this;
         }
 

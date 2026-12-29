@@ -23,6 +23,114 @@ class ProcessingCompilerTest {
     private static final Set<CompilerOption> OPTIONS = Set.of(CompilerOption.KNOWN_HELPERS_ONLY);
 
     @Test
+    void generatesFragmentEnumsForRegistryAccessors() throws Exception {
+        var generated = new LinkedHashMap<String, String>();
+        var success = javac(
+                Map.of(
+                        "sample.Model", "package sample; public record Model() {}",
+                        "sample.Consumer", """
+                        package sample;
+                        import dev.handlebarsjava.TemplateFragment;
+                        import dev.handlebarsjava.generated.Templates;
+                        class Consumer {
+                          TemplateFragment kebab = Templates.User.ARCHIVE_ACTIONS;
+                          String snake = Templates.User.OTHER_ACTIONS.fragmentName();
+                          String camel = Templates.User.CAMEL_CASE.fragmentName();
+                          String dot = Templates.User.PROFILE_CARD.fragmentName();
+                          String digit = Templates.User._9LIVES.fragmentName();
+                          String acronym = Templates.User.HTTP_SERVER.fragmentName();
+                          String symbols = Templates.User.__.fragmentName();
+                          String unicode = Templates.User.NA\u00cfVE.fragmentName();
+                          TemplateFragment namedTemplate = Templates.Template.ITEM;
+                          TemplateFragment namedContract = Templates.TemplateFragment.ITEM;
+                          TemplateFragment namedString = Templates.String.ITEM;
+                          TemplateFragment namedObject = Templates.Object.ITEM;
+                          String inline = SampleTemplates.Model.ARCHIVE_ACTIONS.fragmentName();
+                          dev.handlebarsjava.ExecutableTemplate<Model> model = SampleTemplates.model();
+                        }
+                        """),
+                environment -> {
+                    var compiler = HandlebarsCompiler.forProcessing(environment, List.of(), OPTIONS);
+                    var parser = new HandlebarsParser();
+                    var user = parser.parse(
+                            "user",
+                            "{{#fragment \"archive-actions\"}}a{{/fragment}}"
+                                    + "{{#fragment \"other_actions\"}}b{{/fragment}}"
+                                    + "{{#fragment \"camelCase\"}}c{{/fragment}}"
+                                    + "{{#fragment \"profile.card\"}}d{{/fragment}}"
+                                    + "{{#fragment \"9lives\"}}e{{/fragment}}"
+                                    + "{{#fragment \"HTTPServer\"}}f{{/fragment}}"
+                                    + "{{#fragment \"!!!\"}}g{{/fragment}}"
+                                    + "{{#fragment \"na\u00efve\"}}h{{/fragment}}",
+                            OPTIONS);
+                    var inline = parser.parse(
+                            "inline",
+                            "{{@model sample.Model}}\n{{#fragment \"archiveActions\"}}x{{/fragment}}",
+                            OPTIONS);
+                    var plain = parser.parse("plain", "plain", OPTIONS);
+                    var namedTemplate = parser.parse("template", "{{#fragment \"item\"}}i{{/fragment}}", OPTIONS);
+                    var namedContract =
+                            parser.parse("template-fragment", "{{#fragment \"item\"}}i{{/fragment}}", OPTIONS);
+                    var namedString = parser.parse("string", "{{#fragment \"item\"}}i{{/fragment}}", OPTIONS);
+                    var namedObject = parser.parse("object", "{{#fragment \"item\"}}i{{/fragment}}", OPTIONS);
+                    generated.put("dev.handlebarsjava.generated.UserTemplate", compiler.compile(user));
+                    generated.put("dev.handlebarsjava.generated.PlainTemplate", compiler.compile(plain));
+                    generated.put("dev.handlebarsjava.generated.Template", compiler.compile(namedTemplate));
+                    generated.put(
+                            "dev.handlebarsjava.generated.TemplateFragmentTemplate", compiler.compile(namedContract));
+                    generated.put("dev.handlebarsjava.generated.StringTemplate", compiler.compile(namedString));
+                    generated.put("dev.handlebarsjava.generated.ObjectTemplate", compiler.compile(namedObject));
+                    generated.put(
+                            "dev.handlebarsjava.generated.Templates",
+                            compiler.compileRegistry(
+                                    List.of(user, plain, namedTemplate, namedContract, namedString, namedObject)));
+                    generated.put("sample.ModelTemplate", compiler.compileInlineTemplate("sample.Model", inline));
+                    generated.put(
+                            "sample.SampleTemplates",
+                            compiler.compileInlineRegistry("sample", List.of(inline), ignored -> "sample.Model"));
+                },
+                generated);
+        assertThat(success).isTrue();
+        assertThat(generated.get("dev.handlebarsjava.generated.Templates"))
+                .contains(
+                        "ARCHIVE_ACTIONS(\"archive-actions\")",
+                        "OTHER_ACTIONS(\"other_actions\")",
+                        "CAMEL_CASE(\"camelCase\")",
+                        "PROFILE_CARD(\"profile.card\")",
+                        "_9LIVES(\"9lives\")",
+                        "HTTP_SERVER(\"HTTPServer\")",
+                        "__(\"!!!\")",
+                        "NA\u00cfVE(\"na\u00efve\")")
+                .doesNotContain("enum Plain");
+        assertThat(generated.get("sample.SampleTemplates")).contains("ARCHIVE_ACTIONS(\"archiveActions\")");
+    }
+
+    @Test
+    void rejectsCollidingFragmentConstantsAndRegistryEnumNames() throws Exception {
+        javac(
+                Map.of("sample.Unused", "package sample; public class Unused {}"),
+                environment -> {
+                    var compiler = HandlebarsCompiler.forProcessing(environment, List.of(), OPTIONS);
+                    var parser = new HandlebarsParser();
+                    var collisions = parser.parse(
+                            "user",
+                            "{{#fragment \"archive-actions\"}}a{{/fragment}}"
+                                    + "{{#fragment \"archiveActions\"}}b{{/fragment}}",
+                            OPTIONS);
+                    assertThatThrownBy(() -> compiler.compileRegistry(List.of(collisions)))
+                            .isInstanceOf(IllegalArgumentException.class)
+                            .hasMessageContaining("fragment constant name collision")
+                            .hasMessageContaining("archive-actions")
+                            .hasMessageContaining("archiveActions");
+                    var single = parser.parse("user", "{{#fragment \"item\"}}a{{/fragment}}", OPTIONS);
+                    assertThatThrownBy(() -> compiler.compileRegistry("User", List.of(single)))
+                            .isInstanceOf(IllegalArgumentException.class)
+                            .hasMessageContaining("fragment enum name collision");
+                },
+                new LinkedHashMap<>());
+    }
+
+    @Test
     void requiresAstParsingOnlyWhenGenerationIsEnabled() throws Exception {
         javac(
                 Map.of("sample.Unused", "package sample; public class Unused {}"),
