@@ -117,6 +117,15 @@ public record PathExpression(int depth, String path, boolean explicitlyContextBo
         return segments.isEmpty() ? -1 : segments.getLast().start() - 1;
     }
 
+    private static boolean endsNumber(String path, int start, int end) {
+        if (end == start || !Character.isDigit(path.charAt(end - 1))) return false;
+        for (int i = path.charAt(start) == '-' ? start + 1 : start; i < end; i++) {
+            char c = path.charAt(i);
+            if (c != '.' && !Character.isDigit(c)) return false;
+        }
+        return true;
+    }
+
     private static List<Segment> tokenize(String path) {
         var segments = new ArrayList<Segment>();
         int start = 0;
@@ -128,11 +137,11 @@ public record PathExpression(int depth, String path, boolean explicitlyContextBo
             } else if (c == ']' && brackets) {
                 brackets = false;
             } else if ((c == '.' || c == '/') && !brackets) {
-                // Decimal property keys are one segment, including within a longer path.
+                // Decimal property keys are one segment, including within a longer path. A name that only ends in a
+                // digit is not: line1.0 is the first item of line1.
                 if (c == '.'
-                        && i > 0
                         && i + 1 < path.length()
-                        && Character.isDigit(path.charAt(i - 1))
+                        && endsNumber(path, start, i)
                         && Character.isDigit(path.charAt(i + 1))) {
                     continue;
                 }
