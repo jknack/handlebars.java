@@ -163,7 +163,9 @@ public class WhitespaceOptimizer {
                         // Only a tag alone on its line loses its indentation
                         boolean openTagEndsLine = !ipb.defaultBlock().isEmpty()
                                 && ipb.defaultBlock().getFirst() instanceof TemplateOpCode.WriteText text
-                                && STARTS_WITH_LINE_BREAK.matcher(text.content()).find();
+                                && STARTS_WITH_LINE_BREAK
+                                        .matcher(text.content())
+                                        .find();
                         if (!openTagEndsLine && !currentIndent.isEmpty()) {
                             result.add(new TemplateOpCode.WriteText(currentIndent));
                         }
