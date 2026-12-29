@@ -196,19 +196,20 @@ public class StringHelpersTest {
     @HandlebarsTest
     void dateFormat() {
         var input = mapOf("date", LocalDate.of(2012, 6, 19));
-        expectTemplate("{{dateFormat date \"yyyy/MM/dd\"}}|{{dateFormat date format=\"dd.MM.yyyy\"}}")
+        expectTemplate("{{dateFormat date format=\"yyyy/MM/dd\"}}|{{dateFormat date format=\"dd.MM.yyyy\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2012/06/19|19.06.2012");
-        expectTemplate("{{dateFormat date \"short\" \"en_US\"}}|{{dateFormat date \"medium\" \"en_US\"}}")
+        expectTemplate(
+                        "{{dateFormat date format=\"short\" locale=\"en_US\"}}|{{dateFormat date format=\"medium\" locale=\"en_US\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("6/19/12|Jun 19, 2012");
-        expectTemplate("{{dateFormat date \"full\" locale=\"en-US\"}}")
+        expectTemplate("{{dateFormat date format=\"full\" locale=\"en-US\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("Tuesday, June 19, 2012");
-        expectTemplate("{{dateFormat date \"long\" \"de\"}}")
+        expectTemplate("{{dateFormat date format=\"long\" locale=\"de\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("19. Juni 2012");
@@ -228,23 +229,23 @@ public class StringHelpersTest {
                 instant,
                 "local",
                 LocalDateTime.of(2012, 6, 19, 22, 30));
-        expectTemplate("{{dateFormat date \"yyyy-MM-dd HH:mm\" tz=\"UTC\"}}")
+        expectTemplate("{{dateFormat date format=\"yyyy-MM-dd HH:mm\" tz=\"UTC\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2012-06-19 22:30");
-        expectTemplate("{{dateFormat calendar \"yyyy-MM-dd HH:mm\" tz=\"GMT+2\"}}")
+        expectTemplate("{{dateFormat calendar format=\"yyyy-MM-dd HH:mm\" tz=\"GMT+2\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2012-06-20 00:30");
-        expectTemplate("{{dateFormat zdt \"HH:mm\"}}")
+        expectTemplate("{{dateFormat zdt format=\"HH:mm\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("22:30");
-        expectTemplate("{{dateFormat local \"short\" \"en_US\" time=\"short\"}}")
+        expectTemplate("{{dateFormat local format=\"short\" locale=\"en_US\" time=\"short\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("6/19/12, 10:30\u202fPM");
-        expectTemplate("{{dateFormat missing \"short\"}}")
+        expectTemplate("{{dateFormat missing format=\"short\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("");
@@ -265,35 +266,41 @@ public class StringHelpersTest {
         model.put("tz", TimeZone.getTimeZone("UTC"));
         model.put("bad", 12);
 
+        assertThatThrownBy(() -> expectTemplate("{{dateFormat i foo='yyyy-MM-dd'}}")
+                        .withInput(model)
+                        .withHelpers(StringHelpers.class)
+                        .rendersTo("2024-03-05"))
+                .hasMessageContaining("Unknown option 'foo'");
+
         expectTemplate("{{dateFormat i 'yyyy-MM-dd' tz='UTC'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2024-03-05");
-        expectTemplate("{{dateFormat d 'yyyy' tz=zone}}")
+        expectTemplate("{{dateFormat d format='yyyy' tz=zone}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2024");
-        expectTemplate("{{dateFormat c 'yyyy' tz=tz}}")
+        expectTemplate("{{dateFormat c format='yyyy' tz=tz}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2024");
-        expectTemplate("{{dateFormat z 'yyyy-MM-dd HH'}}")
+        expectTemplate("{{dateFormat z format='yyyy-MM-dd HH'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2024-03-05 10");
-        expectTemplate("{{dateFormat ld 'yyyy'}}")
+        expectTemplate("{{dateFormat ld format='yyyy'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2024");
-        expectTemplate("{{dateFormat i 'short' 'en'}}")
+        expectTemplate("{{dateFormat i format='short' locale='en'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersToAnyOf("3/5/24");
-        expectTemplate("{{dateFormat i 'full' 'en' time='short' tz='UTC'}}")
+        expectTemplate("{{dateFormat i format='full' locale='en' time='short' tz='UTC'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("Tuesday, March 5, 2024, 10:15\u202fAM");
-        expectTemplate("{{dateFormat i 'long' time='bogus' tz='UTC'}}")
+        expectTemplate("{{dateFormat i format='long' time='bogus' tz='UTC'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("March 5, 2024");
@@ -341,23 +348,23 @@ public class StringHelpersTest {
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1,235");
-        expectTemplate("{{numberFormat n 'percent' 'en'}}")
+        expectTemplate("{{numberFormat n format='percent' locale='en'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("123,457%");
-        expectTemplate("{{numberFormat n 'currency' 'en_US'}}")
+        expectTemplate("{{numberFormat n format='currency' locale='en_US'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("$1,234.57");
-        expectTemplate("{{numberFormat n '#.#' 'en'}}")
+        expectTemplate("{{numberFormat n format='#.#' locale='en'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1234.6");
-        expectTemplate("{{numberFormat n ' ' 'en'}}")
+        expectTemplate("{{numberFormat n locale='en'}}")
                 .withInput(model)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1,234.567");
-        expectTemplate("{{numberFormat n 'default' 'en' groupingUsed=false maximumFractionDigits=1"
+        expectTemplate("{{numberFormat n locale='en' groupingUsed=false maximumFractionDigits=1"
                         + " maximumIntegerDigits=3 minimumFractionDigits=1 minimumIntegerDigits=1"
                         + " parseIntegerOnly=true roundingMode='down'}}")
                 .withInput(model)
@@ -375,7 +382,11 @@ public class StringHelpersTest {
                         .withInput(model)
                         .withHelpers(StringHelpers.class)
                         .rendersTo(""))
-                .hasMessageContaining("expected 'number'");
+                .satisfiesAnyOf(
+                        e -> assertThat(e)
+                                .hasMessageContaining(
+                                        "class java.lang.String cannot be cast to class java.lang.Number"),
+                        e -> assertThat(e).hasMessageContaining("Cannot cast java.lang.String to java.lang.Number"));
     }
 
     @HandlebarsTest
@@ -458,19 +469,21 @@ public class StringHelpersTest {
     @HandlebarsTest
     void numberFormat() {
         var input = mapOf("n", 1234.5, "p", 0.25, "i", 1234567, "nothing", null);
-        expectTemplate("{{numberFormat n \"default\" \"en_US\"}}|{{numberFormat n locale=\"de\"}}")
+        expectTemplate("{{numberFormat n format=\"default\" locale=\"en_US\"}}|{{numberFormat n locale=\"de\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1,234.5|1.234,5");
-        expectTemplate("{{numberFormat n \"currency\" \"en_US\"}}|{{numberFormat p \"percent\" \"en_US\"}}")
+        expectTemplate(
+                        "{{numberFormat n format=\"currency\" locale=\"en_US\"}}|{{numberFormat p format=\"percent\" locale=\"en_US\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("$1,234.50|25%");
-        expectTemplate("{{numberFormat n \"integer\" \"en_US\"}}|{{numberFormat n \"#,##0.00\" \"en_US\"}}")
+        expectTemplate(
+                        "{{numberFormat n format=\"integer\" locale=\"en_US\"}}|{{numberFormat n format=\"#,##0.00\" locale=\"en_US\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1,234|1,234.50");
-        expectTemplate("{{numberFormat i \"integer\" \"en_US\" groupingUsed=false}}")
+        expectTemplate("{{numberFormat i format=\"integer\" locale=\"en_US\" groupingUsed=false}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("1234567");
