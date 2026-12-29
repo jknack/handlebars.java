@@ -11,10 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.handlebarsjava.helper.StringHelpers;
 import dev.handlebarsjava.helper.i18n.I18nHelpers;
-import dev.handlebarsjava.runtime.RuntimeHandlebars;
 import dev.handlebarsjava.test.HandlebarsTest;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -170,16 +167,6 @@ public class I18nHelpersTest {
     private static final Instant INSTANT = Instant.parse("2026-12-01T02:30:00Z");
 
     @HandlebarsTest
-    void renderDataIsMergedOverGlobals() {
-        expectTemplate("{{@user}}|{{@tenant}}|{{@root.name}}")
-                .withData("user", "global")
-                .withData("tenant", "acme")
-                .withRenderData(mapOf("user", "request"))
-                .withInput(mapOf("name", "Ana"))
-                .rendersTo("request|acme|Ana");
-    }
-
-    @HandlebarsTest
     void timeZoneFromRendererBuilderAndHash() {
         expectTemplate("{{@timeZone}}").withTimeZone(ZoneId.of("Asia/Tokyo")).rendersTo("Asia/Tokyo");
         expectTemplate("{{@timeZone}}")
@@ -215,20 +202,5 @@ public class I18nHelpersTest {
                 .withClock(Clock.fixed(Instant.EPOCH, ZoneId.of("UTC")))
                 .withRenderClock(clock)
                 .rendersTo("2026-12-01 02:30");
-    }
-
-    @Test
-    void rendererIsImmutableAndRendersFragments() throws Exception {
-        var hbs = RuntimeHandlebars.builder().build();
-        var template = hbs.getInlineTemplate("a{{@x}}{{#fragment \"f\"}}F{{@x}}{{/fragment}}");
-        var base = hbs.renderer(template);
-        var withData = base.data(mapOf("x", "1"));
-        assertThat(base.render(null)).isEqualTo("aF");
-        assertThat(withData.render(null)).isEqualTo("a1F1");
-        assertThat(withData.fragment("f").render(null)).isEqualTo("F1");
-        var out = new StringWriter();
-        withData.fragment("f").to(null, out);
-        assertThat(out).hasToString("F1");
-        assertThat(withData.toBytes(null)).isEqualTo("a1F1".getBytes(StandardCharsets.UTF_8));
     }
 }

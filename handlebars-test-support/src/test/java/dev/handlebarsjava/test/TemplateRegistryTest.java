@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import dev.handlebarsjava.ExecutableTemplate;
 import dev.handlebarsjava.Handlebars;
+import dev.handlebarsjava.TemplateFragment;
 import dev.handlebarsjava.TemplateRegistry;
 import dev.handlebarsjava.parser.CompilerOption;
 import java.util.List;
@@ -71,6 +72,101 @@ class TemplateRegistryTest {
             assertThat(registry.getTemplate("missing")).isNull();
             assertThat(Handlebars.builder().withRegistry(registry).build().render("footer.hbs", Map.of()))
                     .isEqualTo("Bye");
+        }
+    }
+
+    @Test
+    void generatedFragmentEnumPreservesNamesAndRendersFragments() throws Exception {
+        var result =
+                compile(Map.of("user.hbs", "before{{#fragment \"archive-actions\"}}archived{{/fragment}}after"), """
+                package example;
+                import dev.handlebarsjava.*;
+                import templates.Templates;
+                public class Client {
+                    public static String render() {
+                        TemplateFragment fragment = Templates.User.ARCHIVE_ACTIONS;
+                        var renderer = Handlebars.builder().build().renderer(Templates.user());
+                        var selected = renderer.fragment(fragment);
+                        return renderer.render(null) + "|" + selected.render(null);
+                    }
+                    public static String name() {
+                        return Templates.User.ARCHIVE_ACTIONS.fragmentName();
+                    }
+                }
+                """);
+
+        assertThat(result.succeeded()).as(result.diagnostics()).isTrue();
+        try (var loader = result.classLoader()) {
+            var client = loader.loadClass("example.Client");
+            assertThat(client.getMethod("name").invoke(null)).isEqualTo("archive-actions");
+            assertThat(client.getMethod("render").invoke(null)).isEqualTo("beforearchivedafter|archived");
+        }
+    }
+
+    @Test
+    void fragmentContractRejectsNullFragmentAndName() {
+        ExecutableTemplate<Object> template = (engine, context) -> {};
+        var renderer = Handlebars.builder().build().renderer(template);
+        assertThatNullPointerException().isThrownBy(() -> renderer.fragment((TemplateFragment) null));
+        assertThatNullPointerException().isThrownBy(() -> renderer.fragment(() -> null));
+    }
+
+    @Test
+    void generatedFragmentEnumRejectsMisspelledConstant() throws Exception {
+        var result = compile(Map.of("user.hbs", "{{#fragment \"archive-actions\"}}archived{{/fragment}}"), """
+                package example;
+                import dev.handlebarsjava.*;
+                import templates.Templates;
+                public class Client {
+                    public static void render() {
+                        Handlebars.builder().build().renderer(Templates.user())
+                            .fragment(Templates.User.ARCHIVE_ACTION);
+                    }
+                }
+                """);
+        assertThat(result.succeeded()).isFalse();
+        assertThat(result.diagnostics()).contains("ARCHIVE_ACTION");
+    }
+
+    @Test
+    void rendersMultipleGeneratedFragmentConstants() throws Exception {
+        var result = compile(
+                Map.of(
+                        "user.hbs",
+                        "{{#fragment \"first-item\"}}First{{/fragment}}"
+                                + "{{#fragment \"second-item\"}}Second{{/fragment}}"),
+                """
+                package example;
+                import dev.handlebarsjava.*;
+                import templates.Templates;
+                public class Client {
+                    public static String render() {
+                        return Handlebars.builder().build().renderer(Templates.user())
+                            .fragment(Templates.User.SECOND_ITEM)
+                            .render(null);
+                    }
+                    public static String renderStrings() {
+                        return Handlebars.builder().build().renderer(Templates.user())
+                            .fragment("first-item", "second-item").render(null);
+                    }
+                    public static String renderJoined() {
+                        var renderer = Handlebars.builder().build().renderer(Templates.user())
+                            .fragmentSeparator("|", "[", "]")
+                            .fragment(Templates.User.SECOND_ITEM, Templates.User.FIRST_ITEM);
+                        var out = new java.io.StringWriter();
+                        renderer.streamTo(null, out);
+                        return renderer.render(null) + "/" + out + "/"
+                            + renderer.fragmentSeparator("-").render(null);
+                    }
+                }
+                """);
+        assertThat(result.succeeded()).as(result.diagnostics()).isTrue();
+        try (var loader = result.classLoader()) {
+            var client = loader.loadClass("example.Client");
+            assertThat(client.getMethod("render").invoke(null)).isEqualTo("Second");
+            assertThat(client.getMethod("renderStrings").invoke(null)).isEqualTo("FirstSecond");
+            assertThat(client.getMethod("renderJoined").invoke(null))
+                    .isEqualTo("[Second|First]/[Second|First]/Second-First");
         }
     }
 

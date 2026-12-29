@@ -273,7 +273,11 @@ public class JavaGenerator {
     }
 
     private void compileProgram(List<TemplateOpCode> opCodes, MethodSpec.Builder method) {
-        scopeStack.push(new LexicalScope());
+        compileProgram(opCodes, method, new LexicalScope());
+    }
+
+    private void compileProgram(List<TemplateOpCode> opCodes, MethodSpec.Builder method, LexicalScope scope) {
+        scopeStack.push(scope);
 
         try {
             var trace = new TracePointer();
@@ -673,7 +677,7 @@ public class JavaGenerator {
         fnMethod.addComment("$L", tagComment(bb.closeTag()));
         programs.add(fnMethod);
 
-        compileProgram(bb.truthyBranch(), method);
+        compileProgram(bb.truthyBranch(), method, new LexicalScope(scopeStack.element()));
     }
 
     private void branchBlock(MethodSpec.Builder method, TemplateOpCode.BranchBlock bb) {
