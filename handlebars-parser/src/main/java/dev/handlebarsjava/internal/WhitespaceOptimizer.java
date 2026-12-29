@@ -508,23 +508,20 @@ public class WhitespaceOptimizer {
 
     /**
      * Partials write output, so other tags on the line, including those of the enclosing block, matter even
-     * when they are blank.
+     * when they are blank. Only called for a partial that isStandalone, so the text around it is blank.
      */
     private static boolean isOnlyTagOnLine(
             List<TemplateOpCode> instructions, int index, boolean root, Signatures signatures) {
         boolean leftIsClear = index == 0
                 ? root
                 : instructions.get(index - 1) instanceof TemplateOpCode.WriteText before
-                        && (signatures.of(before).lastLineBlank() == null
-                                ? root && index == 1
-                                : signatures.of(before).lastLineBlank());
+                        && (signatures.of(before).lastLineBlank() != null || (root && index == 1));
         if (!leftIsClear || instructions.get(index) instanceof TemplateOpCode.InvokePartialBlock) return leftIsClear;
 
         int last = instructions.size() - 1;
         if (index == last) return root;
-        if (!(instructions.get(index + 1) instanceof TemplateOpCode.WriteText after)) return false;
-        var line = signatures.of(after).firstLine();
-        return line.endsWith("\n") || (root && index + 1 == last && line.isBlank());
+        return instructions.get(index + 1) instanceof TemplateOpCode.WriteText after
+                && (signatures.of(after).firstLine().endsWith("\n") || (root && index + 1 == last));
     }
 
     private static boolean demandsStripLeft(TemplateOpCode op) {
