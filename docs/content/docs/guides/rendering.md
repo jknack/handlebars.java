@@ -44,7 +44,8 @@ byte[] bytes = frenchRenderer
 
 Any option left unset on `Renderer` inherits the default configured on `Handlebars.Builder`:
 
-- **`.fragment(String name)`:** Renders only the named `{{#fragment "name"}}` block instead of the full template.
+- **`.fragment(String... names)` / `.fragment(TemplateFragment... fragments)`:** Renders the selected `{{#fragment "name"}}` blocks in order instead of the full template. Generated registry fragment enums implement `TemplateFragment`.
+- **`.fragmentSeperator(separator, prefix, suffix)`:** Joins selected fragment outputs, optionally using the one-argument form for a separator alone. Does not affect full-template rendering.
 - **`.locale(Locale locale)`:** Overrides the `Locale` for `{{i18n}}` lookups and locale-aware helpers (`Options#locale()`).
 - **`.timeZone(ZoneId timeZone)`:** Overrides the `ZoneId` used by date/time helpers such as `dateFormat` and `now` (`Options#timeZone()`).
 - **`.clock(Clock clock)`:** Overrides the `Clock` read by `now` (`Options#clock()`), useful for deterministic testing.

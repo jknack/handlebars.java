@@ -273,7 +273,11 @@ public class JavaGenerator {
     }
 
     private void compileProgram(List<TemplateOpCode> opCodes, MethodSpec.Builder method) {
-        scopeStack.push(new LexicalScope());
+        compileProgram(opCodes, method, new LexicalScope());
+    }
+
+    private void compileProgram(List<TemplateOpCode> opCodes, MethodSpec.Builder method, LexicalScope scope) {
+        scopeStack.push(scope);
 
         try {
             var trace = new TracePointer();
@@ -673,7 +677,7 @@ public class JavaGenerator {
         fnMethod.addComment("$L", tagComment(bb.closeTag()));
         programs.add(fnMethod);
 
-        compileProgram(bb.truthyBranch(), method);
+        compileProgram(bb.truthyBranch(), method, new LexicalScope(scopeStack.element()));
     }
 
     private void branchBlock(MethodSpec.Builder method, TemplateOpCode.BranchBlock bb) {
@@ -1397,8 +1401,11 @@ public class JavaGenerator {
             @Nullable Map<String, TemplateOpCode.Arg> hashArgs) {
         var declared = new LinkedHashMap<String, List<CompilerHelper.Parameter>>();
         for (var helper : overloads) {
-            for (var param : helper.parameters()) {
-                if (param.role() == CompilerHelper.Role.OPTIONS) return;
+            var parameters = helper.parameters();
+            var noDeclaredHash =
+                    parameters.stream().noneMatch(p -> p.role() == CompilerHelper.Role.ARGUMENT && !p.isPositional());
+            for (var param : parameters) {
+                if (param.role() == CompilerHelper.Role.OPTIONS && noDeclaredHash) return;
                 if (param.role() == CompilerHelper.Role.ARGUMENT && param.name() != null) {
                     declared.computeIfAbsent(param.name(), ignored -> new ArrayList<>())
                             .add(param);

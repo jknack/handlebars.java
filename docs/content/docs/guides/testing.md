@@ -3,11 +3,11 @@ title: Testing templates
 weight: 4
 ---
 
-The `handlebars-test-support` module provides JUnit 5 annotations and a fluent assertion DSL for verifying templates across both the build-time and runtime engines from a single test suite.
+The `handlebars-test-support` module gives you JUnit 5 annotations and a fluent assertion DSL so you can write each template test once and verify it against both the build-time and runtime engines automatically.
 
 ## Installation
 
-Add `handlebars-test-support` as a test dependency alongside whichever engine modules (`handlebars-processor`, `handlebars-runtime`, or both) you want to test against:
+Add `handlebars-test-support` as a test dependency alongside whichever engine modules you want to test (`handlebars-processor`, `handlebars-runtime`, or both):
 
 {{< tabs >}}
 
@@ -32,9 +32,9 @@ dependencies {
 
 {{< /tabs >}}
 
-## Writing template tests
+## Writing your first template test
 
-Annotate test methods with `@HandlebarsTest` and use `HandlebarsAssertions.expectTemplate(...)` to configure inputs and assert output:
+Annotate test methods with `@HandlebarsTest` and use `HandlebarsAssertions.expectTemplate(...)` to pass inputs and assert the rendered output:
 
 ```java
 import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
@@ -52,40 +52,59 @@ class GreetingTemplateTest {
 }
 ```
 
-### Template sources
+### Loading templates from different sources
 
-`expectTemplate(...)` resolves its template argument based on prefix:
+`expectTemplate(...)` detects how to load your template from its prefix:
 
 - **Inline source (no prefix):** Treated directly as Handlebars template text (`expectTemplate("Hello {{name}}!")`).
 - **Classpath resource (`classpath:`):** Loads a template from the test classpath (`expectTemplate("classpath:/templates/greeting.hbs")`).
-- **Filesystem path (`file:`):** Loads a template from disk (`expectTemplate("file:src/test/resources/templates/greeting.hbs")`).
+- **Filesystem path (`file:`):** Loads a template directly from disk (`expectTemplate("file:src/test/resources/templates/greeting.hbs")`).
 
 ## Engine selection
 
-Each `@HandlebarsTest` method executes once per active engine, making it easy to guarantee identical behavior between build-time compilation and runtime interpretation:
+Each `@HandlebarsTest` method runs once per active engine, making it easy to guarantee identical behavior between build-time compilation and runtime evaluation. Active engines are chosen in the following precedence order:
 
-1. **Per-test annotation (highest precedence):** Pass an explicit engine to `@HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)` or `@HandlebarsTest(HandlebarsTest.Engine.RUNTIME)` to restrict a test to one engine.
+1. **Per-test annotation (highest precedence):** Pass an explicit engine to `@HandlebarsTest(HandlebarsTest.Engine.BUILD_TIME)` or `@HandlebarsTest(HandlebarsTest.Engine.RUNTIME)` to restrict a single test to one engine.
 2. **Global test configuration:** Set `dev.handlebarsjava.test.engines` in `src/test/resources/junit-platform.properties`:
    ```properties
    dev.handlebarsjava.test.engines=BUILD_TIME,RUNTIME
    ```
    Valid values are `BUILD_TIME`, `RUNTIME`, or `BUILD_TIME,RUNTIME`.
-3. **Classpath auto-detection (default):** When neither the annotation nor `junit-platform.properties` specifies an engine, the extension runs every engine present on the test classpath (`handlebars-processor` enables `BUILD_TIME`; `handlebars-runtime` enables `RUNTIME`).
+3. **Classpath auto-detection (default):** When neither the annotation nor `junit-platform.properties` specifies an engine, the extension runs every engine found on the test classpath (`handlebars-processor` enables `BUILD_TIME`; `handlebars-runtime` enables `RUNTIME`).
 
-For `BUILD_TIME` runs, the test harness generates Java code, compiles it in memory using the JDK compiler, and executes the resulting template. Compilation or rendering failures automatically include `javac` diagnostics alongside the generated Java source.
+During `BUILD_TIME` runs, the test harness generates Java code, compiles it in memory with the JDK compiler, and executes the compiled template. If compilation or rendering fails, the failure message automatically includes `javac` diagnostics alongside the generated Java source.
 
 ## Fluent assertion DSL
 
-`expectTemplate(...)` supports configuring partials, registries, helpers, decorators, global data, property lookup strategies, locale/time zone/clock settings, escaping modes, fragments, and compiler options.
+`expectTemplate(...)` lets you configure the full render environment before asserting—including partials, registries, helpers, decorators, global `@data` variables, property lookup strategies, locale/time zone/clock settings, escaping modes, fragments, and compiler options.
 
-In addition to `rendersTo(...)`, several diagnostic and structural assertions are available:
+### Testing fragments
 
-- **`preparesSuccessfully()`:** Compiles or parses the template without rendering it, verifying syntax and helper/type validation.
+Use `withFragment(...)` to assert a single fragment or the combined output of multiple fragments in order, and `withFragmentSeparator(...)` to configure joining text (plus optional prefix and suffix) for the assertion:
+
+```java
+@HandlebarsTest
+void multipleFragments() {
+    expectTemplate("classpath:/templates/cart.hbs")
+        .withInput(cartModel)
+        .withFragment("cart-items", "cart-badge")
+        .withFragmentSeparator("\n", "<section>\n", "\n</section>")
+        .rendersTo(expectedHtml);
+}
+```
+
+### Diagnostic and structural assertions
+
+Beyond `rendersTo(...)`, the DSL includes assertions for compilation, source retention, code inspection, and AST checks:
+
+- **`preparesSuccessfully()`:** Compiles or parses the template without rendering it—useful for validating syntax, helpers, and model paths.
 - **`hasSource()`:** Enables `KEEP_SOURCE` and verifies that the compiled or parsed template retains its original template text.
-- **`withPrintCode(true)`:** Prints the generated Java source code to standard output during `BUILD_TIME` test runs.
-- **`hasAst(Consumer<TemplateNode>)`:** Asserts against the parsed template AST structure (see [Template analysis]({{< ref "template-analysis" >}})).
+- **`hasAst(Consumer<TemplateNode>)`:** Runs custom assertions against the parsed template AST (see [Template analysis]({{< ref "template-analysis" >}})).
+- **`withPrintCode(true)`:** Prints the generated Java source code to standard output during `BUILD_TIME` runs to help debug codegen output.
 
-> **Compiler flag `-parameters`:** Helper provider methods registered in tests bind hash arguments to Java parameter names. Configure your test compiler with `-parameters` (or annotate parameters with `@Helper.Hash("name")`).
+{{< callout type="info" >}}
+**Compiler flag `-parameters`:** Helper provider methods registered in tests bind hash arguments using Java parameter names. Configure your test compiler with `-parameters` (or annotate parameters explicitly with `@Helper.Hash("name")`).
+{{< /callout >}}
 
 ## See also
 

@@ -293,8 +293,9 @@ public final class StringHelpers {
     @Helper.Method("split")
     public static List<String> split(@Nullable Object value, @Nullable String separator) {
         var result = new ArrayList<String>();
-        if (value == null || value.toString().isEmpty()) return result;
+        if (value == null) return result;
         var text = value.toString();
+        if (text.isBlank()) return result;
         var delimiter = separator == null || separator.isEmpty() ? "," : separator;
         var offset = 0;
         for (var next = text.indexOf(delimiter); next >= 0; next = text.indexOf(delimiter, offset)) {
@@ -566,37 +567,56 @@ public final class StringHelpers {
      * {@code long}, {@code medium} (default), {@code short} or a {@link DateTimeFormatter} pattern; {@code time}
      * adds a time part using one of the named styles. Accepts temporal objects, {@link Date} and {@link Calendar}.
      *
-     * @param options helper options containing the date value and optional format, locale, {@code time}, and {@code tz}
+     * @param value the date value, or {@code null}
+     * @param format optional format
+     * @param locale optional locale string
+     * @param time optional time format style
+     * @param tz optional time zone (string, {@link TimeZone} or {@link ZoneId})
+     * @param options helper options containing the optional format, locale, {@code time}, and {@code tz}
      * @return the formatted date/time string, or {@code null} when the date value is {@code null}
      */
     @Helper.Method("dateFormat")
-    public static @Nullable String dateFormat(Options options) {
-        Object value = options.argument(0, options.hash("value"));
+    public static @Nullable String dateFormat(
+            @Nullable Object value,
+            @Helper.Hash("format") @Nullable String format,
+            @Helper.Hash("locale") @Nullable String locale,
+            @Helper.Hash("time") @Nullable String time,
+            @Helper.Hash("tz") @Nullable Object tz,
+            Options options) {
         if (value == null) return null;
         return formatDate(
                 temporal(value),
                 options.timeZone(),
-                options.argument(1, options.<String>hash("format")),
-                options.locale(options.argument(2, options.<String>hash("locale"))),
-                options.hash("time"),
-                options.hash("tz"));
+                options.argument(1, format),
+                options.locale(options.argument(2, locale)),
+                time,
+                tz);
     }
 
     /**
      * {@code {{now ["format"] ["locale"] [time="format"] [tz=zone]}}}, see {@code dateFormat}.
      *
+     * @param format optional format
+     * @param locale optional locale string
+     * @param time optional time format style
+     * @param tz optional time zone (string, {@link TimeZone} or {@link ZoneId})
      * @param options helper options containing optional format, locale, {@code time}, and {@code tz}
      * @return the formatted current date/time from {@link Options#clock()}
      */
     @Helper.Method("now")
-    public static String now(Options options) {
+    public static String now(
+            @Helper.Hash("format") @Nullable String format,
+            @Helper.Hash("locale") @Nullable String locale,
+            @Helper.Hash("time") @Nullable String time,
+            @Helper.Hash("tz") @Nullable Object tz,
+            Options options) {
         return formatDate(
                 Instant.now(options.clock()),
                 options.timeZone(),
-                options.argument(0, options.<String>hash("format")),
-                options.locale(options.argument(1, options.<String>hash("locale"))),
-                options.hash("time"),
-                options.hash("tz"));
+                options.argument(0, format),
+                options.locale(options.argument(1, locale)),
+                time,
+                tz);
     }
 
     /**
@@ -605,26 +625,34 @@ public final class StringHelpers {
      * [roundingMode="HALF_UP"]}}}. The format is {@code integer}, {@code percent}, {@code currency} or a
      * {@link DecimalFormat} pattern; the default is the locale's number format.
      *
-     * @param options helper options containing the number value and formatting parameters
+     * @param value the number value, or {@code null}
+     * @param format optional format string
+     * @param locale optional locale string
+     * @param groupingUsed optional grouping flag
+     * @param maximumFractionDigits optional maximum fraction digits
+     * @param maximumIntegerDigits optional maximum integer digits
+     * @param minimumFractionDigits optional minimum fraction digits
+     * @param minimumIntegerDigits optional minimum integer digits
+     * @param parseIntegerOnly optional parse-integer-only flag
+     * @param roundingMode optional rounding mode name
+     * @param options helper options for locale resolution
      * @return the formatted number string, or {@code null} when the number value is {@code null}
      */
     @Helper.Method("numberFormat")
-    public static @Nullable String numberFormat(Options options) {
-        Object value = options.argument(0, options.hash("value"));
+    public static @Nullable String numberFormat(
+            @Nullable Number value,
+            @Helper.Hash("format") @Nullable String format,
+            @Helper.Hash("locale") @Nullable String locale,
+            @Helper.Hash("groupingUsed") @Nullable Boolean groupingUsed,
+            @Helper.Hash("maximumFractionDigits") @Nullable Number maximumFractionDigits,
+            @Helper.Hash("maximumIntegerDigits") @Nullable Number maximumIntegerDigits,
+            @Helper.Hash("minimumFractionDigits") @Nullable Number minimumFractionDigits,
+            @Helper.Hash("minimumIntegerDigits") @Nullable Number minimumIntegerDigits,
+            @Helper.Hash("parseIntegerOnly") @Nullable Boolean parseIntegerOnly,
+            @Helper.Hash("roundingMode") @Nullable String roundingMode,
+            Options options) {
         if (value == null) return null;
-        if (!(value instanceof Number number)) {
-            throw new IllegalArgumentException("found '" + value + "', expected 'number'");
-        }
-        Boolean groupingUsed = options.hash("groupingUsed");
-        Number maximumFractionDigits = options.hash("maximumFractionDigits");
-        Number maximumIntegerDigits = options.hash("maximumIntegerDigits");
-        Number minimumFractionDigits = options.hash("minimumFractionDigits");
-        Number minimumIntegerDigits = options.hash("minimumIntegerDigits");
-        Boolean parseIntegerOnly = options.hash("parseIntegerOnly");
-        String roundingMode = options.hash("roundingMode");
-        var numberFormat = numberFormat(
-                options.argument(1, options.<String>hash("format")),
-                options.locale(options.argument(2, options.<String>hash("locale"))));
+        var numberFormat = numberFormat(options.argument(1, format), options.locale(options.argument(2, locale)));
         if (groupingUsed != null) numberFormat.setGroupingUsed(groupingUsed);
         if (maximumFractionDigits != null) numberFormat.setMaximumFractionDigits(maximumFractionDigits.intValue());
         if (maximumIntegerDigits != null) numberFormat.setMaximumIntegerDigits(maximumIntegerDigits.intValue());
@@ -635,7 +663,7 @@ public final class StringHelpers {
             numberFormat.setRoundingMode(
                     RoundingMode.valueOf(roundingMode.trim().toUpperCase(Locale.ROOT)));
         }
-        return numberFormat.format(number);
+        return numberFormat.format(value);
     }
 
     private static NumberFormat numberFormat(@Nullable String format, Locale locale) {

@@ -41,6 +41,16 @@ public class EdgeCaseTest {
     public record Bean00(List<Integer> values) {}
 
     @HandlebarsTest
+    void renderDataIsMergedOverGlobals() {
+        expectTemplate("{{@user}}|{{@tenant}}|{{@root.name}}")
+                .withData("user", "global")
+                .withData("tenant", "acme")
+                .withRenderData(mapOf("user", "request"))
+                .withInput(mapOf("name", "Ana"))
+                .rendersTo("request|acme|Ana");
+    }
+
+    @HandlebarsTest
     public void shouldNotCallHelperWhenAnArgumentMatchesAHelperName() {
         expectTemplate("{{#each values}}{{this}}, {{/each}}")
                 .withHelpers(Helper00.class)
@@ -304,6 +314,7 @@ public class EdgeCaseTest {
         expectTemplate("{{foo}} .. {{foo}}").withInput(Map.of("foo", "bar")).rendersTo("bar .. bar");
 
         expectTemplate("{{foo}} .. {{#bar}}{{foo}}{{/bar}}")
+                .withPrintCode(true)
                 .withInput(Map.of("foo", "bar", "bar", mapOf("foo", "bar-foo")))
                 .rendersTo("bar .. bar-foo");
     }
