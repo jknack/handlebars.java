@@ -82,6 +82,8 @@ class StringHelpersTest {
 
         assertThat(StringHelpers.split(null, null)).isEmpty();
         assertThat(StringHelpers.split("", null)).isEmpty();
+        assertThat(StringHelpers.split("   ", null)).isEmpty();
+        assertThat(StringHelpers.split("\t\n", ",")).isEmpty();
         assertThat(StringHelpers.split("a,b,,", null)).containsExactly("a", "b");
         assertThat(StringHelpers.split("a,b", "")).containsExactly("a", "b");
         assertThat(StringHelpers.split("a::b", "::")).containsExactly("a", "b");

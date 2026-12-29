@@ -293,8 +293,9 @@ public final class StringHelpers {
     @Helper.Method("split")
     public static List<String> split(@Nullable Object value, @Nullable String separator) {
         var result = new ArrayList<String>();
-        if (value == null || value.toString().isEmpty()) return result;
+        if (value == null) return result;
         var text = value.toString();
+        if (text.isBlank()) return result;
         var delimiter = separator == null || separator.isEmpty() ? "," : separator;
         var offset = 0;
         for (var next = text.indexOf(delimiter); next >= 0; next = text.indexOf(delimiter, offset)) {
