@@ -46,25 +46,6 @@ Use `Renderer#fragment(String)` to render a single named fragment to a `String`,
 
 {{< tabs >}}
 
-{{< tab name="Runtime" >}}
-```java
-import dev.handlebarsjava.runtime.RuntimeHandlebars;
-import dev.handlebarsjava.TemplateLoader;
-
-var handlebars = RuntimeHandlebars.builder()
-        .withLoader(TemplateLoader.classpath("templates", ".hbs"))
-        .build();
-
-// Renders the entire template
-String fullPage = handlebars.render("contacts/detail", model);
-
-// Renders only {{#fragment "archive-actions"}}
-String fragmentHtml = handlebars.renderer("contacts/detail")
-        .fragment("archive-actions")
-        .render(model);
-```
-{{< /tab >}}
-
 {{< tab name="Build-time" >}}
 ```java
 import dev.handlebarsjava.Handlebars;
@@ -84,17 +65,22 @@ String fragmentHtml = handlebars.renderer(Templates.contactsDetail())
 ```
 {{< /tab >}}
 
-{{< tab name="@ModelTemplate" >}}
+{{< tab name="Runtime" >}}
 ```java
-import dev.handlebarsjava.ModelTemplate;
+import dev.handlebarsjava.runtime.RuntimeHandlebars;
+import dev.handlebarsjava.TemplateLoader;
 
-@ModelTemplate("contacts/detail")
-public record ContactDetailPage(Contact contact) {}
+var handlebars = RuntimeHandlebars.builder()
+        .withLoader(TemplateLoader.classpath("templates", ".hbs"))
+        .build();
 
-// RuntimeHandlebars (or build-time Handlebars with Templates registry)
-String fragmentHtml = handlebars.renderer(ContactDetailPage.class)
+// Renders the entire template
+String fullPage = handlebars.render("contacts/detail.hbs", model);
+
+// Renders only {{#fragment "archive-actions"}}
+String fragmentHtml = handlebars.renderer("contacts/detail.hbs")
         .fragment("archive-actions")
-        .render(new ContactDetailPage(contact));
+        .render(model);
 ```
 {{< /tab >}}
 
@@ -107,11 +93,11 @@ A single HTTP handler can inspect the `HX-Request` header and choose between the
 ```java
 String renderContact(Handlebars handlebars, ContactDetailPage model, boolean htmxRequest) {
     if (htmxRequest) {
-        return handlebars.renderer("contacts/detail")
+        return handlebars.renderer("contacts/detail.hbs")
                 .fragment("archive-actions")
                 .render(model);
     }
-    return handlebars.render("contacts/detail", model);
+    return handlebars.render("contacts/detail.hbs", model);
 }
 ```
 
@@ -140,8 +126,8 @@ A template can declare multiple named fragments. When an action updates two part
 
 ```java
 try (var session = handlebars.newSession()) {
-    handlebars.renderer("cart").fragment("cart-items").writeTo(session.buffer(), model);
-    handlebars.renderer("cart").fragment("cart-badge").writeTo(session.buffer(), model);
+    handlebars.renderer("cart.hbs").fragment("cart-items").writeTo(session.buffer(), model);
+    handlebars.renderer("cart.hbs").fragment("cart-badge").writeTo(session.buffer(), model);
     byte[] responseBytes = session.buffer().toByteArray();
 }
 ```
