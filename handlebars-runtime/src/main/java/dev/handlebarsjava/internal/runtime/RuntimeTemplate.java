@@ -605,9 +605,12 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
             var localIndent = indent(indent);
             var fallback = block(remaining, "", List.of(), params);
             var setup = new Program(decorators.toArray(Instruction[]::new), new Instruction[0]);
+            var definesInlines = body.stream().anyMatch(TemplateOpCode.DecoratorBlock.class::isInstance);
             return (evaluation, context) -> {
                 var blocks = new LinkedHashMap<String, TemplateBlock>();
                 overrides.forEach((key, block) -> blocks.put(key, evaluation.block(block)));
+                // Inline partials of the block are only visible to the called partial
+                var inlines = definesInlines ? evaluation.engine.inlinePartials() : null;
                 evaluation.execute(setup, context);
                 var partialName = partial.evaluate(evaluation, context, params, false);
                 var partialModel = model.evaluate(evaluation, context, params, false);
@@ -618,6 +621,9 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                             partialName, partialModel, partialHash, localIndent, evaluation.block(fallback));
                 } finally {
                     evaluation.engine.popBlocks(blocks);
+                    if (inlines != null) {
+                        evaluation.engine.restoreInlinePartials(inlines);
+                    }
                 }
             };
         }
