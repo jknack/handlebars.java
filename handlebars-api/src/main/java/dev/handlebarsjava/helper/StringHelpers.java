@@ -567,6 +567,10 @@ public final class StringHelpers {
      * adds a time part using one of the named styles. Accepts temporal objects, {@link Date} and {@link Calendar}.
      *
      * @param value the date value, or {@code null}
+     * @param format optional format
+     * @param locale optional locale string
+     * @param time optional time format style
+     * @param tz optional time zone (string, {@link TimeZone} or {@link ZoneId})
      * @param options helper options containing the optional format, locale, {@code time}, and {@code tz}
      * @return the formatted date/time string, or {@code null} when the date value is {@code null}
      */
@@ -591,6 +595,10 @@ public final class StringHelpers {
     /**
      * {@code {{now ["format"] ["locale"] [time="format"] [tz=zone]}}}, see {@code dateFormat}.
      *
+     * @param format optional format
+     * @param locale optional locale string
+     * @param time optional time format style
+     * @param tz optional time zone (string, {@link TimeZone} or {@link ZoneId})
      * @param options helper options containing optional format, locale, {@code time}, and {@code tz}
      * @return the formatted current date/time from {@link Options#clock()}
      */
