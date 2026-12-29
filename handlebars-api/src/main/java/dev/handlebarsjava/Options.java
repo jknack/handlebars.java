@@ -110,7 +110,7 @@ public class Options {
 
     /**
      * Resolves a locale given in a template: a {@link Locale}, or text like {@code en}, {@code en_GB} or
-     * {@code en-GB}. A {@code null} or blank value gives {@link #locale()}.
+     * {@code en-GB}, or a language tag with a script like {@code zh-Hant-TW}. A {@code null} or blank value gives {@link #locale()}.
      *
      * @param value a {@link Locale}, language tag string, or {@code null}
      * @return the resolved locale
@@ -119,7 +119,12 @@ public class Options {
     public Locale locale(@Nullable Object value) {
         if (value instanceof Locale locale) return locale;
         if (value == null || value.toString().isBlank()) return locale();
-        var parts = value.toString().trim().split("[_-]", 3);
+        var text = value.toString().trim();
+        var tag = text.replace('_', '-');
+        var locale = Locale.forLanguageTag(tag);
+        if (locale.toLanguageTag().equalsIgnoreCase(tag)) return locale;
+        // Not a well-formed language tag, like the variant in no_NO_NY
+        var parts = text.split("[_-]", 3);
         if (parts[0].isEmpty() || parts[0].length() > 8) {
             throw new IllegalArgumentException("Invalid locale format: " + value);
         }
