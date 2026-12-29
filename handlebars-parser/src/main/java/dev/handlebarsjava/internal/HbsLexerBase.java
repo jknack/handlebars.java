@@ -242,7 +242,9 @@ public abstract class HbsLexerBase extends Lexer {
         var remainWith = fullWith.substring(1);
 
         int advanceBy = 0;
-        if (peekAhead(remainWith)) {
+        // The rule already consumed one character. Without a prefix that is either the tilde or the end tag,
+        // so "}}}" must not be read as "~}}".
+        if (_input.LA(-1) == fullWith.charAt(0) && peekAhead(remainWith)) {
             advanceBy = remainWith.length();
         } else if (peekAhead(remainWithout)) {
             advanceBy = remainWithout.length();

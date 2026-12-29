@@ -102,7 +102,7 @@ class TemplateOpCodeTest {
     @Test
     void replacingPartialDefaultBodyPreservesMetadata() {
         var block = new TemplateOpCode.InvokePartialBlock(
-                "layout", true, null, Map.of(), true, false, BODY, TAG, "{{/layout}}");
+                "layout", true, null, Map.of(), true, false, false, true, BODY, TAG, "{{/layout}}");
         var updated = block.withDefaultBlock(REPLACEMENT);
         assertThat(updated)
                 .usingRecursiveComparison()

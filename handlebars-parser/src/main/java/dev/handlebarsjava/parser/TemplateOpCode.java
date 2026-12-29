@@ -359,8 +359,10 @@ public sealed interface TemplateOpCode {
      * @param isDynamic {@code true} if {@code name} references a dynamic-name subexpression
      * @param contextArg optional explicit context argument, or {@code null}
      * @param hashArgs hash parameters passed to the partial
-     * @param stripLeft {@code true} if the opening delimiter carried {@code ~}
-     * @param stripRight {@code true} if the closing delimiter carried {@code ~}
+     * @param openLeft whitespace control on the left of the opening tag
+     * @param openRight whitespace control on the right of the opening tag
+     * @param closeLeft whitespace control on the left of the closing tag
+     * @param closeRight whitespace control on the right of the closing tag
      * @param defaultBlock fallback block body instructions
      * @param tag opening tag metadata
      * @param closeTag closing tag source text
@@ -370,8 +372,10 @@ public sealed interface TemplateOpCode {
             boolean isDynamic,
             Arg contextArg,
             Map<String, Arg> hashArgs,
-            boolean stripLeft,
-            boolean stripRight,
+            boolean openLeft,
+            boolean openRight,
+            boolean closeLeft,
+            boolean closeRight,
             List<TemplateOpCode> defaultBlock,
             Tag tag,
             String closeTag)
@@ -384,7 +388,17 @@ public sealed interface TemplateOpCode {
          */
         public InvokePartialBlock withDefaultBlock(List<TemplateOpCode> defaultBlock) {
             return new InvokePartialBlock(
-                    name, isDynamic, contextArg, hashArgs, stripLeft, stripRight, defaultBlock, tag, closeTag);
+                    name,
+                    isDynamic,
+                    contextArg,
+                    hashArgs,
+                    openLeft,
+                    openRight,
+                    closeLeft,
+                    closeRight,
+                    defaultBlock,
+                    tag,
+                    closeTag);
         }
     }
 

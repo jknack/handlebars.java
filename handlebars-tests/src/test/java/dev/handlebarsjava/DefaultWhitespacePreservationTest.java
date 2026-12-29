@@ -83,4 +83,29 @@ public class DefaultWhitespacePreservationTest {
                 })
                 .rendersTo("Status:   Standing By   \n");
     }
+
+    @HandlebarsTest
+    public void testWhitespaceControlInElseChain() {
+        var input = Map.of("yes", true);
+        expectTemplate("{{#if no}}a{{else if yes}} b {{~/if}}|")
+                .withInput(input)
+                .rendersTo(" b|");
+        expectTemplate("{{#if no}}a{{else if yes}} b {{~else}} c {{/if}}|")
+                .withInput(input)
+                .rendersTo(" b|");
+        expectTemplate("{{#if no}}a{{else if no}} b {{else~}} c {{~/if}}|")
+                .withInput(input)
+                .rendersTo("c|");
+    }
+
+    @HandlebarsTest
+    public void testWhitespaceControlInPartialBlocks() {
+        expectTemplate("{{#> layout~}} a {{~/layout}} |")
+                .withPartial("layout", "[{{> @partial-block}}]")
+                .rendersTo("[a] |");
+        expectTemplate("{{#> layout}} a {{/layout~}} |")
+                .withPartial("layout", "[{{> @partial-block}}]")
+                .rendersTo("[ a ]|");
+        expectTemplate("{{#*inline 'item'~}} a {{~/inline~}} |[{{> item}}]").rendersTo("|[a]");
+    }
 }

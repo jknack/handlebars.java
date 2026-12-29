@@ -37,6 +37,34 @@ class CollectionHelpersTest {
     }
 
     @HandlebarsTest
+    void firstAndLastPreserveSurrogatePairs() {
+        expectTemplate("{{first v}}|{{last v}}")
+                .withHelpers(CollectionHelpers.class)
+                .withInput(Map.of("v", "\uD83D\uDE00A\uD83D\uDE00"))
+                .rendersTo("\uD83D\uDE00|\uD83D\uDE00");
+    }
+
+    @HandlebarsTest
+    void firstAndLastOfASingleSupplementaryCharacter() {
+        expectTemplate("{{first v}}|{{last v}}")
+                .withHelpers(CollectionHelpers.class)
+                .withInput(Map.of("v", "\uD83D\uDE00"))
+                .rendersTo("\uD83D\uDE00|\uD83D\uDE00");
+    }
+
+    @HandlebarsTest
+    void firstAndLastOfPlainAndEmptyStrings() {
+        expectTemplate("{{first v}}|{{last v}}")
+                .withHelpers(CollectionHelpers.class)
+                .withInput(Map.of("v", "Handlebars"))
+                .rendersTo("H|s");
+        expectTemplate("{{first v}}{{last v}}")
+                .withHelpers(CollectionHelpers.class)
+                .withInput(Map.of("v", ""))
+                .rendersTo("");
+    }
+
+    @HandlebarsTest
     void containsBlockHelper() {
         expectTemplate("{{#contains items 'b'}}found{{else}}missing{{/contains}}|"
                         + "{{#contains items 'x'}}found{{else}}missing{{/contains}}|"

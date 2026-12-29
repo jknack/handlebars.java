@@ -152,8 +152,8 @@ public class WhitespaceOptimizer {
                     case TemplateOpCode.InvokePartialBlock ipb -> {
                         OptSection optDef = optimizeSection(
                                 ipb.defaultBlock(),
-                                false,
-                                false,
+                                ipb.openRight(),
+                                ipb.closeLeft(),
                                 isCurrentStandalone,
                                 originalLeft,
                                 nextText,
@@ -235,7 +235,13 @@ public class WhitespaceOptimizer {
 
                     case TemplateOpCode.DecoratorBlock db -> {
                         OptSection optBody = optimizeSection(
-                                db.body(), false, false, isCurrentStandalone, originalLeft, nextText, signatures);
+                                db.body(),
+                                db.openRight(),
+                                db.closeLeft(),
+                                isCurrentStandalone,
+                                originalLeft,
+                                nextText,
+                                signatures);
 
                         result.add(db.withBody(optBody.optNodes()));
 
@@ -488,7 +494,7 @@ public class WhitespaceOptimizer {
             case TemplateOpCode.InvokeHelper ih -> ih.stripLeft();
             case TemplateOpCode.BranchBlock bb -> bb.openLeft();
             case TemplateOpCode.InvokePartial ip -> ip.stripLeft();
-            case TemplateOpCode.InvokePartialBlock ipb -> ipb.stripLeft();
+            case TemplateOpCode.InvokePartialBlock ipb -> ipb.openLeft();
             case TemplateOpCode.Comment c -> c.stripLeft();
             case TemplateOpCode.InvokeDecorator id -> id.stripLeft();
             case TemplateOpCode.DecoratorBlock db -> db.openLeft();
@@ -502,7 +508,7 @@ public class WhitespaceOptimizer {
             case TemplateOpCode.InvokeHelper ih -> ih.stripRight();
             case TemplateOpCode.BranchBlock bb -> bb.closeRight();
             case TemplateOpCode.InvokePartial ip -> ip.stripRight();
-            case TemplateOpCode.InvokePartialBlock ipb -> ipb.stripRight();
+            case TemplateOpCode.InvokePartialBlock ipb -> ipb.closeRight();
             case TemplateOpCode.Comment c -> c.stripRight();
             case TemplateOpCode.InvokeDecorator id -> id.stripRight();
             case TemplateOpCode.DecoratorBlock db -> db.closeRight();
