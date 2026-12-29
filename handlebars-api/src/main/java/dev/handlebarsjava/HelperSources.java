@@ -138,7 +138,7 @@ final class HelperSources {
         return methods.stream().anyMatch(method -> !method.isStatic());
     }
 
-    static @Nullable Object invokeProvider(Class<?> source, String name, Options options) throws Exception {
+    static Object invokeProvider(Class<?> source, String name, Options options) throws Exception {
         var matching = NAMED_METHODS.get(source).get(name);
         if (matching == null || matching.isEmpty()) {
             throw new IllegalArgumentException("No helper '" + name + "' found in '" + source.getName() + "'.");
@@ -242,7 +242,7 @@ final class HelperSources {
                     name,
                     method,
                     Modifier.isStatic(method.getModifiers()),
-                    List.copyOf(parameters),
+                    parameters,
                     invoker(method),
                     method.getParameterTypes(),
                     parameters.stream()
@@ -316,17 +316,18 @@ final class HelperSources {
     /** Names of the declared hash options, or {@code null} when the helper reads the hash itself via Options. */
     private static @Nullable Set<String> hashNames(List<ParameterDef> parameters) {
         var names = new LinkedHashSet<String>();
+        var hasOptions = parameters.stream().anyMatch(parameter -> parameter.role() == Role.OPTIONS);
         for (var parameter : parameters) {
-            if (parameter.role() == Role.OPTIONS) return null;
             if (parameter.role() == Role.ARGUMENT && parameter.name() != null) names.add(parameter.name());
         }
-        return java.util.Collections.unmodifiableSet(names);
+        return hasOptions && names.isEmpty() ? null : names;
     }
 
     /** Rejects hash options that the helper does not declare. Values are left to fail on invocation. */
     private static void validateHash(String name, HelperMethod method, Options options) {
+        if (options.hash.isEmpty()) return;
         var declared = method.hashNames();
-        if (declared == null || options.hash.isEmpty()) return;
+        if (declared == null) return;
         for (var key : options.hash.keySet()) {
             if (!declared.contains(key)) {
                 throw new IllegalArgumentException(
