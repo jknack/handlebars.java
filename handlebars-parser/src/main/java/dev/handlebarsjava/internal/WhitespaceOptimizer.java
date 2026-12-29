@@ -16,6 +16,7 @@ public class WhitespaceOptimizer {
 
     private static final Pattern STANDALONE_LEFT = Pattern.compile("(^|\\n)(\\h*)\\z");
     private static final Pattern STANDALONE_RIGHT = Pattern.compile("^\\h*(?:\\r?\\n|\\z)");
+    private static final Pattern STARTS_WITH_LINE_BREAK = Pattern.compile("^\\h*\\r?\\n");
 
     private record StripResult(List<TemplateOpCode> strippedBlock, String detectedIndent) {}
 
@@ -159,7 +160,13 @@ public class WhitespaceOptimizer {
                                 nextText,
                                 signatures);
 
-                        if (currentIndent != null && !currentIndent.isEmpty()) {
+                        // Only a tag alone on its line loses its indentation
+                        boolean openTagEndsLine = !ipb.defaultBlock().isEmpty()
+                                && ipb.defaultBlock().getFirst() instanceof TemplateOpCode.WriteText text
+                                && STARTS_WITH_LINE_BREAK
+                                        .matcher(text.content())
+                                        .find();
+                        if (!openTagEndsLine && !currentIndent.isEmpty()) {
                             result.add(new TemplateOpCode.WriteText(currentIndent));
                         }
 
