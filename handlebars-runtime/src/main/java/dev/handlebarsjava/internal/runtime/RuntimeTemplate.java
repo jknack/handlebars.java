@@ -549,7 +549,19 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
         }
 
         private Expression partialName(String name, boolean dynamic, Set<String> params) {
-            if (!dynamic) return (evaluation, context, currentParams, relaxed) -> name;
+            if (!dynamic) {
+                if (name.equals("@partial-block") || policy.allowsPartial(name)) {
+                    return (evaluation, context, currentParams, relaxed) -> name;
+                }
+                // Accepted as an inline partial of the template, which may not be in scope here
+                return (evaluation, context, currentParams, relaxed) -> {
+                    if (evaluation.engine.data("@inline_" + name) instanceof TemplateBlock
+                            || !evaluation.engine.hasTemplate(name)) {
+                        return name;
+                    }
+                    throw new IllegalArgumentException("Partial '" + name + "' is not allowed by the template policy");
+                };
+            }
             var expression = dynamicNames.get(name);
             Expression target;
             if (expression.call().positionalArgs().isEmpty()
