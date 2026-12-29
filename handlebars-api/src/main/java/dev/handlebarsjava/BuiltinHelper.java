@@ -5,7 +5,6 @@
  */
 package dev.handlebarsjava;
 
-import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -300,7 +299,7 @@ public enum BuiltinHelper implements Helper {
             fn.accept(context);
         } else if (Boolean.FALSE.equals(value) || value == null) {
             inverse.accept(context);
-        } else if (value instanceof Collection<?> || value.getClass().isArray()) {
+        } else if (value instanceof Iterable<?> || value.getClass().isArray()) {
             each(value, context, fn, inverse);
         } else {
             fn.accept(value);
