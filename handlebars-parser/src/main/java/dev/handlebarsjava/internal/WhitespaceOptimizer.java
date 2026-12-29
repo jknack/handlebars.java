@@ -23,11 +23,12 @@ public class WhitespaceOptimizer {
     private record OptSection(List<TemplateOpCode> optNodes, boolean tailStandalone) {}
 
     public static List<TemplateOpCode> optimize(List<TemplateOpCode> instructions) {
-        return optimize(instructions, false, false, false, false, "", "", new Signatures());
+        return optimize(instructions, true, false, false, false, false, "", "", new Signatures());
     }
 
     private static List<TemplateOpCode> optimize(
             List<TemplateOpCode> instructions,
+            boolean root,
             boolean inheritStripLeadingAll,
             boolean inheritStripTrailingAll,
             boolean inheritStandaloneLeading,
@@ -77,7 +78,8 @@ public class WhitespaceOptimizer {
                     var textLast = signatures.of(current).lastLineBlank();
                     String originalLeft = lineLeft(textLast == null ? left : textLast);
                     String rightBoundary = appendSignature(signatures.tagBody(nextTag), right[i + 2]);
-                    nextIsStandalone = isStandalone(nextTag, originalLeft, rightBoundary);
+                    nextIsStandalone = isStandalone(nextTag, originalLeft, rightBoundary)
+                            && (!isPartial(nextTag) || isOnlyTagOnLine(instructions, i + 1, root, signatures));
                 }
 
                 if (nextDemandsStripAll) {
@@ -111,7 +113,8 @@ public class WhitespaceOptimizer {
                 String originalLeft = lineLeft(left);
                 String rightBoundary = appendSignature(signatures.tagBody(current), right[i + 1]);
 
-                boolean isCurrentStandalone = isStandalone(current, originalLeft, rightBoundary);
+                boolean isCurrentStandalone = isStandalone(current, originalLeft, rightBoundary)
+                        && (!isPartial(current) || isOnlyTagOnLine(instructions, i, root, signatures));
                 pendingStandaloneLeading = isCurrentStandalone && !rightBoundary.isEmpty();
                 String nextText = right[i + 1];
 
@@ -156,7 +159,7 @@ public class WhitespaceOptimizer {
                                 ipb.openRight(),
                                 ipb.closeLeft(),
                                 isCurrentStandalone,
-                                originalLeft,
+                                "X",
                                 nextText,
                                 signatures);
 
@@ -291,7 +294,7 @@ public class WhitespaceOptimizer {
                 body.isEmpty() ? headStandalone : isStandaloneBoundary(body, originalLeft, nextText, signatures);
 
         List<TemplateOpCode> optBody = optimize(
-                body, stripLeft, stripRight, headStandalone, tailStandalone, originalLeft, nextText, signatures);
+                body, false, stripLeft, stripRight, headStandalone, tailStandalone, originalLeft, nextText, signatures);
 
         return new OptSection(optBody, tailStandalone);
     }
@@ -329,7 +332,11 @@ public class WhitespaceOptimizer {
                             appendSignature(truthy.firstLine(), falsy.firstLine()),
                             falsy.lastLineBlank() == null ? truthy.lastLineBlank() : falsy.lastLineBlank());
                 }
-                case TemplateOpCode.InvokePartialBlock ipb -> of(ipb.defaultBlock());
+                case TemplateOpCode.InvokePartialBlock ipb -> {
+                    var body = of(ipb.defaultBlock());
+                    yield new Signature(
+                            appendSignature(body.firstLine(), "X"), Boolean.TRUE.equals(body.lastLineBlank()));
+                }
                 case TemplateOpCode.DefineBlock db -> of(db.defaultContent());
                 case TemplateOpCode.InheritPartial ip -> of(ip.body());
                 case TemplateOpCode.DecoratorBlock db -> of(db.body());
@@ -349,7 +356,7 @@ public class WhitespaceOptimizer {
                     yield truthy.isEmpty() ? of(bb.falsyBranch()).firstLine() : truthy;
                 }
                 case TemplateOpCode.InvokePartialBlock ipb ->
-                    of(ipb.defaultBlock()).firstLine();
+                    appendSignature(of(ipb.defaultBlock()).firstLine(), "X");
                 case TemplateOpCode.DefineBlock db -> of(db.defaultContent()).firstLine();
                 case TemplateOpCode.InheritPartial ip -> of(ip.body()).firstLine();
                 case TemplateOpCode.DecoratorBlock db -> of(db.body()).firstLine();
@@ -493,6 +500,28 @@ public class WhitespaceOptimizer {
                 || nextText.isEmpty()
                 || STANDALONE_RIGHT.matcher(nextText).find();
         return leftIsClear && rightIsClear;
+    }
+
+    private static boolean isPartial(TemplateOpCode op) {
+        return op instanceof TemplateOpCode.InvokePartial || op instanceof TemplateOpCode.InvokePartialBlock;
+    }
+
+    /**
+     * Partials write output, so other tags on the line, including those of the enclosing block, matter even
+     * when they are blank. Only called for a partial that isStandalone, so the text around it is blank.
+     */
+    private static boolean isOnlyTagOnLine(
+            List<TemplateOpCode> instructions, int index, boolean root, Signatures signatures) {
+        boolean leftIsClear = index == 0
+                ? root
+                : instructions.get(index - 1) instanceof TemplateOpCode.WriteText before
+                        && (signatures.of(before).lastLineBlank() != null || (root && index == 1));
+        if (!leftIsClear || instructions.get(index) instanceof TemplateOpCode.InvokePartialBlock) return leftIsClear;
+
+        int last = instructions.size() - 1;
+        if (index == last) return root;
+        return instructions.get(index + 1) instanceof TemplateOpCode.WriteText after
+                && (signatures.of(after).firstLine().endsWith("\n") || (root && index + 1 == last));
     }
 
     private static boolean demandsStripLeft(TemplateOpCode op) {
