@@ -1,0 +1,43 @@
+name: Deploy Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Docs to Cloudflare Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.171.0'
+          extended: true
+
+      - name: Download latest released playground JAR
+        run: |
+          mkdir -p docs/static/playground
+          curl -fsSL \
+            "https://github.com/${{ github.repository }}/releases/latest/download/handlebars-playground.jar" \
+            -o docs/static/playground/handlebars-playground.jar
+
+      - name: Build Hugo site
+        run: hugo --source docs --minify
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy docs/public --project-name=handlebars-java --branch=main --commit-dirty=true

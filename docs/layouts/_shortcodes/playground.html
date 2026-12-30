@@ -1,0 +1,120 @@
+{{- $styleVersion := readFile "static/playground/playground.css" | sha256 }}
+<link rel="stylesheet" href="{{ "playground/playground.css" | relURL }}?v={{ $styleVersion }}">
+<script src="https://cjrtnc.leaningtech.com/5.1/loader.js"></script>
+<section class="playground" aria-label="Handlebars.java Playground">
+  <p class="playground__credit">Built with <a href="https://cheerpj.com/" target="_blank" rel="noreferrer">CheerpJ</a>.</p>
+  <p id="playground-storage-warning" class="playground__error" role="alert" hidden></p>
+  <div class="playground__workspace">
+    <div class="playground__editors">
+      <div class="playground__field">
+        <div class="playground__template-heading">
+          <label for="playground-template">Template</label>
+          <label class="playground__policy-label" for="playground-policy">
+            Template Policy
+            <select id="playground-policy" aria-describedby="playground-policy-description">
+              <option value="trusted">Trusted</option>
+              <option value="placeholders">Placeholders</option>
+              <option value="mustache">Mustache</option>
+              <option value="builtins">Built-ins</option>
+            </select>
+          </label>
+        </div>
+        <textarea id="playground-template" spellcheck="false" aria-label="Handlebars template"></textarea>
+        <p id="playground-policy-description" class="playground__hint" aria-live="polite"></p>
+      </div>
+      <label class="playground__field">
+        <span>Input JSON</span>
+        <textarea id="playground-context" spellcheck="false" aria-label="Template context JSON"></textarea>
+      </label>
+      <section class="playground__advanced" aria-label="Partials">
+        <div class="playground__partials-heading">
+          <strong>Partials</strong>
+          <button id="playground-add-partial" class="playground__secondary-button" type="button">Add partial</button>
+        </div>
+        <p class="playground__hint">Add a name and template, then use it with <code>&#123;&#123;&gt; name&#125;&#125;</code>.</p>
+        <div id="playground-partials"></div>
+      </section>
+    </div>
+    <aside id="playground-results" class="playground__results" aria-label="Rendering results" tabindex="-1">
+      <div class="playground__toolbar">
+        <p id="playground-status" class="playground__status" role="status">Loading Java 21 runtime…</p>
+        <div class="playground__render-controls">
+          <input id="playground-fragment" type="text" autocomplete="off" placeholder="Java fragment (optional)" aria-label="Java fragment (optional)">
+          <button id="playground-render" class="playground__button" type="button" disabled>Render</button>
+        </div>
+      </div>
+      <div id="playground-error" class="playground__error" role="alert" hidden></div>
+      <div class="playground__tabs" role="tablist" aria-label="Result views">
+        <button id="playground-output-tab" class="playground__tab" type="button" role="tab" aria-selected="true" aria-controls="playground-output-panel">Output</button>
+        <button id="playground-ast-tab" class="playground__tab" type="button" role="tab" aria-selected="false" aria-controls="playground-ast-panel" tabindex="-1">Java AST</button>
+        <button id="playground-diagnostics-tab" class="playground__tab" type="button" role="tab" aria-selected="false" aria-controls="playground-diagnostics-panel" tabindex="-1">Java diagnostics</button>
+      </div>
+      <section id="playground-output-panel" class="playground__panel" role="tabpanel" aria-labelledby="playground-output-tab" tabindex="0">
+        <p id="playground-comparison-status" class="playground__comparison-status" role="status">Comparison unavailable</p>
+        <div class="playground__comparison">
+          <section aria-label="Handlebars.java output">
+            <strong>Handlebars.java</strong><span id="playground-java-version" class="playground__version">v{{ hugo.Data.project.version }}</span>
+            <div id="playground-java-error" class="playground__error" role="alert" hidden></div>
+            <pre id="playground-output" class="playground__code" aria-live="polite"></pre>
+          </section>
+          <section aria-label="Handlebars.js output">
+            <strong>Handlebars.js</strong><span id="playground-javascript-version" class="playground__version" aria-live="polite">Not loaded</span>
+            <p id="playground-fragment-note" class="playground__hint" hidden>JavaScript renders the full template; fragment selection is Java-only.</p>
+            <div id="playground-javascript-error" class="playground__error" role="alert" hidden></div>
+            <pre id="playground-javascript-output" class="playground__code" aria-live="polite"></pre>
+          </section>
+        </div>
+      </section>
+      <section id="playground-ast-panel" class="playground__panel" role="tabpanel" aria-labelledby="playground-ast-tab" tabindex="0" hidden>
+        <pre id="playground-ast" class="playground__code"></pre>
+      </section>
+      <section id="playground-diagnostics-panel" class="playground__panel" role="tabpanel" aria-labelledby="playground-diagnostics-tab" tabindex="0" hidden>
+        <ul id="playground-diagnostics" class="playground__diagnostics"></ul>
+      </section>
+      <div class="playground__advanced playground__helper-details" id="playground-helper-details">
+        <strong>Helpers</strong>
+        <div class="playground__tabs" role="tablist" aria-label="Helper languages">
+          <button id="playground-java-helper-tab" class="playground__tab" type="button" role="tab" aria-selected="true" aria-controls="playground-java-helper-panel">Java</button>
+          <button id="playground-javascript-helper-tab" class="playground__tab" type="button" role="tab" aria-selected="false" aria-controls="playground-javascript-helper-panel" tabindex="-1">JavaScript</button>
+        </div>
+        <div id="playground-java-helper-panel" role="tabpanel" aria-labelledby="playground-java-helper-tab">
+          <label class="playground__field playground__details-field">
+            <span>Helper methods <small>(public methods only; public modifier is optional; no class wrapper needed)</small></span>
+            <textarea id="playground-helper-methods" spellcheck="false" aria-label="Java helper method declarations"></textarea>
+          </label>
+        </div>
+        <div id="playground-javascript-helper-panel" role="tabpanel" aria-labelledby="playground-javascript-helper-tab" hidden>
+          <label class="playground__field playground__details-field">
+            <span>Register helpers with <code>Handlebars.registerHelper</code></span>
+            <textarea id="playground-javascript-helpers" spellcheck="false" aria-label="JavaScript helper registrations"></textarea>
+          </label>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="playground__mobile-actions">
+    <p id="playground-mobile-status" class="playground__status" role="status">Loading Java 21 runtime…</p>
+    <a class="playground__secondary-button" href="#playground-results">View results</a>
+    <div class="playground__render-controls">
+      <input id="playground-fragment-mobile" type="text" autocomplete="off" placeholder="Java fragment (optional)" aria-label="Java fragment (optional)">
+      <button id="playground-render-mobile" class="playground__button" type="button" disabled>Render</button>
+    </div>
+  </div>
+</section>
+<template id="playground-partial-template">
+  <div class="playground__partial">
+    <div class="playground__partial-heading">
+      <label class="playground__field">
+        <span>Partial name</span>
+        <input class="playground__partial-name" type="text" autocomplete="off" placeholder="header">
+      </label>
+      <button class="playground__secondary-button playground__remove-partial" type="button">Remove</button>
+    </div>
+    <label class="playground__field">
+      <span>Partial template</span>
+      <textarea class="playground__partial-source" spellcheck="false" aria-label="Partial template"></textarea>
+    </label>
+  </div>
+</template>
+{{- $scriptVersion := printf "%s%s%s" (readFile "static/playground/playground.js") (readFile "static/playground/javascript-worker.js") (readFile "static/playground/diff-worker.js") | sha256 }}
+<script type="module" src="{{ "playground/playground.js" | relURL }}?v={{ $scriptVersion }}"></script>

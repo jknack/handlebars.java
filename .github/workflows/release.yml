@@ -222,3 +222,48 @@ jobs:
           else
             echo "No open milestone found matching version $VERSION_NUM. Skipping."
           fi
+
+  deploy-docs:
+    name: Deploy Docs to Cloudflare Pages
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Set up Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.171.0'
+          extended: true
+
+      - name: Build playground JAR
+        run: mvn -B -pl handlebars-playground -am package -DskipTests -q
+
+      - name: Attach playground JAR to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            docs/static/playground/handlebars-playground.jar \
+            --clobber
+
+      - name: Build Hugo site
+        run: hugo --source docs --minify
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy docs/public --project-name=handlebars-java --branch=main --commit-dirty=true

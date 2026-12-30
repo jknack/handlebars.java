@@ -67,6 +67,7 @@
     <module>handlebars-tests</module>
     <module>handlebars-test-coverage</module>
     <module>handlebars-test-benchmarks</module>
+    <module>handlebars-playground</module>
   </modules>
 
   <properties>
