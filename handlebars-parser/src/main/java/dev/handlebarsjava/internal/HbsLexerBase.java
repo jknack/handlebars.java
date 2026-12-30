@@ -194,6 +194,12 @@ public abstract class HbsLexerBase extends Lexer {
         return true;
     }
 
+    protected boolean peekBlockParams() {
+        int offset = 1;
+        while (Character.isWhitespace(_input.LA(offset))) offset++;
+        return _input.LA(offset) == '|';
+    }
+
     protected boolean peekEnd(String prefix) {
         if (isCommentRule(prefix, false)) {
             // Comments are allowed to lazily match with an optional tilde

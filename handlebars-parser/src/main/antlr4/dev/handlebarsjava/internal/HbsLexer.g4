@@ -138,7 +138,8 @@ END
     ;
 
 STAR : '*' ;
-AS   : 'as' ;
+// Only the keyword of block params ({{#each items as |item|}}), "as" is a name everywhere else
+AS   : 'as' { peekBlockParams() }? ;
 PIPE : '|' ;
 
 DOUBLE_STRING : '"' ( '\\"' | . )*? '"' ;
