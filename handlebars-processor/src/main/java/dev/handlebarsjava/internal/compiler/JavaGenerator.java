@@ -1069,6 +1069,8 @@ public class JavaGenerator {
         var safeName = sanitizeMethodName("inheritPartial");
         method.addComment("$L", tagComment(ip.tag().source()));
 
+        // Inline partials of the block are only visible to the called partial
+        var inlinesVar = saveInlinePartials(method, safeName, ip.body());
         var renderOpCodes = new ArrayList<TemplateOpCode>();
         var overrideBlocks = new ArrayList<TemplateOpCode.DefineBlock>();
 
@@ -1116,6 +1118,9 @@ public class JavaGenerator {
 
         method.nextControlFlow("finally");
         method.addStatement("engine.popBlocks($L)", mapVar);
+        if (inlinesVar != null) {
+            method.addStatement("engine.restoreInlinePartials($L)", inlinesVar);
+        }
         method.endControlFlow();
 
         method.addComment("$L", tagComment(ip.closeTag()));
@@ -1147,6 +1152,8 @@ public class JavaGenerator {
         var safeName = sanitizeMethodName("partialBlock");
         method.addComment("$L", tagComment(ipb.tag().source()));
 
+        // Inline partials of the block are only visible to the called partial
+        var inlinesVar = saveInlinePartials(method, safeName, ipb.defaultBlock());
         var renderOpCodes = new ArrayList<TemplateOpCode>();
         var overrideBlocks = new ArrayList<TemplateOpCode.DefineBlock>();
 
@@ -1181,6 +1188,9 @@ public class JavaGenerator {
 
         method.nextControlFlow("finally");
         method.addStatement("engine.popBlocks($L)", mapVar);
+        if (inlinesVar != null) {
+            method.addStatement("engine.restoreInlinePartials($L)", inlinesVar);
+        }
         method.endControlFlow();
 
         method.addComment("$L", tagComment(ipb.closeTag()));
@@ -1748,6 +1758,15 @@ public class JavaGenerator {
         }
 
         return CodeBlock.of("$L", varName);
+    }
+
+    private @Nullable String saveInlinePartials(MethodSpec.Builder method, String safeName, List<TemplateOpCode> body) {
+        if (body.stream().noneMatch(TemplateOpCode.DecoratorBlock.class::isInstance)) {
+            return null;
+        }
+        var inlinesVar = globalScope.generateName(null, safeName + "Inlines");
+        method.addStatement("var $L = engine.inlinePartials()", inlinesVar);
+        return inlinesVar;
     }
 
     private String compileOverrideBlocks(

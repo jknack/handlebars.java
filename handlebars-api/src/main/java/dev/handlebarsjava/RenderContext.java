@@ -24,6 +24,7 @@ public final class RenderContext extends RenderSession {
 
     private static final String PARTIAL_BLOCK_ID = "partial-block";
     private static final String PARTIAL_BLOCK = "@" + PARTIAL_BLOCK_ID;
+    private static final String INLINE_PARTIAL_PREFIX = "@inline_";
 
     @SuppressWarnings("rawtypes")
     private final Deque<ExecutableTemplate> partialBlocks = new ArrayDeque<>();
@@ -754,7 +755,7 @@ public final class RenderContext extends RenderSession {
             return;
         }
 
-        var inlinePartial = data("@inline_" + partialNameString);
+        var inlinePartial = data(INLINE_PARTIAL_PREFIX + partialNameString);
 
         ExecutableTemplate<?> partial;
         if (inlinePartial instanceof TemplateBlock inlineBlock) {
@@ -831,6 +832,27 @@ public final class RenderContext extends RenderSession {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Returns the inline partials defined in the current frame, to be handed to
+     * {@link #restoreInlinePartials(Map)} once the ones of a partial block go out of scope.
+     *
+     * @return the inline partials of the current frame, keyed by data variable name
+     */
+    public Map<String, @Nullable Object> inlinePartials() {
+        return currentFrame == null ? Map.of() : currentFrame.inlinePartials();
+    }
+
+    /**
+     * Drops the inline partials of the current frame, except for the given ones.
+     *
+     * @param inlinePartials the result of the matching {@link #inlinePartials()} call
+     */
+    public void restoreInlinePartials(Map<String, @Nullable Object> inlinePartials) {
+        if (currentFrame != null) {
+            currentFrame.restoreInlinePartials(inlinePartials);
+        }
     }
 
     /**
@@ -1134,6 +1156,21 @@ public final class RenderContext extends RenderSession {
             return map;
         }
 
+        private void removePrefix(String prefix) {
+            int kept = 0;
+            for (int i = 0; i < size; i++) {
+                if (!keys[i].startsWith(prefix)) {
+                    keys[kept] = keys[i];
+                    values[kept++] = values[i];
+                }
+            }
+            if (kept < size) {
+                Arrays.fill(keys, kept, size, null);
+                Arrays.fill(values, kept, size, null);
+                size = kept;
+            }
+        }
+
         private void clear() {
             if (size > 0) {
                 Arrays.fill(keys, 0, size, null);
@@ -1239,6 +1276,22 @@ public final class RenderContext extends RenderSession {
                 data = new FlatMap(10);
             }
             data.put(key, value);
+        }
+
+        public Map<String, @Nullable Object> inlinePartials() {
+            if (data == null || data.size == 0) {
+                return Map.of();
+            }
+            var result = data.toMap();
+            result.keySet().removeIf(key -> !key.startsWith(INLINE_PARTIAL_PREFIX));
+            return result;
+        }
+
+        public void restoreInlinePartials(Map<String, @Nullable Object> inlinePartials) {
+            if (data != null) {
+                data.removePrefix(INLINE_PARTIAL_PREFIX);
+            }
+            inlinePartials.forEach(this::setData);
         }
 
         public void setBlockParam(String key, Object value) {

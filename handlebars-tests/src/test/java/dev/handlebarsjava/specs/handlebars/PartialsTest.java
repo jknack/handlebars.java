@@ -532,6 +532,23 @@ public class PartialsTest {
     }
 
     @HandlebarsTest
+    @DisplayName("should not leak inline partials of a partial block into later partials")
+    void shouldnotleakinlinepartialsofapartialblockintolaterpartials() {
+        expectTemplate("{{#> layout}}{{#*inline \"nav\"}}custom{{/inline}}{{/layout}} {{#> layout}}{{/layout}}")
+                .withPartial("layout", "[{{#> nav}}default{{/nav}}]")
+                .rendersTo("[custom] [default]");
+    }
+
+    @HandlebarsTest
+    @DisplayName("should restore the inline partial that a partial block overrides")
+    void shouldrestoretheinlinepartialthatapartialblockoverrides() {
+        expectTemplate("{{#*inline \"nav\"}}outer{{/inline}}"
+                        + "{{#> layout}}{{#*inline \"nav\"}}inner{{/inline}}{{/layout}} {{> nav}}")
+                .withPartial("layout", "[{{> nav}}]")
+                .rendersTo("[inner] outer");
+    }
+
+    @HandlebarsTest
     @DisplayName("should render nested inline partials")
     void shouldrendernestedinlinepartials() {
         expectTemplate("{{#*inline"
