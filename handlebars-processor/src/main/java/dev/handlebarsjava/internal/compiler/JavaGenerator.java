@@ -989,7 +989,7 @@ public class JavaGenerator {
         if (db.call().name().equals("inline")) {
             var partialName =
                     ((TemplateOpCode.Arg.Literal) db.call().positionalArgs().getFirst()).value();
-            method.addStatement("engine.setData($S, $L)", "@inline_" + partialName, fn);
+            method.addStatement("engine.registerInlinePartial($S, $L)", partialName, fn);
         } else {
             var templates = templates(fn, CodeBlock.of("$T.NOOP", TEMPLATE_BLOCK_TYPE));
 
@@ -1034,7 +1034,7 @@ public class JavaGenerator {
         }
 
         var overrideVar = scopeStack.peek().generateName(null, "override");
-        method.addStatement("Object $L = engine.data($S)", overrideVar, "@inline_" + db.name());
+        method.addStatement("Object $L = engine.findInlinePartial($S)", overrideVar, db.name());
         method.beginControlFlow("if ($L == null)", overrideVar);
         method.addStatement("$L = engine.getOverrideBlock($S)", overrideVar, db.name());
         method.endControlFlow();
@@ -1070,7 +1070,7 @@ public class JavaGenerator {
         method.addComment("$L", tagComment(ip.tag().source()));
 
         // Inline partials of the block are only visible to the called partial
-        var inlinesVar = saveInlinePartials(method, safeName, ip.body());
+        var inlinePartialMark = inlinePartialMark(method, safeName, ip.body());
         var renderOpCodes = new ArrayList<TemplateOpCode>();
         var overrideBlocks = new ArrayList<TemplateOpCode.DefineBlock>();
 
@@ -1118,8 +1118,8 @@ public class JavaGenerator {
 
         method.nextControlFlow("finally");
         method.addStatement("engine.popBlocks($L)", mapVar);
-        if (inlinesVar != null) {
-            method.addStatement("engine.restoreInlinePartials($L)", inlinesVar);
+        if (inlinePartialMark != null) {
+            method.addStatement("engine.restoreInlinePartials($L)", inlinePartialMark);
         }
         method.endControlFlow();
 
@@ -1153,7 +1153,7 @@ public class JavaGenerator {
         method.addComment("$L", tagComment(ipb.tag().source()));
 
         // Inline partials of the block are only visible to the called partial
-        var inlinesVar = saveInlinePartials(method, safeName, ipb.defaultBlock());
+        var inlinesVar = inlinePartialMark(method, safeName, ipb.defaultBlock());
         var renderOpCodes = new ArrayList<TemplateOpCode>();
         var overrideBlocks = new ArrayList<TemplateOpCode.DefineBlock>();
 
@@ -1760,12 +1760,12 @@ public class JavaGenerator {
         return CodeBlock.of("$L", varName);
     }
 
-    private @Nullable String saveInlinePartials(MethodSpec.Builder method, String safeName, List<TemplateOpCode> body) {
+    private @Nullable String inlinePartialMark(MethodSpec.Builder method, String safeName, List<TemplateOpCode> body) {
         if (body.stream().noneMatch(TemplateOpCode.DecoratorBlock.class::isInstance)) {
             return null;
         }
         var inlinesVar = globalScope.generateName(null, safeName + "Inlines");
-        method.addStatement("var $L = engine.inlinePartials()", inlinesVar);
+        method.addStatement("var $L = engine.markInlinePartials()", inlinesVar);
         return inlinesVar;
     }
 

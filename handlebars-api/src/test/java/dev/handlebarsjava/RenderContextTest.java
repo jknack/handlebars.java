@@ -5,8 +5,7 @@
  */
 package dev.handlebarsjava;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
 import dev.handlebarsjava.buffer.StaticText;
 import dev.handlebarsjava.buffer.StringBuilderOutputBuffer;
@@ -303,7 +302,21 @@ public class RenderContextTest {
     }
 
     @Test
-    void blocksDecoratorsAndStatics() throws Exception {
+    void registerInlinePartial() {
+        var builder = base();
+        var env = new Env(builder);
+        for (var i = 0; i < 6; i++) {
+            env.ctx.registerInlinePartial(
+                    "p" + i, TemplateBlock.staticText(env.ctx, "source", new StaticText("text-" + i), null));
+        }
+        for (var i = 0; i < 6; i++) {
+            assertThat(env.ctx.findInlinePartial("p" + i).apply(null).toString())
+                    .isEqualTo("text-" + i);
+        }
+    }
+
+    @Test
+    void blocksDecoratorsAndStatics() {
         var builder = base();
         builder.withDecorator("dec", options -> options.setData("decorated", true));
         var env = new Env(builder);

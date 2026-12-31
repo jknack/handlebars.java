@@ -24,7 +24,6 @@ public final class RenderContext extends RenderSession {
 
     private static final String PARTIAL_BLOCK_ID = "partial-block";
     private static final String PARTIAL_BLOCK = "@" + PARTIAL_BLOCK_ID;
-    private static final String INLINE_PARTIAL_PREFIX = "@inline_";
 
     @SuppressWarnings("rawtypes")
     private final Deque<ExecutableTemplate> partialBlocks = new ArrayDeque<>();
@@ -52,6 +51,9 @@ public final class RenderContext extends RenderSession {
     private final @Nullable ZoneId timeZone;
     private final @Nullable Clock clock;
     private final Map<String, @Nullable Object> renderData;
+    private String @Nullable [] inlinePartialNames;
+    private TemplateBlock @Nullable [] inlinePartialBlocks;
+    private int inlinePartialSize;
 
     RenderContext(Handlebars handlebars, OutputBuffer output) {
         this(handlebars, output, null, null, null, Map.of());
@@ -403,6 +405,7 @@ public final class RenderContext extends RenderSession {
             frame.model = context;
             currentFrame = frame;
         }
+        currentFrame.inlinePartialMark = inlinePartialSize;
         if (pushRoot) {
             currentFrame.setData("root", context);
             currentFrame.setData("locale", locale().toLanguageTag());
@@ -475,6 +478,7 @@ public final class RenderContext extends RenderSession {
             if (currentFrame == null) {
                 reusableFrames = null;
             } else {
+                restoreInlinePartials(frame.inlinePartialMark);
                 frame.clear();
                 // Inactive frames use parent as the next link in the render-local free list.
                 frame.parent = reusableFrames;
@@ -755,16 +759,10 @@ public final class RenderContext extends RenderSession {
             return;
         }
 
-        var inlinePartial = data(INLINE_PARTIAL_PREFIX + partialNameString);
-
-        ExecutableTemplate<?> partial;
-        if (inlinePartial instanceof TemplateBlock inlineBlock) {
-            // {{*inline partial}}
-            partial = inlineBlock.toTemplate();
-        } else {
-            // {{> partial}}
-            partial = handlebars.templates.getTemplate(partialNameString);
-        }
+        // {{*inline partial}} vs {{> partial}}
+        var inlineBlock = findInlinePartial(partialNameString);
+        ExecutableTemplate<?> partial =
+                inlineBlock != null ? inlineBlock.toTemplate() : handlebars.templates.getTemplate(partialNameString);
 
         if (partial == null) {
             // Render default block: {{#> dude}}success{{/dude}}
@@ -804,6 +802,7 @@ public final class RenderContext extends RenderSession {
 
         var previousIndent = this.currentIndent;
         var previousPartialIndent = this.partialIndent;
+        int inlineMark = inlinePartialSize;
         var waiting = this.pendingIndent;
         try {
             if (inheritedIndent != null) {
@@ -815,6 +814,7 @@ public final class RenderContext extends RenderSession {
         } finally {
             this.currentIndent = previousIndent;
             this.partialIndent = previousPartialIndent;
+            restoreInlinePartials(inlineMark);
             // The line after the output of the partial, if any, belongs to the caller.
             if (pendingIndent != null && pendingIndent != waiting) pendingIndent = previousPartialIndent;
         }
@@ -834,24 +834,39 @@ public final class RenderContext extends RenderSession {
         return false;
     }
 
-    /**
-     * Returns the inline partials defined in the current frame, to be handed to
-     * {@link #restoreInlinePartials(Map)} once the ones of a partial block go out of scope.
-     *
-     * @return the inline partials of the current frame, keyed by data variable name
-     */
-    public Map<String, @Nullable Object> inlinePartials() {
-        return currentFrame == null ? Map.of() : currentFrame.inlinePartials();
+    public void registerInlinePartial(String name, TemplateBlock block) {
+        if (inlinePartialNames == null) {
+            inlinePartialNames = new String[4];
+            inlinePartialBlocks = new TemplateBlock[4];
+        } else if (inlinePartialSize == inlinePartialNames.length) {
+            int next = inlinePartialSize * 2;
+            inlinePartialNames = Arrays.copyOf(inlinePartialNames, next);
+            inlinePartialBlocks = Arrays.copyOf(inlinePartialBlocks, next);
+        }
+        inlinePartialNames[inlinePartialSize] = name;
+        inlinePartialBlocks[inlinePartialSize] = block;
+        inlinePartialSize++;
     }
 
-    /**
-     * Drops the inline partials of the current frame, except for the given ones.
-     *
-     * @param inlinePartials the result of the matching {@link #inlinePartials()} call
-     */
-    public void restoreInlinePartials(Map<String, @Nullable Object> inlinePartials) {
-        if (currentFrame != null) {
-            currentFrame.restoreInlinePartials(inlinePartials);
+    public @Nullable TemplateBlock findInlinePartial(String name) {
+        // Scan top-down so inner definitions shadow outer ones
+        for (int i = inlinePartialSize - 1; i >= 0; i--) {
+            if (inlinePartialNames[i].equals(name)) {
+                return inlinePartialBlocks[i];
+            }
+        }
+        return null;
+    }
+
+    public int markInlinePartials() {
+        return inlinePartialSize;
+    }
+
+    public void restoreInlinePartials(int mark) {
+        if (mark < inlinePartialSize) {
+            Arrays.fill(inlinePartialNames, mark, inlinePartialSize, null);
+            Arrays.fill(inlinePartialBlocks, mark, inlinePartialSize, null);
+            inlinePartialSize = mark;
         }
     }
 
@@ -1156,21 +1171,6 @@ public final class RenderContext extends RenderSession {
             return map;
         }
 
-        private void removePrefix(String prefix) {
-            int kept = 0;
-            for (int i = 0; i < size; i++) {
-                if (!keys[i].startsWith(prefix)) {
-                    keys[kept] = keys[i];
-                    values[kept++] = values[i];
-                }
-            }
-            if (kept < size) {
-                Arrays.fill(keys, kept, size, null);
-                Arrays.fill(values, kept, size, null);
-                size = kept;
-            }
-        }
-
         private void clear() {
             if (size > 0) {
                 Arrays.fill(keys, 0, size, null);
@@ -1189,6 +1189,7 @@ public final class RenderContext extends RenderSession {
         private Object eachKey;
         private boolean eachFirst;
         private boolean eachLast;
+        private int inlinePartialMark;
 
         // Parallel arrays for @data variables
         private FlatMap data;
@@ -1276,22 +1277,6 @@ public final class RenderContext extends RenderSession {
                 data = new FlatMap(10);
             }
             data.put(key, value);
-        }
-
-        public Map<String, @Nullable Object> inlinePartials() {
-            if (data == null || data.size == 0) {
-                return Map.of();
-            }
-            var result = data.toMap();
-            result.keySet().removeIf(key -> !key.startsWith(INLINE_PARTIAL_PREFIX));
-            return result;
-        }
-
-        public void restoreInlinePartials(Map<String, @Nullable Object> inlinePartials) {
-            if (data != null) {
-                data.removePrefix(INLINE_PARTIAL_PREFIX);
-            }
-            inlinePartials.forEach(this::setData);
         }
 
         public void setBlockParam(String key, Object value) {

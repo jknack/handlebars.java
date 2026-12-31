@@ -283,7 +283,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                             engine.setIndent(combine(previousIndent, localIndent));
                         }
                         try {
-                            var override = engine.data("@inline_" + b.name());
+                            var override = engine.findInlinePartial(b.name());
                             if (override == null) {
                                 override = engine.getOverrideBlock(b.name());
                             }
@@ -315,11 +315,12 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                 case TemplateOpCode.DecoratorBlock d -> {
                     var fn = block(d.body(), d.rawBody(), d.blockParams(), params);
                     if (d.call().name().equals("inline")) {
-                        var name = "@inline_"
-                                + ((TemplateOpCode.Arg.Literal)
-                                                d.call().positionalArgs().getFirst())
-                                        .value();
-                        yield (evaluation, context) -> evaluation.engine.setData(name, evaluation.block(fn));
+                        var name = ((TemplateOpCode.Arg.Literal)
+                                        d.call().positionalArgs().getFirst())
+                                .value()
+                                .toString();
+                        yield (evaluation, context) ->
+                                evaluation.engine.registerInlinePartial(name, evaluation.block(fn));
                     }
                     var call = call(
                             d.call().name(), d.call().positionalArgs(), d.call().hashArgs(), params);
@@ -610,7 +611,7 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                 var blocks = new LinkedHashMap<String, TemplateBlock>();
                 overrides.forEach((key, block) -> blocks.put(key, evaluation.block(block)));
                 // Inline partials of the block are only visible to the called partial
-                var inlines = definesInlines ? evaluation.engine.inlinePartials() : null;
+                var inlines = definesInlines ? evaluation.engine.markInlinePartials() : null;
                 evaluation.execute(setup, context);
                 var partialName = partial.evaluate(evaluation, context, params, false);
                 var partialModel = model.evaluate(evaluation, context, params, false);

@@ -314,7 +314,6 @@ public class EdgeCaseTest {
         expectTemplate("{{foo}} .. {{foo}}").withInput(Map.of("foo", "bar")).rendersTo("bar .. bar");
 
         expectTemplate("{{foo}} .. {{#bar}}{{foo}}{{/bar}}")
-                .withPrintCode(true)
                 .withInput(Map.of("foo", "bar", "bar", mapOf("foo", "bar-foo")))
                 .rendersTo("bar .. bar-foo");
     }
