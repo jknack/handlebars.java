@@ -497,6 +497,33 @@ public class PartialsTest {
     }
 
     @HandlebarsTest
+    @DisplayName("should render the block of the caller instead of the default of @partial-block")
+    void shouldrendertheblockofthecallerinsteadofthedefaultofpartialblock() {
+        expectTemplate("{{#> card}}custom{{/card}} {{> card}}")
+                .withPartial("card", "[{{#> @partial-block}}default{{/@partial-block}}]")
+                .rendersTo("[custom] [default]");
+    }
+
+    @HandlebarsTest
+    @DisplayName("should not render the enclosing partial block for a missing partial")
+    void shouldnotrendertheenclosingpartialblockforamissingpartial() {
+        var error = assertThrows(
+                TemplateException.class,
+                () -> expectTemplate("{{#> card}}body{{/card}}")
+                        .withPartial("card", "{{> @partial-block}}{{> missing}}")
+                        .rendersTo("body"));
+        assertThat(error.getMessage()).contains("missing", "could not be found");
+    }
+
+    @HandlebarsTest
+    @DisplayName("should not expose @partial-block to partials called after a partial block")
+    void shouldnotexposepartialblocktopartialscalledafterapartialblock() {
+        expectTemplate("{{#> card}}body{{/card}} {{> card}}")
+                .withPartial("card", "{{#if @partial-block}}[{{> @partial-block}}]{{else}}none{{/if}}")
+                .rendersTo("[body] none");
+    }
+
+    @HandlebarsTest
     @DisplayName("should define inline partials in partial block call")
     void shoulddefineinlinepartialsinpartialblockcall() {
         expectTemplate("{{#> dude}}{{#*inline \"myPartial\"}}success{{/inline}}{{/dude}}")

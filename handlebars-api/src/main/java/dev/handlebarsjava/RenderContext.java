@@ -709,13 +709,19 @@ public final class RenderContext extends RenderSession {
             Map<String, @Nullable Object> hash,
             @Nullable StaticText inheritedIndent,
             TemplateBlock block) {
+        // {{#> @partial-block}}default{{/@partial-block}}: the block of the enclosing call wins over the default
+        if (PARTIAL_BLOCK.equals(String.valueOf(partialName)) && partialBlock(partialContext, hash, inheritedIndent)) {
+            return;
+        }
 
+        var enclosingBlock = data(PARTIAL_BLOCK_ID);
         partialBlocks.push(block.toTemplate());
         try {
             setData(PARTIAL_BLOCK_ID, block);
-            invokePartial(partialName, partialContext, hash, inheritedIndent);
+            invokePartial(partialName, partialContext, hash, inheritedIndent, true);
         } finally {
             partialBlocks.pop();
+            setData(PARTIAL_BLOCK_ID, enclosingBlock);
         }
     }
 
@@ -732,6 +738,15 @@ public final class RenderContext extends RenderSession {
             @Nullable Object partialContext,
             Map<String, @Nullable Object> hash,
             @Nullable StaticText inheritedIndent) {
+        invokePartial(partialName, partialContext, hash, inheritedIndent, false);
+    }
+
+    private void invokePartial(
+            @Nullable Object partialName,
+            @Nullable Object partialContext,
+            Map<String, @Nullable Object> hash,
+            @Nullable StaticText inheritedIndent,
+            boolean hasDefaultBlock) {
         var partialNameString = String.valueOf(partialName);
         if (PARTIAL_BLOCK.equals(partialNameString)) {
             // {{> @partial-block}}
@@ -752,7 +767,7 @@ public final class RenderContext extends RenderSession {
 
         if (partial == null) {
             // Render default block: {{#> dude}}success{{/dude}}
-            var rendered = partialBlock(partialContext, hash, inheritedIndent);
+            var rendered = hasDefaultBlock && partialBlock(partialContext, hash, inheritedIndent);
             if (!rendered) {
                 var partialMissing = handlebars.helpers.get("partialMissing");
                 if (partialMissing != null) {
