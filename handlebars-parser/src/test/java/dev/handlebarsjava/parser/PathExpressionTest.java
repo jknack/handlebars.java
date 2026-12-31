@@ -24,12 +24,16 @@ class PathExpressionTest {
     void tokenizesBracketedAndDecimalKeysConsistently() {
         assertThat(PathExpression.segments("user.[a.b/c].name")).containsExactly("user", "[a.b/c]", "name");
         assertThat(PathExpression.segments("values.1.25.name")).containsExactly("values", "1.25", "name");
+        assertThat(PathExpression.segments("line1.0.name")).containsExactly("line1", "0", "name");
+        assertThat(PathExpression.segments("a.v2.1.25")).containsExactly("a", "v2", "1.25");
+        assertThat(PathExpression.segments("-1.5")).containsExactly("-1.5");
         assertThat(PathExpression.segments("user/[]/[a[b]")).containsExactly("user", "[]", "[a[b]");
         assertThat(PathExpression.stripBrackets("[a.b/c]")).isEqualTo("a.b/c");
         assertThat(PathExpression.stripBrackets("name")).isEqualTo("name");
         assertThat(PathExpression.lastSeparator("user.[a.b/c].name")).isEqualTo(12);
         assertThat(PathExpression.lastSeparator("[a.b/c]")).isEqualTo(-1);
         assertThat(PathExpression.lastSeparator("1.25")).isEqualTo(-1);
+        assertThat(PathExpression.lastSeparator("line1.0")).isEqualTo(5);
     }
 
     @Test

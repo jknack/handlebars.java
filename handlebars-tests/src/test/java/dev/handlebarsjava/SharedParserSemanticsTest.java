@@ -9,6 +9,7 @@ import static dev.handlebarsjava.test.HandlebarsAssertions.expectTemplate;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.handlebarsjava.test.HandlebarsTest;
+import java.util.List;
 import java.util.Map;
 
 public class SharedParserSemanticsTest {
@@ -24,6 +25,16 @@ public class SharedParserSemanticsTest {
         expectTemplate("{{#with child}}{{../this.name}}/{{@root.name}}{{/with}}")
                 .withInput(Map.of("name", "parent", "child", Map.of("name", "child")))
                 .rendersTo("parent/parent");
+    }
+
+    @HandlebarsTest
+    void resolvesIndexesOfNamesEndingInADigit() {
+        expectTemplate("{{line1.0}}/{{order.line2.1.sku}}/{{#each h1.0}}{{this}}{{/each}}")
+                .withInput(Map.of(
+                        "line1", List.of("a", "b"),
+                        "order", Map.of("line2", List.of(Map.of("sku", "x"), Map.of("sku", "y"))),
+                        "h1", List.of(List.of(1, 2))))
+                .rendersTo("a/y/12");
     }
 
     @HandlebarsTest
