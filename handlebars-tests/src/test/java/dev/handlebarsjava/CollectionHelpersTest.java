@@ -14,6 +14,8 @@ import dev.handlebarsjava.test.HandlebarsTest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 class CollectionHelpersTest {
     @HandlebarsTest
@@ -77,6 +79,18 @@ class CollectionHelpersTest {
                         "text", "Handlebars",
                         "dictionary", Map.of("key", "value")))
                 .rendersTo("found|missing|found|found|missing");
+    }
+
+    @HandlebarsTest
+    void containsOnMapsAndSetsThatRejectTheItem() {
+        expectTemplate("{{contains dictionary missing}}|{{contains tags missing}}|"
+                        + "{{contains sorted missing}}|{{contains sorted 1}}")
+                .withHelpers(CollectionHelpers.class)
+                .withInput(Map.of(
+                        "dictionary", Map.of("key", "value"),
+                        "tags", Set.of("a", "b"),
+                        "sorted", new TreeSet<>(List.of("a", "b"))))
+                .rendersTo("false|false|false|false");
     }
 
     @HandlebarsTest

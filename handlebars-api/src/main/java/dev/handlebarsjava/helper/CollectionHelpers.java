@@ -111,8 +111,13 @@ public final class CollectionHelpers {
             Objects.requireNonNull(item, "found 'null', expected 'item'");
             return text.toString().contains(item.toString());
         }
-        if (values instanceof Map<?, ?> map) return map.containsKey(item);
-        if (values instanceof Set<?> set) return set.contains(item);
+        try {
+            if (values instanceof Map<?, ?> map) return map.containsKey(item);
+            if (values instanceof Set<?> set) return set.contains(item);
+        } catch (NullPointerException | ClassCastException x) {
+            // Map.of, Set.of and sorted collections throw for a null or incompatible item: it can't be there
+            return false;
+        }
         if (values instanceof Iterable<?> iterable) {
             for (var value : iterable) {
                 if (Objects.equals(value, item)) return true;
