@@ -68,7 +68,7 @@ Dynamically resolves a property or index on a target object using the configured
 
 #### `blockHelperMissing`
 
-Fallback invoked for mustache section blocks (`{{#section}}`) that do not match a registered helper: renders the body when the value is `true`, renders `{{else}}` when `false` or `null`, iterates over collections and arrays, or shifts context to the object.
+Fallback invoked for mustache section blocks (`{{#section}}`) that do not match a registered helper: renders the body when the value is `true`, renders `{{else}}` when `false` or `null`, iterates over arrays and any `Iterable`, or shifts context to the object.
 
 ```handlebars
 {{#featured}}

@@ -259,6 +259,19 @@ public class BlockTest {
     }
 
     @HandlebarsTest
+    @DisplayName("iterates over an Iterable that is not a Collection")
+    void iteratesOverAnIterableThatIsNotACollection() {
+        Iterable<String> items = () -> List.of("a", "b").iterator();
+        Iterable<String> none = () -> List.<String>of().iterator();
+        expectTemplate("{{#items}}{{@index}}{{.}} {{else}}empty{{/items}}")
+                .withInput(mapOf("items", items))
+                .rendersTo("0a 1b ");
+        expectTemplate("{{#items}}{{.}}{{else}}empty{{/items}}{{^items}}!{{/items}}")
+                .withInput(mapOf("items", none))
+                .rendersTo("empty!");
+    }
+
+    @HandlebarsTest
     @DisplayName("should handle nesting")
     void should_handle_nesting() {
         expectTemplate("{{#data}}\n{{#if true}}\n{{.}}\n{{/if}}\n{{/data}}\nOK.")
