@@ -6,7 +6,7 @@
 
 > **Handlebars.js and Mustache v1.3 templating for Java 21+**, with your choice of **build-time compilation** or **runtime evaluation**.
 
-[Documentation](https://handlebarsjava.dev/docs/) · [What's new in 5.0](https://handlebarsjava.dev/docs/features/) · [Playground]([https://handlebarsjava.dev/docs/features/](https://handlebarsjava.dev/playground/)) · [Migration from 4.x](https://handlebarsjava.dev/docs/getting-started/migration/) · [FAQ](https://handlebarsjava.dev/docs/faq/)
+[Documentation](https://handlebarsjava.dev/docs/) · [What's new in 5.0](https://handlebarsjava.dev/docs/features/) · [Playground](https://handlebarsjava.dev/playground/) · [Migration from 4.x](https://handlebarsjava.dev/docs/getting-started/migration/) · [FAQ](https://handlebarsjava.dev/docs/faq/)
 
 ---
 
