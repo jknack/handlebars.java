@@ -28,7 +28,10 @@ public class DefaultPropertyLookup implements PropertyLookup {
         for (int i = 0; i < len; i++) {
             char c = path.charAt(i);
             if (c < '0' || c > '9') return -1;
-            num = num * 10 + (c - '0');
+            int digit = c - '0';
+            // An index above Integer.MAX_VALUE would wrap around to an existing element
+            if (num > (Integer.MAX_VALUE - digit) / 10) return -1;
+            num = num * 10 + digit;
         }
         return num;
     }

@@ -24,6 +24,16 @@ public class LookupTest {
     }
 
     @HandlebarsTest
+    public void shouldNotWrapAroundLargeIndexes() {
+        // 4294967296 is 0 as an int
+        for (var items : List.of(List.of("a", "b"), new String[] {"a", "b"}, new int[] {1, 2})) {
+            expectTemplate("[{{lookup items 4294967296}}{{items.[4294967297]}}{{lookup items 2147483648}}]")
+                    .withInput(Map.of("items", items))
+                    .rendersTo("[]");
+        }
+    }
+
+    @HandlebarsTest
     public void shouldNotFailOnMissHit() {
         expectTemplate("{{lookup . bar}}").withInput(null).rendersTo("");
         expectTemplate("{{lookup . bar}}").withInput(Map.of()).rendersTo("");
