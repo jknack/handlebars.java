@@ -195,6 +195,57 @@ class TemplatePolicyTest {
     }
 
     @Test
+    void inlinePartialOutOfScopeDoesNotOpenTheAllowlist() {
+        var policy = TemplatePolicy.builder()
+                .allowPartials("header")
+                .allow(Feature.INLINE_PARTIALS, Feature.SECTIONS)
+                .build();
+        var runtime = RuntimeHandlebars.builder()
+                .withPolicy(policy)
+                .withLoader(Map.of("secret", "SECRET", "header", "H")::get)
+                .build();
+        var declaration = "{{#missing}}{{#*inline \"secret\"}}mine{{/inline}}{{/missing}}";
+        for (var call : List.of("{{> secret}}", "{{#> secret}}x{{/secret}}")) {
+            assertThatThrownBy(() -> runtime.render(runtime.getInlineTemplate(declaration + call), Map.of()))
+                    .hasMessageContaining("Partial 'secret'")
+                    .hasMessageContaining("template policy");
+        }
+        assertThat(runtime.render(
+                        runtime.getInlineTemplate("{{#*inline \"secret\"}}mine{{/inline}}{{> secret}}{{> header}}"),
+                        Map.of()))
+                .isEqualTo("mineH");
+        // The default block of a partial that does not exist
+        assertThat(runtime.render(
+                        runtime.getInlineTemplate("{{#missing}}{{#*inline \"side\"}}mine{{/inline}}{{/missing}}"
+                                + "{{#> side}}default{{/side}}"),
+                        Map.of()))
+                .isEqualTo("default");
+    }
+
+    @Test
+    void parentAndRootContextOutput() {
+        for (var source : List.of("{{@root}}", "{{..}}", "{{../this}}", "{{@../root}}", "{{@root/.}}", "{{@root/}}")) {
+            assertThatThrownBy(() -> runtime(TemplatePolicy.placeholders()).getInlineTemplate(source))
+                    .isInstanceOf(TemplateException.class)
+                    .hasMessageContaining("Printing the context")
+                    .hasMessageContaining("template policy");
+        }
+        assertThat(render(TemplatePolicy.builtinsOnly(), "{{@root}}", Map.of("a", 1)))
+                .isEqualTo("{a&#x3D;1}");
+    }
+
+    @Test
+    void lookupBlockIsUnescapedOutput() {
+        var source = "{{#lookup . \"html\"}}{{/lookup}}";
+        assertThatThrownBy(() -> runtime(TemplatePolicy.builtinsOnly()).getInlineTemplate(source))
+                .isInstanceOf(TemplateException.class)
+                .hasMessageContaining("Unescaped output")
+                .hasMessageContaining("template policy");
+        assertThat(render(TemplatePolicy.builtinsOnly(), "{{lookup . \"html\"}}", Map.of("html", "<b>")))
+                .isEqualTo("&lt;b&gt;");
+    }
+
+    @Test
     void helperDoesNotOverridePropertyWhenNotAllowed() {
         assertThat(render(TemplatePolicy.placeholders(), "{{shout}}", Map.of("shout", "prop")))
                 .isEqualTo("prop");

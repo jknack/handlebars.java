@@ -871,6 +871,16 @@ public final class RenderContext extends RenderSession {
     }
 
     /**
+     * Returns whether the engine has a template with the given name, not counting inline partials.
+     *
+     * @param name the template name
+     * @return {@code true} if the template exists
+     */
+    public boolean hasTemplate(String name) {
+        return handlebars.templates.getTemplate(name) != null;
+    }
+
+    /**
      * Pushes a map of named block overrides onto the override stack.
      *
      * @param blocks the block overrides keyed by block name

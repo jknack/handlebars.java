@@ -6,6 +6,7 @@
 package dev.handlebarsjava.internal;
 
 import dev.handlebarsjava.parser.HandlebarsErrorReporter;
+import dev.handlebarsjava.parser.PathExpression;
 import dev.handlebarsjava.parser.TemplateOpCode;
 import dev.handlebarsjava.parser.TemplatePolicy;
 import dev.handlebarsjava.parser.TemplatePolicy.Feature;
@@ -13,10 +14,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Rejects template constructs that a {@link TemplatePolicy} does not allow. */
 public final class PolicyValidator {
     private static final String PARTIAL_BLOCK = "@partial-block";
+    /** {@code @root}, also when followed by separators and dots only, like {@code @root/.}. */
+    private static final Pattern ROOT_CONTEXT = Pattern.compile("root[./]*");
 
     private final HandlebarsErrorReporter errors;
     private final TemplatePolicy policy;
@@ -69,7 +73,7 @@ public final class PolicyValidator {
             switch (op) {
                 case TemplateOpCode.ResolvePath p -> {
                     output(p.escaped(), p.path(), p.tag());
-                    if ((p.path().equals("this") || p.path().equals(".")) && !policy.allows(Feature.CONTEXT_OUTPUT)) {
+                    if (isContext(p.path()) && !policy.allows(Feature.CONTEXT_OUTPUT)) {
                         throw denied("Printing the context is not allowed", p.path(), p.tag());
                     }
                 }
@@ -103,6 +107,14 @@ public final class PolicyValidator {
         }
     }
 
+    /** {@code this}, {@code .}, {@code ..} and {@code @root} print a whole context, not a member. */
+    private static boolean isContext(String path) {
+        var expression = PathExpression.parse(path);
+        return expression.data()
+                ? ROOT_CONTEXT.matcher(expression.path()).matches()
+                : expression.path().isEmpty();
+    }
+
     private void output(boolean escaped, String text, TemplateOpCode.Tag tag) {
         if (!escaped && !policy.allows(Feature.UNESCAPED_OUTPUT)) {
             throw denied("Unescaped output is not allowed", text, tag);
@@ -117,6 +129,8 @@ public final class PolicyValidator {
             fragment(block.tag());
             helperCall(call, block.tag());
         } else if (policy.allowsHelper(name)) {
+            // The result of a block helper is not escaped, and lookup returns a value of the model.
+            output(!name.equals("lookup"), name, block.tag());
             helperCall(call, block.tag());
         } else if (!hasArguments && policy.allows(Feature.SECTIONS)) {
             // A plain property section, rendered by blockHelperMissing.
