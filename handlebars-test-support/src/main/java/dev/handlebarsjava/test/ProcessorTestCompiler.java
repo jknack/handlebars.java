@@ -11,6 +11,7 @@ import com.google.testing.compile.JavaFileObjects;
 import dev.handlebarsjava.TemplateException;
 import dev.handlebarsjava.compiler.HandlebarsCompiler;
 import dev.handlebarsjava.parser.CompilerOption;
+import dev.handlebarsjava.parser.TemplatePolicy;
 import dev.handlebarsjava.processor.HandlebarsProcessor;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -39,7 +40,7 @@ final class ProcessorTestCompiler {
             String sourceName,
             String source)
             throws IOException {
-        return compile(templates, helpers, compilerOptions, null, null, sourceName, source);
+        return compile(templates, helpers, compilerOptions, null, TemplatePolicy.trusted(), sourceName, source);
     }
 
     static Result compile(
@@ -47,7 +48,7 @@ final class ProcessorTestCompiler {
             Collection<Class<?>> helpers,
             Set<CompilerOption> compilerOptions,
             @Nullable String delimiters,
-            @Nullable String policy,
+            TemplatePolicy policy,
             String sourceName,
             String source)
             throws IOException {
@@ -64,11 +65,12 @@ final class ProcessorTestCompiler {
         if (delimiters != null) {
             options.add("-A" + HandlebarsProcessor.DELIMITERS + "=" + delimiters);
         }
-        if (policy != null) {
-            options.add("-A" + HandlebarsProcessor.POLICY + "=" + policy);
+        if (!policy.isTrusted()) {
+            // Enable the processor's restricted compilation options; the in-memory processor applies the actual policy.
+            options.add("-A" + HandlebarsProcessor.POLICY + "=placeholders");
         }
         var compilation = Compiler.javac()
-                .withProcessors(new InMemoryHandlebarsProcessor(ROOT, templates))
+                .withProcessors(new InMemoryHandlebarsProcessor(ROOT, templates, policy))
                 .withOptions(options)
                 .compile(JavaFileObjects.forSourceString(sourceName, source));
         if (compilation.status() != Compilation.Status.SUCCESS) {

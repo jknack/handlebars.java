@@ -237,7 +237,8 @@ public class HandlebarsProcessor extends AbstractProcessor {
                             parsed.declaredType(),
                             parsed.dynamicNames(),
                             parsed.fragments(),
-                            parser.analyze(templateName, annotation.value(), start, end));
+                            parser.analyze(templateName, annotation.value(), start, end),
+                            parsed.policy());
                 }
                 inlineModels.put(parsed, modelName);
                 inlineOrigins.put(parsed, type);

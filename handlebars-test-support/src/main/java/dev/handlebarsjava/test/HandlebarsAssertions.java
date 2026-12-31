@@ -86,14 +86,6 @@ public final class HandlebarsAssertions {
             return this;
         }
 
-        private @Nullable String processorPolicy() {
-            if (policy.equals(TemplatePolicy.trusted())) return null;
-            if (policy.equals(TemplatePolicy.placeholders())) return "placeholders";
-            if (policy.equals(TemplatePolicy.mustache())) return "mustache";
-            if (policy.equals(TemplatePolicy.builtinsOnly())) return "builtins";
-            throw new IllegalStateException("Build-time assertions support only named TemplatePolicy presets");
-        }
-
         /**
          * Verifies that the template compiles or prepares without errors under the active engine.
          *
@@ -276,7 +268,7 @@ public final class HandlebarsAssertions {
                         helperSources,
                         compilationOptions,
                         delimiters == null ? null : delimiters[0] + " " + delimiters[1],
-                        processorPolicy(),
+                        policy,
                         "generated.TestInput",
                         "package generated; public final class TestInput {}");
                 if (!result.succeeded()) {

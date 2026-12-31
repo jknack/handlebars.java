@@ -10,6 +10,7 @@ import static java.util.stream.Collectors.toUnmodifiableMap;
 import dev.handlebarsjava.ast.TemplateNode;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param dynamicNames synthetic subexpression keys generated for dynamic helper/partial calls
  * @param fragments extracted {@code {{#fragment "name"}}} opcode programs keyed by fragment name
  * @param ast unoptimized AST retained when {@link CompilerOption#GENERATE_AST} is enabled, or {@code null}
+ * @param policy capability policy used to validate the template
  */
 public record ParsedTemplate(
         String templateName,
@@ -30,13 +32,45 @@ public record ParsedTemplate(
         String declaredType,
         Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames,
         Map<String, List<TemplateOpCode>> fragments,
-        @Nullable TemplateNode ast) {
+        @Nullable TemplateNode ast,
+        TemplatePolicy policy) {
     /** Normalizes instruction, dynamic-name, and fragment collections to unmodifiable copies. */
     public ParsedTemplate {
         instructions = List.copyOf(instructions);
         dynamicNames = Map.copyOf(dynamicNames);
         fragments = fragments.entrySet().stream()
                 .collect(toUnmodifiableMap(Map.Entry::getKey, e -> List.copyOf(e.getValue())));
+        Objects.requireNonNull(policy, "policy");
+    }
+
+    /**
+     * Creates a parsed template with a retained AST and the trusted policy.
+     *
+     * @param templateName logical template name
+     * @param instructions template instructions
+     * @param errorReporter source error reporter
+     * @param declaredType declared model type
+     * @param dynamicNames dynamic name expressions
+     * @param fragments fragment programs
+     * @param ast retained AST, or {@code null}
+     */
+    public ParsedTemplate(
+            String templateName,
+            List<TemplateOpCode> instructions,
+            HandlebarsErrorReporter errorReporter,
+            String declaredType,
+            Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames,
+            Map<String, List<TemplateOpCode>> fragments,
+            @Nullable TemplateNode ast) {
+        this(
+                templateName,
+                instructions,
+                errorReporter,
+                declaredType,
+                dynamicNames,
+                fragments,
+                ast,
+                TemplatePolicy.trusted());
     }
 
     /**

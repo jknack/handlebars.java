@@ -188,6 +188,15 @@ public final class TemplatePolicy {
         return partials != null;
     }
 
+    /**
+     * Returns the allowed partial names, or {@code null} when partial names are unrestricted.
+     *
+     * @return the immutable partial allowlist, or {@code null}
+     */
+    public @Nullable Set<String> allowedPartials() {
+        return partials;
+    }
+
     @Override
     public boolean equals(Object other) {
         return other instanceof TemplatePolicy that

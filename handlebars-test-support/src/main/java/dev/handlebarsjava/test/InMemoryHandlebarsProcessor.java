@@ -37,10 +37,12 @@ import org.jspecify.annotations.Nullable;
 final class InMemoryHandlebarsProcessor extends HandlebarsProcessor {
     private final Path root;
     private final Map<String, String> sources;
+    private final TemplatePolicy policy;
 
-    InMemoryHandlebarsProcessor(Path root, Map<String, String> sources) {
+    InMemoryHandlebarsProcessor(Path root, Map<String, String> sources, TemplatePolicy policy) {
         this.root = root;
         this.sources = sources;
+        this.policy = policy;
     }
 
     @Override
@@ -56,7 +58,7 @@ final class InMemoryHandlebarsProcessor extends HandlebarsProcessor {
         for (var source : sources.entrySet()) {
             try {
                 templates.add(parser.parse(
-                        source.getKey(), source.getValue(), options, policy, delimiters[0], delimiters[1]));
+                        source.getKey(), source.getValue(), options, this.policy, delimiters[0], delimiters[1]));
             } catch (TemplateException e) {
                 throw new IOException(TemplateSourceGenerator.diagnostic(source.getKey(), e), e);
             }

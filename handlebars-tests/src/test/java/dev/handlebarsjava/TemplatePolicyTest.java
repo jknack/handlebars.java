@@ -17,6 +17,78 @@ import java.util.Map;
 class TemplatePolicyTest {
 
     @HandlebarsTest
+    void inlinePartialOutOfScopeDoesNotOpenTheAllowlist() {
+        var policy = TemplatePolicy.builder()
+                .allowPartials("header")
+                .allow(TemplatePolicy.Feature.INLINE_PARTIALS, TemplatePolicy.Feature.SECTIONS)
+                .build();
+        var declaration = "{{#missing}}{{#*inline \"secret\"}}mine{{/inline}}{{/missing}}";
+        for (var call : List.of("{{> secret}}", "{{#> secret}}x{{/secret}}", "{{< secret}}{{/secret}}")) {
+            assertThatThrownBy(() -> expectTemplate(declaration + call)
+                            .withPolicy(policy)
+                            .withPartial("secret", "SECRET")
+                            .withPartial("header", "H")
+                            .withInput(Map.of())
+                            .rendersTo(""))
+                    .hasMessageContaining("Partial 'secret'")
+                    .hasMessageContaining("template policy");
+        }
+        expectTemplate("{{#*inline \"secret\"}}mine{{/inline}}{{> secret}}{{> header}}")
+                .withPolicy(policy)
+                .withPartial("secret", "SECRET")
+                .withPartial("header", "H")
+                .withInput(Map.of())
+                .rendersTo("mineH");
+        // The default block of a partial that does not exist
+        expectTemplate("{{#missing}}{{#*inline \"side\"}}mine{{/inline}}{{/missing}}" + "{{#> side}}default{{/side}}")
+                .withPolicy(policy)
+                .withPartial("secret", "SECRET")
+                .withPartial("header", "H")
+                .withInput(Map.of())
+                .rendersTo("default");
+    }
+
+    @HandlebarsTest
+    void dynamicPartialsRespectTheAllowlist() {
+        var policy = TemplatePolicy.builder()
+                .allowPartials("header")
+                .allow(TemplatePolicy.Feature.DYNAMIC_PARTIALS, TemplatePolicy.Feature.INLINE_PARTIALS)
+                .build();
+        expectTemplate("{{> (name)}}")
+                .withPolicy(policy)
+                .withPartial("header", "H")
+                .withInput(Map.of("name", "header"))
+                .rendersTo("H");
+        expectTemplate("{{#> header}}body{{/header}}")
+                .withPolicy(policy)
+                .withPartial("header", "{{> (name)}}")
+                .withInput(Map.of("name", "@partial-block"))
+                .rendersTo("body");
+
+        for (var name : List.of("secret", "missing")) {
+            assertThatThrownBy(() -> expectTemplate("{{> (name)}}")
+                            .withPolicy(policy)
+                            .withPartial("secret", "SECRET")
+                            .withInput(Map.of("name", name))
+                            .rendersTo(""))
+                    .hasMessageContaining("Partial '" + name + "'")
+                    .hasMessageContaining("template policy");
+        }
+        assertThatThrownBy(() -> expectTemplate("{{> (name)}}")
+                        .withPolicy(policy)
+                        .withInput(java.util.Collections.singletonMap("name", null))
+                        .rendersTo(""))
+                .hasMessageContaining("Partial 'null'")
+                .hasMessageContaining("template policy");
+        assertThatThrownBy(() -> expectTemplate("{{#*inline \"secret\"}}mine{{/inline}}{{> (name)}}")
+                        .withPolicy(policy)
+                        .withInput(Map.of("name", "secret"))
+                        .rendersTo(""))
+                .hasMessageContaining("Partial 'secret'")
+                .hasMessageContaining("template policy");
+    }
+
+    @HandlebarsTest
     void placeholdersAllowOnlyMemberOutputAndComments() {
         expectTemplate("{{name}} {{user.email}} {{! comment }}")
                 .withPolicy(TemplatePolicy.placeholders())

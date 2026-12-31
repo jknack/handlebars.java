@@ -207,7 +207,8 @@ public class HandlebarsCompiler {
                 runtimeHelperNames,
                 parseResult.dynamicNames(),
                 parseResult.fragments(),
-                options.contains(CompilerOption.GENERATE_AST) ? parseResult.ast() : null);
+                options.contains(CompilerOption.GENERATE_AST) ? parseResult.ast() : null,
+                parseResult.policy());
     }
 
     private Set<String> usedInstanceProviders(

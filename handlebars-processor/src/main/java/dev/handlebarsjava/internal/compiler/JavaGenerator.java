@@ -18,6 +18,7 @@ import dev.handlebarsjava.parser.CompilerOption;
 import dev.handlebarsjava.parser.HandlebarsErrorReporter;
 import dev.handlebarsjava.parser.PathExpression;
 import dev.handlebarsjava.parser.TemplateOpCode;
+import dev.handlebarsjava.parser.TemplatePolicy;
 import java.math.BigInteger;
 import java.util.*;
 import javax.lang.model.element.Modifier;
@@ -94,6 +95,7 @@ public class JavaGenerator {
     private final HandlebarsErrorReporter errorReporter;
     private final String templateName;
     private final @Nullable TemplateNode ast;
+    private final TemplatePolicy policy;
     private int traceline = -1;
     private int tracecolumn = -1;
 
@@ -108,8 +110,10 @@ public class JavaGenerator {
             Set<String> runtimeHelperNames,
             Map<String, TemplateOpCode.Arg.SubExpression> dynamicNames,
             Map<String, List<TemplateOpCode>> fragments,
-            @Nullable TemplateNode ast) {
+            @Nullable TemplateNode ast,
+            TemplatePolicy policy) {
         this.ast = ast;
+        this.policy = policy;
         this.errorReporter = errorReporter;
         this.declaredType = declaredType;
         this.objectType = objectType;
@@ -1093,7 +1097,7 @@ public class JavaGenerator {
             fn = compileTemplateBlock(renderOpCodes, ip.tag().source(), fnMethod, null);
         }
 
-        var nameBlock = resolveDynamicName(method, ip.isDynamic(), ip.name());
+        var nameBlock = resolvePartialName(method, ip.isDynamic(), ip.name());
         var contextBlock = ip.contextArg() == null ? CodeBlock.of("depth0") : compileArg(method, ip.contextArg());
         var hashBlock = compileHashArgs(method, ip.hashArgs());
 
@@ -1129,7 +1133,7 @@ public class JavaGenerator {
     private void invokePartial(MethodSpec.Builder method, TemplateOpCode.InvokePartial ip) {
         method.addComment("$L", tagComment(ip.tag().source()));
 
-        var nameBlock = resolveDynamicName(method, ip.isDynamic(), ip.name());
+        var nameBlock = resolvePartialName(method, ip.isDynamic(), ip.name());
         var contextBlock = ip.contextArg() != null
                 ? compileArg(method, ip.contextArg())
                 : (options.contains(CompilerOption.EXPLICIT_PARTIAL_CONTEXT)
@@ -1177,7 +1181,7 @@ public class JavaGenerator {
             fn = compileTemplateBlock(renderOpCodes, ipb.tag().source(), fnMethod, null);
         }
 
-        var nameBlock = resolveDynamicName(method, ipb.isDynamic(), ipb.name());
+        var nameBlock = resolvePartialName(method, ipb.isDynamic(), ipb.name());
         var contextBlock = ipb.contextArg() == null ? CodeBlock.of("depth0") : compileArg(method, ipb.contextArg());
         var hashBlock = compileHashArgs(method, ipb.hashArgs());
 
@@ -1714,6 +1718,39 @@ public class JavaGenerator {
         }
 
         return new ChainResult(currentBlock, currentPhysicalType, parentCanBeNull, previousVarName);
+    }
+
+    private CodeBlock resolvePartialName(MethodSpec.Builder method, boolean isDynamic, String path) {
+        var name = resolveDynamicName(method, isDynamic, path);
+        if (!policy.restrictsPartials()
+                || (!isDynamic && (path.equals("@partial-block") || policy.allowsPartial(path)))) {
+            return name;
+        }
+        if (!isDynamic) {
+            method.beginControlFlow("if (engine.findInlinePartial($S) == null && engine.hasTemplate($S))", path, path);
+            method.addStatement(
+                    "throw new $T($S)",
+                    IllegalArgumentException.class,
+                    "Partial '" + path + "' is not allowed by the template policy");
+            method.endControlFlow();
+            return name;
+        }
+        var value = scopeStack.peek().generateName(null, "partialValue");
+        var variable = scopeStack.peek().generateName(null, "partialName");
+        method.addStatement("Object $L = $L", value, name);
+        method.addStatement("var $L = $T.valueOf($L)", variable, String.class, value);
+        var allowed = Objects.requireNonNull(policy.allowedPartials());
+        var condition = CodeBlock.builder().add("!$S.equals($L)", "@partial-block", variable);
+        allowed.stream().sorted().forEach(partial -> condition.add(" && !$S.equals($L)", partial, variable));
+        method.beginControlFlow("if ($L)", condition.build());
+        method.addStatement(
+                "throw new $T($S + $L + $S)",
+                IllegalArgumentException.class,
+                "Partial '",
+                variable,
+                "' is not allowed by the template policy");
+        method.endControlFlow();
+        return CodeBlock.of("$L", value);
     }
 
     private CodeBlock resolveDynamicName(MethodSpec.Builder method, boolean isDynamic, String path) {

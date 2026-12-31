@@ -281,6 +281,7 @@ public class HandlebarsParser {
                 declaredType,
                 dynamicNames,
                 encoded.fragments(),
-                retainedAst);
+                retainedAst,
+                policy);
     }
 }

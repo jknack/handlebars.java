@@ -556,8 +556,8 @@ public final class RuntimeTemplate implements ExecutableTemplate<Object> {
                 }
                 // Accepted as an inline partial of the template, which may not be in scope here
                 return (evaluation, context, currentParams, relaxed) -> {
-                    if (evaluation.engine.data("@inline_" + name) instanceof TemplateBlock
-                            || !evaluation.engine.hasTemplate(name)) {
+                    var inlinePartial = evaluation.engine.findInlinePartial(name);
+                    if (inlinePartial != null || !evaluation.engine.hasTemplate(name)) {
                         return name;
                     }
                     throw new IllegalArgumentException("Partial '" + name + "' is not allowed by the template policy");
