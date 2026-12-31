@@ -19,6 +19,22 @@ import java.util.concurrent.atomic.AtomicLong;
 public class ConditionalHelperTest {
 
     @HandlebarsTest
+    void testBigDecimalTruthiness() {
+        var template = "{{#if value}}yes{{else}}no{{/if}}|{{#unless value}}no{{else}}yes{{/unless}}";
+
+        for (var value : List.of(new BigDecimal("1E-400"), new BigDecimal("-1E-400"), new BigDecimal("0.125"))) {
+            expectTemplate(template).withInput(Map.of("value", value)).rendersTo("yes|yes");
+        }
+        for (var value : List.of(new BigDecimal("0.000"), 0, -0.0d)) {
+            expectTemplate(template).withInput(Map.of("value", value)).rendersTo("no|no");
+        }
+
+        expectTemplate("{{#if value includeZero=true}}yes{{else}}no{{/if}}")
+                .withInput(Map.of("value", new BigDecimal("0.000")))
+                .rendersTo("yes");
+    }
+
+    @HandlebarsTest
     void testEqualityOperators() {
         var template = """
         EQ: {{#eq val1 val2}}Yes{{else}}No{{/eq}}

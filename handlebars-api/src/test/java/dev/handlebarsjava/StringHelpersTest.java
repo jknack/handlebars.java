@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.handlebarsjava.helper.StringHelpers;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,10 @@ class StringHelpersTest {
         assertThat(StringHelpers.defaultIfEmpty(null, null)).isEmpty();
         assertThat(StringHelpers.defaultIfEmpty("", "x")).isEqualTo("x");
         assertThat(StringHelpers.defaultIfEmpty("v", "x")).isEqualTo("v");
+        assertThat(StringHelpers.defaultIfEmpty(new BigDecimal("1E-400"), "missing"))
+                .isEqualTo("1E-400");
+        assertThat(StringHelpers.defaultIfEmpty(new BigDecimal("0.000"), "missing"))
+                .isEqualTo("missing");
         assertThat(StringHelpers.trim(null)).isNull();
         assertThat(StringHelpers.trim(" a ")).isEqualTo("a");
     }

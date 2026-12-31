@@ -11,6 +11,7 @@ import dev.handlebarsjava.lookup.DefaultPropertyLookup;
 import dev.handlebarsjava.lookup.PropertyLookup;
 import dev.handlebarsjava.lookup.ReflectionCache;
 import java.lang.reflect.*;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.*;
@@ -854,6 +855,7 @@ public class Handlebars {
                 case CharSequence s -> !s.isEmpty();
                 case Collection<?> c -> !c.isEmpty();
                 case Map<?, ?> m -> !m.isEmpty();
+                case BigDecimal decimal -> decimal.signum() != 0;
                 case Number n -> n.doubleValue() != 0;
                 case Object[] array -> array.length > 0;
                 case Iterable<?> i -> i.iterator().hasNext();
