@@ -63,6 +63,43 @@
   background: #f3f4f6;
 }
 
+.playground__secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.playground__share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0.55rem;
+}
+
+.playground__share-status:empty {
+  display: none;
+}
+
+.playground__results .playground__share-status:not(:empty) {
+  margin-bottom: 0.75rem;
+}
+
+.playground__share-link:not([hidden]) {
+  margin-bottom: 0.75rem;
+}
+
+.playground__issue-link:not([hidden]) {
+  color: #1d4ed8;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.75rem;
+}
+
+.dark .playground__issue-link:not([hidden]) {
+  color: #93c5fd;
+}
+
 .playground__workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -595,6 +632,15 @@
   }
 
   .playground__mobile-actions .playground__status {
+    flex: 1 1 100%;
+  }
+
+  .playground__mobile-actions .playground__share-link {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .playground__mobile-actions .playground__issue-link {
     flex: 1 1 100%;
   }
 

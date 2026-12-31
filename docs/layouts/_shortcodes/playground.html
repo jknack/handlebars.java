@@ -41,8 +41,20 @@
         <div class="playground__render-controls">
           <input id="playground-fragment" type="text" autocomplete="off" placeholder="Java fragment (optional)" aria-label="Java fragment (optional)">
           <button id="playground-render" class="playground__button" type="button" disabled>Render</button>
+          <button id="playground-share" class="playground__secondary-button playground__share-button" type="button" aria-label="Copy share link" title="Copy share link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
+          </button>
+          <button id="playground-issue" class="playground__secondary-button playground__share-button" type="button" aria-label="Report issue on GitHub" title="Report issue on GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+          </button>
         </div>
       </div>
+      <p id="playground-share-status" class="playground__status playground__share-status" role="status"></p>
+      <a id="playground-issue-link" class="playground__issue-link" target="_blank" rel="noopener noreferrer" hidden>Open prefilled GitHub issue</a>
+      <label id="playground-share-link-field" class="playground__field playground__share-link" hidden>
+        <span>Share link</span>
+        <input id="playground-share-link" type="text" readonly>
+      </label>
       <div id="playground-error" class="playground__error" role="alert" hidden></div>
       <div class="playground__tabs" role="tablist" aria-label="Result views">
         <button id="playground-output-tab" class="playground__tab" type="button" role="tab" aria-selected="true" aria-controls="playground-output-panel">Output</button>
@@ -94,11 +106,23 @@
   </div>
   <div class="playground__mobile-actions">
     <p id="playground-mobile-status" class="playground__status" role="status">Loading Java 21 runtime…</p>
-    <a class="playground__secondary-button" href="#playground-results">View results</a>
+    <a id="playground-view-results" class="playground__secondary-button" href="#playground-results">View results</a>
     <div class="playground__render-controls">
       <input id="playground-fragment-mobile" type="text" autocomplete="off" placeholder="Java fragment (optional)" aria-label="Java fragment (optional)">
       <button id="playground-render-mobile" class="playground__button" type="button" disabled>Render</button>
+      <button id="playground-share-mobile" class="playground__secondary-button playground__share-button" type="button" aria-label="Copy share link" title="Copy share link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
+      </button>
+      <button id="playground-issue-mobile" class="playground__secondary-button playground__share-button" type="button" aria-label="Report issue on GitHub" title="Report issue on GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+      </button>
     </div>
+    <p id="playground-share-status-mobile" class="playground__status playground__share-status" aria-hidden="true"></p>
+    <a id="playground-issue-link-mobile" class="playground__issue-link" target="_blank" rel="noopener noreferrer" hidden>Open prefilled GitHub issue</a>
+    <label id="playground-share-link-field-mobile" class="playground__field playground__share-link" hidden>
+      <span>Share link</span>
+      <input id="playground-share-link-mobile" type="text" readonly>
+    </label>
   </div>
 </section>
 <template id="playground-partial-template">

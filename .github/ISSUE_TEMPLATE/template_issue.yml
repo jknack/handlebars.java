@@ -9,10 +9,11 @@ body:
       options:
         - 5.x
         - 4.x
+      default: 0
     validations:
       required: true
   - type: textarea
-    id: template
+    id: template_source
     attributes:
       label: Template
       description: Provide the Handlebars template that reproduces the issue.
@@ -32,6 +33,7 @@ body:
     attributes:
       label: Expected output
       description: What output did you expect?
+      render: text
     validations:
       required: true
   - type: textarea
@@ -39,5 +41,16 @@ body:
     attributes:
       label: Actual output
       description: What output did you get? Include any error message.
+      render: text
     validations:
       required: true
+  - type: textarea
+    id: playground
+    attributes:
+      label: Playground link
+      description: Optional link to a playground reproduction, including helpers and partials.
+  - type: textarea
+    id: additional_details
+    attributes:
+      label: Additional details
+      description: Include any other information needed to reproduce the issue.

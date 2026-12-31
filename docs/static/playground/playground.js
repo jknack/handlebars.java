@@ -24,6 +24,24 @@ const ast = document.querySelector("#playground-ast");
 const diagnostics = document.querySelector("#playground-diagnostics");
 const errorPanel = document.querySelector("#playground-error");
 const storageWarning = document.querySelector("#playground-storage-warning");
+const shareControls = [
+  {
+    button: document.querySelector("#playground-share"),
+    status: document.querySelector("#playground-share-status"),
+    field: document.querySelector("#playground-share-link-field"),
+    link: document.querySelector("#playground-share-link"),
+    issueButton: document.querySelector("#playground-issue"),
+    issueLink: document.querySelector("#playground-issue-link"),
+  },
+  {
+    button: document.querySelector("#playground-share-mobile"),
+    status: document.querySelector("#playground-share-status-mobile"),
+    field: document.querySelector("#playground-share-link-field-mobile"),
+    link: document.querySelector("#playground-share-link-mobile"),
+    issueButton: document.querySelector("#playground-issue-mobile"),
+    issueLink: document.querySelector("#playground-issue-link-mobile"),
+  },
+];
 
 template.value = `{{sayHi name}}`;
 context.value = JSON.stringify({ name: "Handlebars.java" }, null, 2);
@@ -36,6 +54,9 @@ javascriptHelpers.value = `Handlebars.registerHelper("sayHi", function (value) {
 
 const handlebarsMode = { name: "handlebars", base: "text/html" };
 const storageKey = "handlebars-java-playground:v1";
+const sharePrefix = "#v1=";
+const maxShareBytes = 1024 * 1024;
+const maxShareHashLength = 128 * 1024;
 const policyDescriptions = {
   trusted: "No template restrictions.",
   placeholders: "Only placeholders and comments; no helpers, partials, or sections.",
@@ -45,11 +66,16 @@ const policyDescriptions = {
 let editorsReady = false;
 let saveTimer;
 let savePending = false;
+let sharedReviewRequired = false;
+let importedShareHash = location.hash.startsWith(sharePrefix);
+let lastJavaReport = null;
 
-function saveInputs() {
-  clearTimeout(saveTimer);
-  if (!savePending) return;
-  const saved = {
+function setShareStatus(message) {
+  for (const control of shareControls) control.status.textContent = message;
+}
+
+function currentInputs() {
+  return {
     version: 1,
     template: template.value,
     policy: policy.value,
@@ -61,9 +87,15 @@ function saveInputs() {
       name: entry.querySelector(".playground__partial-name").value,
       source: entry.querySelector(".playground__partial-source").value,
     })),
+    reviewRequired: sharedReviewRequired,
   };
+}
+
+function saveInputs() {
+  clearTimeout(saveTimer);
+  if (!savePending) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(saved));
+    localStorage.setItem(storageKey, JSON.stringify(currentInputs()));
     savePending = false;
     storageWarning.hidden = true;
   } catch (error) {
@@ -73,38 +105,143 @@ function saveInputs() {
 }
 
 function scheduleSave() {
+  if (importedShareHash && location.hash.startsWith(sharePrefix)) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  importedShareHash = false;
+  for (const control of shareControls) {
+    control.field.hidden = true;
+    control.issueLink.hidden = true;
+  }
+  setShareStatus("");
   savePending = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveInputs, 250);
+}
+
+function applyInputs(saved) {
+  if (!saved || typeof saved !== "object" || saved.version !== 1
+      || [saved.template, saved.context, saved.helperMethods, saved.javascriptHelpers, saved.fragment]
+        .some((value) => typeof value !== "string")
+      || (saved.policy !== undefined
+        && (typeof saved.policy !== "string" || !Object.hasOwn(policyDescriptions, saved.policy)))
+      || (saved.reviewRequired !== undefined && typeof saved.reviewRequired !== "boolean")
+      || !Array.isArray(saved.partials)
+      || saved.partials.some((partial) => !partial || typeof partial.name !== "string"
+        || typeof partial.source !== "string")) {
+    throw new Error("Invalid saved playground inputs.");
+  }
+  template.value = saved.template;
+  policy.value = saved.policy ?? "trusted";
+  context.value = saved.context;
+  helperMethods.value = saved.helperMethods;
+  javascriptHelpers.value = saved.javascriptHelpers;
+  fragment.value = saved.fragment;
+  mobileFragment.value = saved.fragment;
+  sharedReviewRequired = saved.reviewRequired === true;
+  for (const partial of saved.partials) addPartial(partial.name, partial.source, false);
 }
 
 function restoreInputs() {
   try {
     const raw = localStorage.getItem(storageKey);
     if (raw === null) return;
-    const saved = JSON.parse(raw);
-    if (!saved || saved.version !== 1
-        || [saved.template, saved.context, saved.helperMethods, saved.javascriptHelpers, saved.fragment]
-          .some((value) => typeof value !== "string")
-        || (saved.policy !== undefined
-          && (typeof saved.policy !== "string" || !Object.hasOwn(policyDescriptions, saved.policy)))
-        || !Array.isArray(saved.partials)
-        || saved.partials.some((partial) => !partial || typeof partial.name !== "string"
-          || typeof partial.source !== "string")) {
-      throw new Error("Invalid saved playground inputs.");
-    }
-    template.value = saved.template;
-    policy.value = saved.policy ?? "trusted";
-    context.value = saved.context;
-    helperMethods.value = saved.helperMethods;
-    javascriptHelpers.value = saved.javascriptHelpers;
-    fragment.value = saved.fragment;
-    mobileFragment.value = saved.fragment;
-    for (const partial of saved.partials) addPartial(partial.name, partial.source, false);
+    applyInputs(JSON.parse(raw));
   } catch (error) {
     storageWarning.textContent = "Saved playground inputs could not be restored in this browser.";
     storageWarning.hidden = false;
   }
+}
+
+async function readLimited(stream, limit) {
+  const reader = stream.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("The shared inputs are too large.");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function encodeShare(saved) {
+  const compact = {};
+  if (saved.template) compact.t = saved.template;
+  if (saved.context !== "{}") compact.i = saved.context;
+  if (saved.partials.length) {
+    const partialMap = Object.create(null);
+    for (const { name, source } of saved.partials) partialMap[name] = source;
+    const names = Object.keys(partialMap);
+    compact.p = names.length === saved.partials.length
+      && names.every((name, index) => name === saved.partials[index].name)
+      ? partialMap : saved.partials.map(({ name, source }) => [name, source]);
+  }
+  if (saved.helperMethods) compact.j = saved.helperMethods;
+  if (saved.javascriptHelpers) compact.js = saved.javascriptHelpers;
+  const options = {};
+  if (saved.policy !== "trusted") options.policy = saved.policy;
+  if (saved.fragment) options.fragment = saved.fragment;
+  if (Object.keys(options).length) compact.o = options;
+  const input = new TextEncoder().encode(JSON.stringify(compact));
+  if (input.length > maxShareBytes) throw new Error("The inputs are too large to share in a URL.");
+  const bytes = await readLimited(new Blob([input]).stream()
+    .pipeThrough(new CompressionStream("deflate-raw")), maxShareHashLength);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const encoded = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  if (encoded.length > maxShareHashLength) throw new Error("The inputs are too large to share in a URL.");
+  return sharePrefix + encoded;
+}
+
+async function decodeShare(hash) {
+  const encoded = hash.slice(sharePrefix.length);
+  if (!encoded || encoded.length > maxShareHashLength || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
+    throw new Error("The share link is invalid or too large.");
+  }
+  const raw = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(raw + "=".repeat((4 - raw.length % 4) % 4));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const decoded = await readLimited(new Blob([bytes]).stream()
+    .pipeThrough(new DecompressionStream("deflate-raw")), maxShareBytes);
+  const compact = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decoded));
+  if (!compact || typeof compact !== "object" || Array.isArray(compact)
+      || (compact.o !== undefined
+        && (!compact.o || typeof compact.o !== "object" || Array.isArray(compact.o)))) {
+    throw new Error("The share link has invalid inputs.");
+  }
+  const options = compact.o ?? {};
+  let sharedPartials = compact.p === undefined ? [] : compact.p;
+  if (!Array.isArray(sharedPartials) && sharedPartials && typeof sharedPartials === "object") {
+    sharedPartials = Object.entries(sharedPartials);
+  }
+  if (!Array.isArray(sharedPartials)
+      || sharedPartials.some((partial) => !Array.isArray(partial) || partial.length !== 2
+        || partial.some((value) => typeof value !== "string"))) {
+    throw new Error("The share link has invalid partials.");
+  }
+  return {
+    version: 1,
+    template: compact.t === undefined ? "" : compact.t,
+    context: compact.i === undefined ? "{}" : compact.i,
+    helperMethods: compact.j === undefined ? "" : compact.j,
+    javascriptHelpers: compact.js === undefined ? "" : compact.js,
+    fragment: options.fragment === undefined ? "" : options.fragment,
+    policy: options.policy === undefined ? "trusted" : options.policy,
+    partials: sharedPartials.map(([name, source]) => ({ name, source })),
+    reviewRequired: true,
+  };
 }
 
 function setupEditor(textarea, mode) {
@@ -224,7 +361,17 @@ async function loadEditors() {
   editorsReady = true;
 }
 
-restoreInputs();
+if (importedShareHash) {
+  try {
+    applyInputs(await decodeShare(location.hash));
+    setShareStatus("Shared inputs loaded. Review the helpers before rendering.");
+  } catch (error) {
+    setShareStatus(`Unable to load share link: ${error?.message || String(error)}`);
+    restoreInputs();
+  }
+} else {
+  restoreInputs();
+}
 function updatePolicyDescription() {
   policyDescription.textContent = `Template Policy: ${policyDescriptions[policy.value]} Handlebars.java only.`;
 }
@@ -247,6 +394,147 @@ mobileFragment.addEventListener("input", () => {
   scheduleSave();
 });
 document.querySelector("#playground-add-partial").addEventListener("click", () => addPartial());
+document.querySelector("#playground-view-results").addEventListener("click", (event) => {
+  if (!location.hash.startsWith(sharePrefix)) return;
+  event.preventDefault();
+  const results = document.querySelector("#playground-results");
+  results.scrollIntoView();
+  results.focus({ preventScroll: true });
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith(sharePrefix)) location.reload();
+});
+async function shareInputs(activeControl) {
+  for (const control of shareControls) {
+    control.button.disabled = true;
+    control.field.hidden = true;
+  }
+  setShareStatus("Creating share link…");
+  try {
+    const url = new URL(location.href);
+    url.hash = await encodeShare(currentInputs());
+    for (const control of shareControls) {
+      control.link.value = url.href;
+      control.field.hidden = false;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard is unavailable.");
+      await navigator.clipboard.writeText(url.href);
+      setShareStatus("Share link copied. Anyone with the link can read the inputs.");
+    } catch (error) {
+      setShareStatus("Could not copy the link. Select it below and copy it manually.");
+      activeControl.link.focus();
+      activeControl.link.select();
+    }
+  } catch (error) {
+    setShareStatus(`Unable to create share link: ${error?.message || String(error)}`);
+  } finally {
+    for (const control of shareControls) control.button.disabled = false;
+  }
+}
+for (const control of shareControls) {
+  control.button.addEventListener("click", () => shareInputs(control));
+}
+
+async function createIssueUrl(inputs, renderReport) {
+  const url = new URL("https://github.com/jknack/handlebars.java/issues/new");
+  url.searchParams.set("template", "template_issue.yml");
+  const version = javaVersion.textContent.trim().match(/^v?([45])\./);
+  if (version) url.searchParams.set("handlebars_version", `${version[1]}.x`);
+  const omitted = [];
+  const actualOutput = renderReport?.output ?? null;
+  const expectedOutput = renderReport?.javascript && !renderReport.javascript.error
+    ? renderReport.javascript.value : null;
+  let playgroundUrl;
+  try {
+    const hash = await encodeShare(inputs);
+    playgroundUrl = new URL(location.href);
+    playgroundUrl.hash = hash;
+  } catch (error) {
+    omitted.push(`Playground link unavailable: ${error?.message || String(error)}`);
+  }
+  for (const [key, value, label] of [
+    ["playground", playgroundUrl?.href, "Playground link"],
+    ["template_source", inputs.template, "Template"],
+    ["input", inputs.context, "Input JSON"],
+    ["actual_output", actualOutput, "Actual output"],
+    ["expected_output", expectedOutput, "Expected output"],
+  ]) {
+    if (!value) continue;
+    url.searchParams.set(key, value);
+    if (url.href.length > 6500) {
+      url.searchParams.delete(key);
+      omitted.push(`${label} was too large to prefill`);
+    }
+  }
+  const details = [
+    `Handlebars.java site version: ${javaVersion.textContent.trim()}`,
+    `Template policy: ${inputs.policy}`,
+  ];
+  if (actualOutput === null) details.push("Render the current inputs to provide actual output.");
+  if (renderReport?.javascript) {
+    details.push(`Handlebars.js version: ${renderReport.javascript.version}`);
+    if (renderReport.javascript.error) {
+      const error = `Handlebars.js error:\n${renderReport.javascript.value}`;
+      url.searchParams.set("additional_details", [...details, error].join("\n\n"));
+      if (url.href.length <= 6900) details.push(error);
+      else omitted.push("Handlebars.js error was too large to prefill");
+    }
+  }
+  if (omitted.length) details.push(`${omitted.join(". ")}. Copy missing details from the playground.`);
+  url.searchParams.set("additional_details", details.join("\n"));
+  return { url, omitted };
+}
+
+async function reportIssue() {
+  const inputs = currentInputs();
+  const renderReport = lastJavaReport && lastJavaReport.inputs === JSON.stringify(inputs) ? lastJavaReport : null;
+  let issueWindow = null;
+  try {
+    issueWindow = window.open("about:blank", "_blank");
+    if (issueWindow) issueWindow.opener = null;
+  } catch (error) {
+    if (issueWindow) issueWindow.close();
+    issueWindow = null;
+  }
+  for (const control of shareControls) {
+    control.issueButton.disabled = true;
+    control.issueLink.hidden = true;
+  }
+  setShareStatus("Preparing GitHub issue…");
+  try {
+    const { url, omitted } = await createIssueUrl(inputs, renderReport);
+    if (JSON.stringify(currentInputs()) !== JSON.stringify(inputs)) {
+      if (issueWindow && !issueWindow.closed) issueWindow.close();
+      setShareStatus("Inputs changed while preparing the issue. Please try again.");
+      return;
+    }
+    for (const control of shareControls) {
+      control.issueLink.href = url.href;
+      control.issueLink.hidden = false;
+    }
+    let opened = false;
+    try {
+      if (issueWindow && !issueWindow.closed) {
+        issueWindow.location.replace(url.href);
+        opened = true;
+      }
+    } catch (error) {
+      if (issueWindow && !issueWindow.closed) issueWindow.close();
+    }
+    const message = opened ? "GitHub issue opened. Review the details before submitting."
+      : "Could not open GitHub automatically. Use the issue link below.";
+    setShareStatus(omitted.length ? `${message} Some details need to be copied manually.` : message);
+  } catch (error) {
+    if (issueWindow && !issueWindow.closed) issueWindow.close();
+    setShareStatus(`Unable to prepare GitHub issue: ${error?.message || String(error)}`);
+  } finally {
+    for (const control of shareControls) control.issueButton.disabled = false;
+  }
+}
+for (const control of shareControls) {
+  control.issueButton.addEventListener("click", reportIssue);
+}
 for (const tablist of document.querySelectorAll(".playground__tabs")) {
   const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
   function selectTab(selected) {
@@ -481,7 +769,12 @@ async function initialize() {
     javaInitializationError = error?.message ?? String(error);
   }
   initialized = true;
-  await renderTemplate();
+  if (sharedReviewRequired) {
+    setStatus("Shared inputs loaded · Review helpers, then press Render");
+    setRenderingDisabled(false);
+  } else {
+    await renderTemplate();
+  }
 }
 
 function runWorker(path, payload, timeout, timeoutMessage, onVersion) {
@@ -596,7 +889,12 @@ async function renderJavaScriptResult(templateSource, inputJson, partialsSource,
 
 async function renderTemplate() {
   if (!initialized || rendering) return;
+  if (sharedReviewRequired) {
+    sharedReviewRequired = false;
+    scheduleSave();
+  }
   rendering = true;
+  lastJavaReport = null;
   setRenderingDisabled(true);
   setStatus("Rendering…");
   showError("");
@@ -610,20 +908,33 @@ async function renderTemplate() {
   document.querySelector("#playground-diagnostics-tab").textContent = "Java diagnostics";
   const fragmentName = fragment.value.trim();
   fragmentNote.hidden = !fragmentName;
+  const inputs = JSON.stringify(currentInputs());
   try {
     const partialsSource = partialsJson();
     const templateSource = template.value;
     const inputJson = context.value;
     const [javaResult, javascriptOk] = await Promise.all([
-      renderJava(templateSource, inputJson, partialsSource, { fragment: fragmentName, policy: policy.value }, helperMethods.value),
+      renderJava(templateSource, inputJson, partialsSource, { fragment: fragmentName, policy: policy.value }, helperMethods.value)
+        .then((result) => {
+          lastJavaReport = { inputs, output: result.ok ? output.textContent || "[empty output]" : javaError.textContent };
+          return result;
+        }),
       renderJavaScriptResult(templateSource, inputJson, partialsSource, javascriptHelpers.value),
     ]);
+    if (lastJavaReport?.inputs === inputs) {
+      lastJavaReport.javascript = {
+        version: javascriptVersion.textContent,
+        error: !javascriptOk,
+        value: javascriptOk ? javascriptOutput.textContent || "[empty output]" : javascriptError.textContent,
+      };
+    }
     setStatus(javaResult.ok && javascriptOk
       ? `Java: ${Number(javaResult.durationMs).toFixed(2)} ms · JavaScript rendered`
       : "One or more renders failed");
     if (javaResult.ok && javascriptOk) await compareOutputs();
   } catch (error) {
     showError(error?.message ?? String(error));
+    lastJavaReport = { inputs, output: `Playground error: ${error?.message ?? String(error)}` };
     setStatus("Render failed");
   } finally {
     rendering = false;
