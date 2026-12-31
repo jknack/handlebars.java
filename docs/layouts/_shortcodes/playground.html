@@ -12,10 +12,10 @@
           <label class="playground__policy-label" for="playground-policy">
             Template Policy
             <select id="playground-policy" aria-describedby="playground-policy-description">
-              <option value="trusted">Trusted</option>
-              <option value="placeholders">Placeholders</option>
-              <option value="mustache">Mustache</option>
-              <option value="builtins">Built-ins</option>
+              <option value="trusted">trusted</option>
+              <option value="placeholders">placeholders</option>
+              <option value="mustache">mustache</option>
+              <option value="builtins">builtins</option>
             </select>
           </label>
         </div>
@@ -44,7 +44,7 @@
           <button id="playground-share" class="playground__secondary-button playground__share-button" type="button" aria-label="Copy share link" title="Copy share link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
           </button>
-          <button id="playground-issue" class="playground__secondary-button playground__share-button" type="button" aria-label="Report issue on GitHub" title="Report issue on GitHub">
+          <button id="playground-issue" class="playground__secondary-button playground__share-button playground__issue-button" type="button" aria-label="Report issue on GitHub" aria-describedby="playground-comparison-status" title="Available when the current rendered outputs differ" disabled>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
           </button>
         </div>
@@ -113,7 +113,7 @@
       <button id="playground-share-mobile" class="playground__secondary-button playground__share-button" type="button" aria-label="Copy share link" title="Copy share link">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
       </button>
-      <button id="playground-issue-mobile" class="playground__secondary-button playground__share-button" type="button" aria-label="Report issue on GitHub" title="Report issue on GitHub">
+      <button id="playground-issue-mobile" class="playground__secondary-button playground__share-button playground__issue-button" type="button" aria-label="Report issue on GitHub" aria-describedby="playground-comparison-status" title="Available when the current rendered outputs differ" disabled>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
       </button>
     </div>

@@ -76,6 +76,10 @@
   padding: 0.55rem;
 }
 
+.playground__issue-button:disabled {
+  cursor: not-allowed;
+}
+
 .playground__share-status:empty {
   display: none;
 }

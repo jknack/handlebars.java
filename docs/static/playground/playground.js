@@ -69,9 +69,24 @@ let savePending = false;
 let sharedReviewRequired = false;
 let importedShareHash = location.hash.startsWith(sharePrefix);
 let lastJavaReport = null;
+let issuePreparing = false;
 
 function setShareStatus(message) {
   for (const control of shareControls) control.status.textContent = message;
+}
+
+function canReportIssue() {
+  return !rendering && !issuePreparing && comparisonStatus.dataset.state === "different"
+    && lastJavaReport?.inputs === JSON.stringify(currentInputs());
+}
+
+function updateIssueButtons() {
+  const enabled = canReportIssue();
+  for (const control of shareControls) {
+    control.issueButton.disabled = !enabled;
+    control.issueButton.title = enabled ? "Report issue on GitHub"
+      : "Available when the current rendered outputs differ";
+  }
 }
 
 function currentInputs() {
@@ -114,6 +129,7 @@ function scheduleSave() {
     control.issueLink.hidden = true;
   }
   setShareStatus("");
+  updateIssueButtons();
   savePending = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveInputs, 250);
@@ -487,6 +503,9 @@ async function createIssueUrl(inputs, renderReport) {
 }
 
 async function reportIssue() {
+  if (!canReportIssue()) return;
+  issuePreparing = true;
+  updateIssueButtons();
   const inputs = currentInputs();
   const renderReport = lastJavaReport && lastJavaReport.inputs === JSON.stringify(inputs) ? lastJavaReport : null;
   let issueWindow = null;
@@ -498,7 +517,6 @@ async function reportIssue() {
     issueWindow = null;
   }
   for (const control of shareControls) {
-    control.issueButton.disabled = true;
     control.issueLink.hidden = true;
   }
   setShareStatus("Preparing GitHub issue…");
@@ -529,7 +547,8 @@ async function reportIssue() {
     if (issueWindow && !issueWindow.closed) issueWindow.close();
     setShareStatus(`Unable to prepare GitHub issue: ${error?.message || String(error)}`);
   } finally {
-    for (const control of shareControls) control.issueButton.disabled = false;
+    issuePreparing = false;
+    updateIssueButtons();
   }
 }
 for (const control of shareControls) {
@@ -573,6 +592,7 @@ function setStatus(message) {
 function setRenderingDisabled(disabled) {
   renderButton.disabled = disabled;
   mobileRenderButton.disabled = disabled;
+  updateIssueButtons();
 }
 
 function showError(message) {
@@ -895,6 +915,7 @@ async function renderTemplate() {
   }
   rendering = true;
   lastJavaReport = null;
+  for (const control of shareControls) control.issueLink.hidden = true;
   setRenderingDisabled(true);
   setStatus("Rendering…");
   showError("");
