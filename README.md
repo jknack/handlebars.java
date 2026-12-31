@@ -6,7 +6,7 @@
 
 > **Handlebars.js and Mustache v1.3 templating for Java 21+**, with your choice of **build-time compilation** or **runtime evaluation**.
 
-[Documentation](https://handlebarsjava.dev/docs/) · [What's new in 5.0](https://handlebarsjava.dev/docs/features/) · [Migration from 4.x](https://handlebarsjava.dev/docs/getting-started/migration/) · [FAQ](https://handlebarsjava.dev/docs/faq/)
+[Documentation](https://handlebarsjava.dev/docs/) · [What's new in 5.0](https://handlebarsjava.dev/docs/features/) · [Playground]([https://handlebarsjava.dev/docs/features/](https://handlebarsjava.dev/playground/)) · [Migration from 4.x](https://handlebarsjava.dev/docs/getting-started/migration/) · [FAQ](https://handlebarsjava.dev/docs/faq/)
 
 ---
 
@@ -25,7 +25,7 @@ Add `handlebars-runtime`:
 <dependency>
   <groupId>dev.handlebarsjava</groupId>
   <artifactId>handlebars-runtime</artifactId>
-  <version>5.0.0-SNAPSHOT</version>
+  <version>${handlebars.version}</version>
 </dependency>
 ```
 
@@ -39,8 +39,10 @@ var handlebars = RuntimeHandlebars.builder()
     .build();
 
 // src/main/resources/templates/greeting.hbs -> Hello {{name}}!
-String output = handlebars.render("greeting", Map.of("name", "World"));
+String output = handlebars.render("greeting.hbs", Map.of("name", "World"));
 ```
+
+Try it online [Playground](https://handlebarsjava.dev/playground/)
 
 More details at **[handlebarsjava.dev](https://handlebarsjava.dev/docs/getting-started/)**.
 
