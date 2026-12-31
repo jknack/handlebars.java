@@ -23,6 +23,11 @@ public class TemplateBlock {
         public void accept(@Nullable Object context, BlockScope scope) {}
 
         @Override
+        ExecutableTemplate<Object> toTemplate() {
+            return ExecutableTemplate.NOOP;
+        }
+
+        @Override
         public String toString() {
             return "";
         }

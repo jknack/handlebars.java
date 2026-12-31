@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  */
 @FunctionalInterface
 public interface ExecutableTemplate<T> {
+    ExecutableTemplate<Object> NOOP = (engine, context) -> {};
 
     /**
      * Renders this template with the given context.

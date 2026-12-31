@@ -524,6 +524,12 @@ public class PartialsTest {
     }
 
     @HandlebarsTest
+    @DisplayName("should render nothing on empty partial block")
+    void shouldRenderNothingOnEmptyPartialBlock() {
+        expectTemplate("{{#> missing}}{{/missing}}").rendersTo("");
+    }
+
+    @HandlebarsTest
     @DisplayName("should define inline partials in partial block call")
     void shoulddefineinlinepartialsinpartialblockcall() {
         expectTemplate("{{#> dude}}{{#*inline \"myPartial\"}}success{{/inline}}{{/dude}}")
