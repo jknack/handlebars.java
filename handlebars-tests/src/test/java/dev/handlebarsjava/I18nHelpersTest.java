@@ -68,6 +68,30 @@ public class I18nHelpersTest {
     }
 
     @HandlebarsTest
+    void localeHashAcceptsLanguageTags() {
+        expectTemplate("{{tag 'zh-Hant-TW'}} {{tag 'sr_Latn_RS'}} {{tag 'es-419'}} {{tag 'en_GB'}} {{tag 'de'}}")
+                .withHelper(
+                        "tag", options -> options.locale(options.argument(0)).toLanguageTag())
+                .rendersTo("zh-Hant-TW sr-Latn-RS es-419 en-GB de");
+        // Not a well-formed language tag
+        expectTemplate("{{variant 'no_NO_NY'}}")
+                .withHelper(
+                        "variant",
+                        options -> options.locale(options.argument(0)).getVariant())
+                .rendersTo("NY");
+    }
+
+    @HandlebarsTest
+    void localeHashAcceptsTheLocaleOfTheRender() {
+        expectTemplate("{{i18n 'hello' name locale=@locale}}")
+                .withHelpers(I18nHelpers.class)
+                .withMessages((key, locale) -> locale.getScript().equals("Hant") ? "\u4f60\u597d {0}" : null)
+                .withInput(mapOf("name", "Ana"))
+                .withRenderLocale(Locale.forLanguageTag("zh-Hant-TW"))
+                .rendersTo("\u4f60\u597d Ana");
+    }
+
+    @HandlebarsTest
     void fallsBackToDefaultBundle() {
         expectTemplate("{{i18n 'plain'}}")
                 .withHelpers(I18nHelpers.class)
