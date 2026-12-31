@@ -705,4 +705,34 @@ public class EdgeCaseTest {
         expectTemplate("a { {{! comment ~}} }").rendersTo("a { }");
         expectTemplate("{{=<< >>=}}<<! comment >>>").rendersTo(">");
     }
+
+    @HandlebarsTest
+    public void asIsOnlyAKeywordBeforeBlockParams() {
+        var input = mapOf("as", "link", "o", mapOf("as", "nested"), "items", List.of("x", "y"));
+        expectTemplate("{{as}}|{{{as}}}|{{o.as}}|{{#if as}}yes{{/if}}|{{#with o}}{{as}} {{../as}}{{/with}}")
+                .withInput(input)
+                .rendersTo("link|link|nested|yes|nested link");
+        expectTemplate("{{tag as=\"a\"}}|{{tag as=as}}|{{tag as}} |")
+                .withInput(input)
+                .withHelper("tag", options -> options.hash("as", "param " + options.argument(0)))
+                .rendersTo("a|link|param link |");
+        expectTemplate("{{> button as=\"a\"}}|{{> button}}|{{#> button as=o.as}}{{/button}}")
+                .withPartial("button", "<{{as}}>")
+                .withInput(input)
+                .rendersTo("<a>|<link>|<nested>");
+        expectTemplate("{{#each items as |item i|}}{{i}}{{item}}{{/each}}|{{#with as as\n|x|}}{{x}}{{/with}}")
+                .withInput(input)
+                .rendersTo("0x1y|link");
+        expectTemplate("{{#as}}{{this}}{{/as}}|{{#with as as|x|}}{{x}}{{/with}}")
+                .withInput(input)
+                .rendersTo("link|link");
+    }
+
+    @HandlebarsTest
+    public void asWithoutPipesIsNotABlockParam() {
+        var error = assertThrows(
+                TemplateException.class,
+                () -> expectTemplate("{{#each items as item}}{{item}}{{/each}}").preparesSuccessfully());
+        assertThat(error.getMessage()).contains("'#each' requires exactly one argument");
+    }
 }
