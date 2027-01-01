@@ -106,7 +106,7 @@ public final class StringHelpers {
      * {@code {{center value size=19 [pad=" "]}}} centers the value in a field of the given width.
      *
      * @param value the input value, or {@code null}
-     * @param size the target field width
+     * @param size the target field width in Unicode code points
      * @param pad the padding string (defaults to a single space when {@code null} or empty)
      * @return the centered string, or {@code null} when {@code value} is {@code null}
      */
@@ -114,8 +114,7 @@ public final class StringHelpers {
     public static @Nullable String center(@Nullable Object value, @Nullable Number size, @Nullable String pad) {
         if (value == null) return null;
         var text = value.toString();
-        var total = width(size);
-        var missing = total - text.length();
+        var missing = paddingNeeded(text, size);
         if (missing <= 0) return text;
         var left = missing / 2;
         return fill(left, pad) + text + fill(missing - left, pad);
@@ -125,7 +124,7 @@ public final class StringHelpers {
      * {@code {{ljust value 20 [pad=" "]}}} left-aligns the value in a field of the given width.
      *
      * @param value the input value, or {@code null}
-     * @param size the target field width
+     * @param size the target field width in Unicode code points
      * @param pad the padding string (defaults to a single space when {@code null} or empty)
      * @return the left-aligned string, or {@code null} when {@code value} is {@code null}
      */
@@ -133,14 +132,14 @@ public final class StringHelpers {
     public static @Nullable String ljust(@Nullable Object value, @Nullable Number size, @Nullable String pad) {
         if (value == null) return null;
         var text = value.toString();
-        return text + fill(width(size) - text.length(), pad);
+        return text + fill(paddingNeeded(text, size), pad);
     }
 
     /**
      * {@code {{rjust value 20 [pad=" "]}}} right-aligns the value in a field of the given width.
      *
      * @param value the input value, or {@code null}
-     * @param size the target field width
+     * @param size the target field width in Unicode code points
      * @param pad the padding string (defaults to a single space when {@code null} or empty)
      * @return the right-aligned string, or {@code null} when {@code value} is {@code null}
      */
@@ -148,7 +147,7 @@ public final class StringHelpers {
     public static @Nullable String rjust(@Nullable Object value, @Nullable Number size, @Nullable String pad) {
         if (value == null) return null;
         var text = value.toString();
-        return fill(width(size) - text.length(), pad) + text;
+        return fill(paddingNeeded(text, size), pad) + text;
     }
 
     /**
@@ -739,9 +738,9 @@ public final class StringHelpers {
         return -1;
     }
 
-    private static int width(@Nullable Number size) {
+    private static int paddingNeeded(String text, @Nullable Number size) {
         requireArgument(size, "size");
-        return size.intValue();
+        return Math.max(0, size.intValue()) - text.codePointCount(0, text.length());
     }
 
     /** Builds {@code count} characters by cycling over the pad string; a blank pad uses spaces. */
@@ -749,8 +748,11 @@ public final class StringHelpers {
         if (count <= 0) return "";
         var chars = pad == null || pad.isEmpty() ? " " : pad;
         var result = new StringBuilder(count);
+        var offset = 0;
         for (var i = 0; i < count; i++) {
-            result.append(chars.charAt(i % chars.length()));
+            var codePoint = chars.codePointAt(offset);
+            result.appendCodePoint(codePoint);
+            offset = (offset + Character.charCount(codePoint)) % chars.length();
         }
         return result.toString();
     }
