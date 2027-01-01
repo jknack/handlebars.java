@@ -46,6 +46,15 @@ public class StringHelpersTest {
     }
 
     @HandlebarsTest
+    void paddingPreservesSupplementaryCharacters() {
+        var circle = "\uD83D\uDFE2";
+        expectTemplate("[{{ljust v 2 pad=pad}}]|[{{rjust v 2 pad=pad}}]|[{{center v 3 pad=pad}}]")
+                .withInput(mapOf("v", "X", "pad", circle))
+                .withHelpers(StringHelpers.class)
+                .rendersTo("[X" + circle + "]|[" + circle + "X]|[" + circle + "X" + circle + "]");
+    }
+
+    @HandlebarsTest
     void padding() {
         var input = mapOf("v", "Handlebars.java");
         expectTemplate("[{{center v size=19}}]")

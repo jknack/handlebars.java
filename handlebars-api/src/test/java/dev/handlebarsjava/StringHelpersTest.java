@@ -106,6 +106,16 @@ class StringHelpersTest {
     }
 
     @Test
+    void paddingUsesCompleteCodePoints() {
+        var circle = "\uD83D\uDFE2";
+        assertThat(StringHelpers.ljust("X", 2, circle)).isEqualTo("X" + circle);
+        assertThat(StringHelpers.rjust(circle, 3, "ab")).isEqualTo("ab" + circle);
+        assertThat(StringHelpers.center("X", 4, circle + "a")).isEqualTo(circle + "X" + circle + "a");
+        assertThat(StringHelpers.ljust(circle, 1, "-")).isEqualTo(circle);
+        assertThat(StringHelpers.rjust("", 3, circle + "a")).isEqualTo(circle + "a" + circle);
+    }
+
+    @Test
     void truncatePreservesSurrogatePairs() {
         var text = "Hi\uD83D\uDE00world";
         assertThat(StringHelpers.truncate(text, 6, null)).isEqualTo("Hi...");
