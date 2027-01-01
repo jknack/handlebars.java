@@ -1,6 +1,6 @@
 ---
 title: Spring Boot, WebMVC, and WebFlux
-weight: 10
+weight: 11
 ---
 
 Handlebars.java integrates with both Spring WebMVC and Spring WebFlux, with zero-config auto-configuration for Spring Boot 4. It works with runtime templates (`RuntimeHandlebars`) and precompiled build-time templates (`TemplateRegistry`).

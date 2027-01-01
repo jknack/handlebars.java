@@ -1,6 +1,6 @@
 ---
 title: Testing templates
-weight: 4
+weight: 5
 ---
 
 The `handlebars-test-support` module gives you JUnit 5 annotations and a fluent assertion DSL so you can write each template test once and verify it against both the build-time and runtime engines automatically.

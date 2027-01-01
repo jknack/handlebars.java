@@ -59,6 +59,11 @@
       </dependency>
       <dependency>
         <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-asset</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
         <artifactId>handlebars-precompile</artifactId>
         <version>${project.version}</version>
       </dependency>
