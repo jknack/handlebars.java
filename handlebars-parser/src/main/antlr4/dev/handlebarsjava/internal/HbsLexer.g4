@@ -151,9 +151,13 @@ ELSE    : 'else' ;
 
 MODEL_KW : '@model' -> pushMode(MODEL_TYPE_MODE) ;
 
+// Keep path repetition nonrecursive: separators also occur inside ID.
 QID
-    : '../' QID | '..' | './' QID | '.'
-    | '[' ID ']' ID_SEPARATOR QID | '[' ID ']' | ID ID_SEPARATOR QID | ID
+    : ('../' | './')*
+      ( '..' | '.'
+      | ('[' ID ']' | ID) (ID_SEPARATOR ('../' | './')* ('[' ID ']' | ID))*
+        (ID_SEPARATOR ('../' | './')* ('..' | '.'))?
+      )
     ;
 
 PATH : '[' PATH_SEGMENT ']' | PATH_SEGMENT ;

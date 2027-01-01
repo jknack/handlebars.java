@@ -6,10 +6,56 @@
 package dev.handlebarsjava.parser;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import dev.handlebarsjava.internal.HbsLexer;
+import java.time.Duration;
+import java.util.Set;
+import org.antlr.v4.runtime.CharStreams;
 import org.junit.jupiter.api.Test;
 
 class PathExpressionTest {
+    @Test
+    void lexesPathsWithEscapedSegmentsAsSingleIdentifiers() {
+        for (var path : new String[] {
+            "../this",
+            "../../[a b]/name",
+            "a.[b c].d",
+            "a/[b c]/d",
+            "a-[b c]-d",
+            "[a]/[b].[c]",
+            "a/../b",
+            "[[nested]]",
+            "a/[[nested]]/b"
+        }) {
+            var lexer = new HbsLexer(CharStreams.fromString("{{" + path + "}}"));
+            var tokens = lexer.getAllTokens();
+            assertThat(tokens).as(path).hasSize(3);
+            assertThat(tokens.get(1).getType()).as(path).isEqualTo(HbsLexer.QID);
+            assertThat(tokens.get(1).getText()).as(path).isEqualTo(path);
+        }
+    }
+
+    @Test
+    void parsesLongPathsWithoutExponentialLexerTime() {
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            var parser = new HandlebarsParser();
+            for (var part : new String[] {".[y].a.b.c.d.e", ".[y].z.w", ".y", "/[y]/a/b/c", "-[y]-a-b-c"}) {
+                var path = "x" + part.repeat(800);
+                parser.parse("path.hbs", "{{" + path + "}}", Set.of());
+            }
+            var path = "x" + ".[y].a.b.c.d.e".repeat(8);
+            for (var template : new String[] {
+                "{{helper " + path + "}}",
+                "{{helper value=" + path + "}}",
+                "{{#" + path + "}}{{/" + path + "}}",
+                "{{> " + path + "}}"
+            }) {
+                parser.parse("path.hbs", template, Set.of());
+            }
+        });
+    }
+
     @Test
     void parsesContextAndDataPrefixesWithoutChangingKeys() {
         assertThat(PathExpression.parse("@../../index")).isEqualTo(new PathExpression(2, "index", true, true));
