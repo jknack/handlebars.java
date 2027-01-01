@@ -1,6 +1,6 @@
 ---
 title: JSON support
-weight: 7
+weight: 8
 ---
 
 The `handlebars-jackson` module adds helpers for serializing Java objects to HTML-safe JSON, parsing JSON strings, and querying structures with JSON Pointer expressions.

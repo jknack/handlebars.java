@@ -1,6 +1,6 @@
 ---
 title: Template analysis
-weight: 5
+weight: 6
 ---
 
 The `dev.handlebarsjava.ast` package, gives you an immutable syntax model and query API for inspecting Handlebars templates.

@@ -56,6 +56,7 @@
     <module>handlebars-lint</module>
     <module>handlebars-maven-plugin</module>
     <module>handlebars-jackson</module>
+    <module>handlebars-asset</module>
     <module>handlebars-precompile</module>
     <module>handlebars-spring-webmvc</module>
     <module>handlebars-spring-webflux</module>
@@ -81,7 +82,7 @@
     <assertj.version>3.27.7</assertj.version>
     <compile-testing.version>0.24.0</compile-testing.version>
     <jspecify.version>1.0.1</jspecify.version>
-    <jackson.version>3.3.0</jackson.version>
+    <jackson.version>3.3.1</jackson.version>
     <spring.version>7.1.0</spring.version>
     <spring-boot.version>4.2.0</spring-boot.version>
     <servlet.version>6.1.0</servlet.version>
@@ -118,6 +119,11 @@
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>handlebars-jackson</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>handlebars-asset</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
