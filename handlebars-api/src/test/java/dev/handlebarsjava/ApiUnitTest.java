@@ -162,6 +162,17 @@ public class ApiUnitTest {
     }
 
     @Test
+    void numericTruthiness() {
+        assertThat(Handlebars.Utils.isTruthy(Double.NaN)).isFalse();
+        assertThat(Handlebars.Utils.isTruthy(Float.NaN)).isFalse();
+        assertThat(Handlebars.Utils.isTruthy(0.0)).isFalse();
+        assertThat(Handlebars.Utils.isTruthy(-0.0)).isFalse();
+        assertThat(Handlebars.Utils.isTruthy(2.5)).isTrue();
+        assertThat(Handlebars.Utils.isTruthy(Double.POSITIVE_INFINITY)).isTrue();
+        assertThat(Handlebars.Utils.isTruthy(Double.NEGATIVE_INFINITY)).isTrue();
+    }
+
+    @Test
     void utilsMapOf() {
         assertThat(Handlebars.Utils.mapOf()).isEmpty();
         assertThat(Handlebars.Utils.mapOf("a", 1)).containsEntry("a", 1);

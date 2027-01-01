@@ -856,7 +856,10 @@ public class Handlebars {
                 case Collection<?> c -> !c.isEmpty();
                 case Map<?, ?> m -> !m.isEmpty();
                 case BigDecimal decimal -> decimal.signum() != 0;
-                case Number n -> n.doubleValue() != 0;
+                case Number n -> {
+                    double numericValue = n.doubleValue();
+                    yield numericValue != 0 && !Double.isNaN(numericValue);
+                }
                 case Object[] array -> array.length > 0;
                 case Iterable<?> i -> i.iterator().hasNext();
                 default -> {

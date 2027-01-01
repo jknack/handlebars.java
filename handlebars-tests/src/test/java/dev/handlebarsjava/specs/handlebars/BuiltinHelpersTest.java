@@ -237,6 +237,15 @@ public class BuiltinHelpersTest {
     }
 
     @HandlebarsTest
+    void conditionalsTreatNaNAsFalsy() {
+        expectTemplate("{{#if value}}if{{else}}else{{/if}}|"
+                        + "{{#unless value}}unless{{else}}else{{/unless}}|"
+                        + "{{#if value includeZero=true}}if{{else}}else{{/if}}")
+                .withInput(mapOf("value", Double.NaN))
+                .rendersTo("else|unless|else");
+    }
+
+    @HandlebarsTest
     void conditionalsPassContextToPredicates() {
         var contexts = new ArrayList<Object>();
         Predicate<Object> admin = context -> {
