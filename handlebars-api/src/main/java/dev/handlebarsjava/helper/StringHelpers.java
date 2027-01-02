@@ -702,12 +702,20 @@ public final class StringHelpers {
                     switch (tz) {
                         case ZoneId zoneId -> zoneId;
                         case TimeZone timeZone -> timeZone.toZoneId();
-                        default -> TimeZone.getTimeZone(tz.toString()).toZoneId();
+                        default -> zone(tz.toString());
                     });
         } else if (date.query(TemporalQueries.zone()) == null) {
             formatter = formatter.withZone(defaultZone);
         }
         return formatter.format(date);
+    }
+
+    private static ZoneId zone(String id) {
+        // TimeZone reads an ISO offset like +02:00 as GMT
+        if (id.startsWith("+") || id.startsWith("-")) {
+            return ZoneId.of(id);
+        }
+        return TimeZone.getTimeZone(id).toZoneId();
     }
 
     private static TemporalAccessor temporal(Object value) {
