@@ -246,6 +246,14 @@ public class StringHelpersTest {
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
                 .rendersTo("2012-06-20 00:30");
+        expectTemplate("{{dateFormat date format=\"yyyy-MM-dd HH:mm\" tz=\"+02:00\"}}")
+                .withInput(input)
+                .withHelpers(StringHelpers.class)
+                .rendersTo("2012-06-20 00:30");
+        expectTemplate("{{dateFormat date format=\"HH:mm\" tz=\"-05:00\"}}")
+                .withInput(input)
+                .withHelpers(StringHelpers.class)
+                .rendersTo("17:30");
         expectTemplate("{{dateFormat zdt format=\"HH:mm\"}}")
                 .withInput(input)
                 .withHelpers(StringHelpers.class)
